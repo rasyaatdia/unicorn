@@ -68,6 +68,7 @@ Selesai. Perintah `visya` sekarang tersedia di Termux.
 - [Panduan Termux](docs/TERMUX.md)
 - [Sintaks dasar](docs/BAHASA.md)
 - [Struktur source](docs/STRUKTUR.md)
+- [Terbitkan repository ke GitHub](docs/PUBLISH_GITHUB.md)
 
 ## Status
 
