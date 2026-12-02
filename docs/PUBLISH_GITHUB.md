@@ -9,6 +9,7 @@ Buat repository **Private** dengan GitHub CLI, lalu kirim commit:
 ```bash
 pkg install -y gh
 gh auth login
+gh auth setup-git
 gh repo create vianarasyaaa/VieUnicorn --private
 git push -u origin main
 ```
@@ -16,7 +17,9 @@ git push -u origin main
 Setelah repository terbit, instalasi di perangkat lain:
 
 ```bash
-pkg install -y git coreutils
+pkg install -y gh git coreutils
+gh auth login
+gh auth setup-git
 git clone https://github.com/vianarasyaaa/VieUnicorn.git
 cd VieUnicorn
 bash install-termux.sh
