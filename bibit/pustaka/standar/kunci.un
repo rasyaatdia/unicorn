@@ -1,0 +1,4 @@
+# byte acak dari kernel untuk kunci
+:fungsi kunci_acak(wadah, n):
+    :kembalikan: sistem(278, wadah, n, 0);
+:tutup:

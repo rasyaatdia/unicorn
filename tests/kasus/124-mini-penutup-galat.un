@@ -1,0 +1,5 @@
+program "Salah":
+:jika 1 sama dengan 1:
+:tutup selama:
+:selesai
+:akhir

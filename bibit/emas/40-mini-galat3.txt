@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 2: lah ini ( x ) siapa tuh? belum lu ( buat ) udah main pake aja

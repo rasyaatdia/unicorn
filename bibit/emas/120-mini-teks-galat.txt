@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 4: kocak, teks cuma bisa digabung atau diisi teks wok

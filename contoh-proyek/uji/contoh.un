@@ -1,0 +1,6 @@
+program "UjiContoh":
+:jika dobel(2) bukan 4:
+    sistem(93, 1);
+:tutup:
+:selesai
+:akhir

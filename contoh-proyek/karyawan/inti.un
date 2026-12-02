@@ -1,0 +1,3 @@
+:fungsi dobel(n):
+    :kembalikan: n * 2;
+:tutup:

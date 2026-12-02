@@ -1,0 +1,5 @@
+[jalan]
+[]
+2000
+memori balik
+[kode 0]

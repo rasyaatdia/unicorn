@@ -1,0 +1,11 @@
+[jalan]
+A
+B
+C
+pas
+C
+lebih satu
+D
+D
+selesai
+[kode 0]

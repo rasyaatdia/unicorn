@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 3: kocak ni orang, fungsi malah diumpetin di dalem blok. taro di luar wok

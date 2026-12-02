@@ -1,0 +1,13 @@
+[jalan]
+halo Vie
+halo langsung
+isi: halo halo u!
+halo halo Vie
+7
+ya
+[]
+polos
+halo polos
+halo 
+cocok
+[kode 0]

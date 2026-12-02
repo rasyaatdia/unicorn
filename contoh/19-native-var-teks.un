@@ -1,0 +1,5 @@
+program "VARTEKS":
+    buat s = "halo";
+    :cetak: s;
+:selesai
+:akhir

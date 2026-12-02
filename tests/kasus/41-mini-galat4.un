@@ -1,0 +1,4 @@
+program "G4":
+    :cetak: y + 1;
+:selesai
+:akhir

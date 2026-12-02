@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 5: aduh isian buat ( tambah ) kagak pas nih. itung lagi wok

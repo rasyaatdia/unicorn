@@ -1,0 +1,3 @@
+[jalan]
+eror di baris 3: kocak, lu ngakses larik di luar batas wok
+[kode 1]

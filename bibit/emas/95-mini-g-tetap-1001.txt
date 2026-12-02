@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 1002: bjir konstanta lu kebanyakan wok, maksimal 1000

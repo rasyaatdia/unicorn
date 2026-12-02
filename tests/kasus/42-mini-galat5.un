@@ -1,0 +1,4 @@
+program "G5":
+    foo = 1;
+:selesai
+:akhir

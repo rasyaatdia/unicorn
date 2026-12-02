@@ -1,0 +1,5 @@
+program "GAUL":
+    buat a = 1;
+    hitam;
+:selesai
+:akhir

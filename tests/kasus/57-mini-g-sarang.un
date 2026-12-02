@@ -1,0 +1,9 @@
+program "GF4":
+    :fungsi luar():
+        :fungsi dalam():
+            :kembalikan: 1;
+        :tutup:
+        :kembalikan: 2;
+    :tutup:
+:selesai
+:akhir

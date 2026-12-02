@@ -1,0 +1,4 @@
+program "GF1":
+    :cetak: tidakada(1);
+:selesai
+:akhir

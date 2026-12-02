@@ -1,0 +1,4 @@
+program "G1":
+    :cetak: 3 + ;
+:selesai
+:akhir

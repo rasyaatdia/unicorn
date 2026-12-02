@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 3: aduh ini kurang tanda ( ; ) nih. lupa ya lu?

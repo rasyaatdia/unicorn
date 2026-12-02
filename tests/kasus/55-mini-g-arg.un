@@ -1,0 +1,7 @@
+program "GF2":
+    :fungsi tambah(a, b):
+        :kembalikan: a + b;
+    :tutup:
+    :cetak: tambah(1);
+:selesai
+:akhir

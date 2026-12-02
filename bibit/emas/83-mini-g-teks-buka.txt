@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 2: aduh teksnya belum lu tutup pake kutip

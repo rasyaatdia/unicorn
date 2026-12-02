@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 2: kocak ni orang, ( :cetak: 3 + ) itu apaan wok, benerin.

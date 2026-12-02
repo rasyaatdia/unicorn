@@ -1,0 +1,5 @@
+program "HITUNG":
+    buat a = 10;
+    :cetak: a + 3 * 2;
+:selesai
+:akhir

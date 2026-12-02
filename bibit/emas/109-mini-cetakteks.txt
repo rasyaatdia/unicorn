@@ -1,0 +1,9 @@
+[jalan]
+VieUnicorn
+halo dunia
+
+diganti
+diganti
+lewat fungsi
+angka 7
+[kode 0]

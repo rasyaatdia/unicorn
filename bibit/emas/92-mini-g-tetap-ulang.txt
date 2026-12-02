@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 3: lah konstanta ( A ) udah ada, ngapain lu bikin lagi wok?

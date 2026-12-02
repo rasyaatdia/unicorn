@@ -1,0 +1,3 @@
+:fungsi isi_acak(alamat, banyak):
+    :kembalikan: sistem(278, alamat, banyak, 0);
+:tutup:

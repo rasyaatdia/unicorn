@@ -1,0 +1,4 @@
+program "G3":
+    ubah x = 1;
+:selesai
+:akhir

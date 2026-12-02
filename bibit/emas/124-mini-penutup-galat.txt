@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 3: penutupnya kagak cocok wok, cek lagi lu lagi nutup apaan

@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 3: woy, parameter teks kudu diisi teks, bukan angka

@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 5: kocak ni orang, ( f 8 + 7 ) itu apaan wok, benerin.

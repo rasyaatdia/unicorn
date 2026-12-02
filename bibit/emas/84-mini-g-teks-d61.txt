@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 2: bjir teksnya kepanjangan, potong dikit wok

@@ -1,0 +1,4 @@
+program "GALAT_UBAH":
+    ubah x = 1;
+:selesai
+:akhir

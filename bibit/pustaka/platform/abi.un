@@ -1,0 +1,10 @@
+# aturan panggilan AAPCS64
+:fungsi lebar_register():
+    :kembalikan: 8;
+:tutup:
+:fungsi perataan_tumpukan():
+    :kembalikan: 16;
+:tutup:
+:fungsi argumen_lewat_register():
+    :kembalikan: 8;
+:tutup:

@@ -1,0 +1,2 @@
+[galat kompilasi]
+eror di baris 4: bjir mana ( :tutup: ) nya wok?
