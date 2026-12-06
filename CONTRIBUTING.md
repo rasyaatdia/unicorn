@@ -1,6 +1,6 @@
 # Berkontribusi pada VieUnicorn 26
 
-Terima kasih sudah tertarik membantu pengembangan VieUnicorn 26. Dokumen ini menjelaskan alur kontribusi yang menjaga konsistensi bahasa, compiler bootstrap, runtime, pustaka, dan dokumentasi.
+makasih udah tertarik ngebantu pengembangan Unicorn 26. Dokumen ini menjelaskan alur kontribusi yang menjaga konsistensi bahasa, compiler bootstrap, runtime, pustaka, dan dokumentasi.
 
 ## Sebelum mengubah kode
 
