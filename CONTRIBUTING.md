@@ -1,15 +1,15 @@
 # Berkontribusi pada VieUnicorn 26
 
-Terima kasih sudah tertarik membantu pengembangan VieUnicorn 26. Dokumen ini menjelaskan alur kontribusi yang menjaga konsistensi bahasa, compiler bootstrap, runtime, pustaka, dan dokumentasi.
+makasiii udah tertarik ngebantu pengembangan Unicorn 26. Dokumen ini jelasin alur kontribusi yang menjaga konsistensi bahasa, compiler bootstrap, runtime, pustaka, dan dokumentasi.
 
 ## Sebelum mengubah kode
 
-1. Baca [kontrak sintaks](docs/SINTAKS.md) sebelum mengubah parser atau perilaku bahasa.
-2. Baca [arsitektur](docs/ARSITEKTUR.md) dan [status bootstrap](docs/BOOTSTRAP.md) untuk memahami komponen yang sudah ada dan batas yang belum selesai.
-3. Periksa [status migrasi Go](docs/MIGRASI-GO.md) sebelum memindahkan komponen compiler dari Go ke VieUnicorn.
+1. Baca duluu yaa [kontrak sintaks](docs/SINTAKS.md) sebelum mengubah parser atau perilaku bahasa.
+2. Baca dulu yaaa[arsitektur](docs/ARSITEKTUR.md) dan [status bootstrap](docs/BOOTSTRAP.md) untuk memahami komponen yang udah ada dan batas yang blum selesai.
+3. lihat/periksa [status migrasi Go](docs/MIGRASI-GO.md) sebelum memindahkan komponen compiler dari Go ke VieUnicorn.
 4. Periksa `pustaka/manifest.json` dan [katalog pustaka](docs/PUSTAKA.md) sebelum menambah atau mengubah API modul standar.
 
-Jangan menganggap nama modul dalam katalog sebagai bukti bahwa implementasinya sudah tersedia. Status `catalogued-pending` berarti metadata modul tercatat, tetapi implementasi runtime belum tersedia secara penuh.
+gaboleh menganggap nama modul dalam katalog sebagai bukti bahwa implementasinya sudah tersedia yeee. Status `catalogued-pending` berarti metadata modul tercatat, tapi harus implementasi runtime belum tersedia semua nya.
 
 ## Menyiapkan lingkungan
 
