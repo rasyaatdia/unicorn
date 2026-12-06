@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.formatwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: detik sejak 1970; tambahkan geseran zona sebelum dipakai
+# API yang terinventarisasi: nama_hari, nama_bulan, __format_jam, format_jam
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

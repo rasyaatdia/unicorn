@@ -1,0 +1,1095 @@
+# Semantic Analyzer tahap-3 dalam VieUnicorn.
+# Memeriksa simbol fungsi/bakal, variabel global dan lokal, parameter,
+# resolusi nama, assignment/konstanta, serta tipe dasar.
+# Bootstrap 9: scope cabang, iterator rentang, binding tangkap, dan properti objek telah dimodelkan.
+
+fungsi sm_cari_fungsi(teks nama)
+    buat indeks = 0
+    selama indeks kurang dari sm_fungsi_jumlah
+        jika sm_fungsi_nama[indeks] sama dengan nama
+            kembalikan indeks
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi sm_fungsi_terdekat(awal, akhir, kedalaman)
+    buat terpilih = -1
+    buat kedalaman_terpilih = -1
+    buat indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        jika ps_ast[dasar] sama dengan "fungsi"
+            jika ps_ast[dasar + 1] kurang dari awal dan ps_ast[dasar + 2] lebih dari akhir dan ps_ast[dasar + 3] kurang dari kedalaman
+                jika ps_ast[dasar + 3] lebih dari kedalaman_terpilih
+                    ubah terpilih = indeks
+                    ubah kedalaman_terpilih = ps_ast[dasar + 3]
+                tutup jika
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    kembalikan terpilih
+ tutup fungsi
+
+fungsi sm_scope_untuk(awal, akhir, kedalaman, fungsi_induk)
+    buat terpilih = fungsi_induk
+    buat rentang_terpilih = ps_token_jumlah + 1
+    buat indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        buat jenis = ps_ast[dasar]
+        jika jenis sama dengan "jika" atau jenis sama dengan "lainnya" atau jenis sama dengan "lainnya_jika" atau jenis sama dengan "selama" atau jenis sama dengan "ulang" atau jenis sama dengan "coba" atau jenis sama dengan "tangkap" atau jenis sama dengan "pilih"
+            jika ps_ast[dasar + 1] kurang dari awal dan ps_ast[dasar + 2] lebih dari akhir dan ps_ast[dasar + 3] kurang dari kedalaman
+                buat induk_fungsi = sm_fungsi_terdekat(ps_ast[dasar + 1] + 1, ps_ast[dasar + 2] - 1, ps_ast[dasar + 3] + 1)
+                jika induk_fungsi sama dengan fungsi_induk
+                    buat rentang = ps_ast[dasar + 2] - ps_ast[dasar + 1]
+                    jika rentang kurang dari rentang_terpilih
+                        ubah terpilih = indeks
+                        ubah rentang_terpilih = rentang
+                    tutup jika
+                tutup jika
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    kembalikan terpilih
+ tutup fungsi
+
+fungsi sm_scope_mencakup(scope, awal, akhir)
+    jika scope kurang dari 0
+        kembalikan 1
+    tutup jika
+    buat dasar = scope * 7
+    jika ps_ast[dasar + 1] kurang dari awal dan ps_ast[dasar + 2] lebih dari akhir
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_tambah_var(teks nama, pemilik, scope, awal, teks tipe, konstan)
+    buat indeks = 0
+    selama indeks kurang dari sm_var_jumlah
+        jika sm_var_nama[indeks] sama dengan nama dan sm_var_pemilik[indeks] sama dengan pemilik dan sm_var_scope[indeks] sama dengan scope
+            ubah sm_galat = "variabel " + nama + " dideklarasikan lebih dari sekali pada lingkup yang sama"
+            kembalikan 0
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    ubah sm_var_nama[sm_var_jumlah] = nama
+    ubah sm_var_pemilik[sm_var_jumlah] = pemilik
+    ubah sm_var_scope[sm_var_jumlah] = scope
+    ubah sm_var_awal[sm_var_jumlah] = awal
+    ubah sm_var_tipe[sm_var_jumlah] = tipe
+    ubah sm_var_konstan[sm_var_jumlah] = konstan
+    ubah sm_var_jumlah = sm_var_jumlah + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_cari_var(teks nama, fungsi_induk, scope, awal)
+    buat terpilih = -1
+    buat kedalaman_terpilih = -2
+    buat indeks = 0
+    selama indeks kurang dari sm_var_jumlah
+        jika sm_var_nama[indeks] sama dengan nama dan (sm_var_awal[indeks] kurang dari awal atau (sm_var_pemilik[indeks] kurang dari 0 dan fungsi_induk lebih dari -1))
+            buat pemilik = sm_var_pemilik[indeks]
+            buat lingkup = sm_var_scope[indeks]
+            buat tampak = 0
+            buat kedalaman = -1
+            jika pemilik kurang dari 0
+                jika lingkup kurang dari 0 atau sm_scope_mencakup(lingkup, awal, awal + 1) sama dengan 1
+                    ubah tampak = 1
+                tutup jika
+            lainnya jika pemilik sama dengan fungsi_induk
+                jika lingkup sama dengan pemilik
+                    ubah tampak = 1
+                    ubah kedalaman = 0
+                lainnya jika sm_scope_mencakup(lingkup, awal, awal + 1) sama dengan 1
+                    ubah tampak = 1
+                    ubah kedalaman = ps_ast[lingkup * 7 + 3]
+                tutup jika
+            tutup jika
+            jika tampak sama dengan 1 dan kedalaman lebih dari kedalaman_terpilih
+                ubah terpilih = indeks
+                ubah kedalaman_terpilih = kedalaman
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    jika terpilih lebih dari -1
+        kembalikan terpilih
+    tutup jika
+    kembalikan -1
+ tutup fungsi
+
+fungsi sm_parameter(teks nama, fungsi_induk)
+    buat dasar = fungsi_induk * 7
+    buat token = ps_ast[dasar + 1] + 1
+    jika ps_token[token * 2 + 1] sama dengan "teks" atau ps_token[token * 2 + 1] sama dengan "desimal"
+        jika ps_token[token * 2] sama dengan "IDENT"
+            ubah token = token + 1
+        tutup jika
+    tutup jika
+    ubah token = token + 1
+    jika ps_token[token * 2] bukan "KURUNG_BUKA"
+        kembalikan -1
+    tutup jika
+    ubah token = token + 1
+    selama ps_token[token * 2] bukan "KURUNG_TUTUP" dan ps_token[token * 2] bukan "AKHIR"
+        buat tipe = ""
+        buat calon = ps_token[token * 2 + 1]
+        jika calon sama dengan "teks" atau calon sama dengan "desimal"
+            ubah tipe = calon
+            ubah token = token + 1
+            ubah calon = ps_token[token * 2 + 1]
+        tutup jika
+        jika calon sama dengan nama
+            jika tipe sama dengan "teks"
+                kembalikan 1
+            tutup jika
+            jika tipe sama dengan "desimal"
+                kembalikan 2
+            tutup jika
+            kembalikan 0
+        tutup jika
+        ubah token = token + 1
+        jika ps_token[token * 2] sama dengan "KOMA"
+            ubah token = token + 1
+        tutup jika
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi sm_tipe_hasil_node(simpul)
+    jika simpul kurang dari 0 atau simpul lebih dari ps_jumlah - 1
+        kembalikan ""
+    tutup jika
+    buat dasar = simpul * 7
+    buat token = ps_ast[dasar + 1] + 1
+    buat calon = ps_token[token * 2 + 1]
+    jika calon sama dengan "teks" atau calon sama dengan "desimal"
+        kembalikan calon
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi sm_tipe_hasil(fungsi_induk)
+    kembalikan sm_tipe_hasil_node(fungsi_induk)
+ tutup fungsi
+
+fungsi sm_tipe_parameter_node(simpul, urutan)
+    jika simpul kurang dari 0 atau simpul lebih dari ps_jumlah - 1 atau urutan kurang dari 0
+        kembalikan "tak diketahui"
+    tutup jika
+    buat dasar = simpul * 7
+    buat token = ps_ast[dasar + 1] + 1
+    jika (ps_token[token * 2 + 1] sama dengan "teks" atau ps_token[token * 2 + 1] sama dengan "desimal") dan ps_token[(token + 1) * 2] sama dengan "IDENT"
+        ubah token = token + 1
+    tutup jika
+    ubah token = token + 1
+    jika ps_token[token * 2] bukan "KURUNG_BUKA"
+        kembalikan "tak diketahui"
+    tutup jika
+    ubah token = token + 1
+    buat indeks = 0
+    selama ps_token[token * 2] bukan "KURUNG_TUTUP" dan ps_token[token * 2] bukan "AKHIR"
+        buat tipe = "tak diketahui"
+        jika ps_token[token * 2 + 1] sama dengan "teks" atau ps_token[token * 2 + 1] sama dengan "desimal"
+            ubah tipe = ps_token[token * 2 + 1]
+            ubah token = token + 1
+        tutup jika
+        ubah token = token + 1
+        jika indeks sama dengan urutan
+            kembalikan tipe
+        tutup jika
+        ubah indeks = indeks + 1
+        jika ps_token[token * 2] sama dengan "KOMA"
+            ubah token = token + 1
+        tutup jika
+    tutup selama
+    kembalikan "tak diketahui"
+ tutup fungsi
+
+fungsi sm_parameter_dan_tipe(fungsi_induk)
+    buat dasar = fungsi_induk * 7
+    buat token_awal = ps_ast[dasar + 1]
+    buat token = token_awal + 1
+    jika ps_token[token * 2 + 1] sama dengan "teks" atau ps_token[token * 2 + 1] sama dengan "desimal"
+        jika ps_token[token * 2] sama dengan "IDENT"
+            ubah token = token + 1
+        tutup jika
+    tutup jika
+    ubah token = token + 1
+    jika ps_token[token * 2] bukan "KURUNG_BUKA"
+        kembalikan 1
+    tutup jika
+    ubah token = token + 1
+    selama ps_token[token * 2] bukan "KURUNG_TUTUP" dan ps_token[token * 2] bukan "AKHIR"
+        buat tipe = "tak diketahui"
+        buat nama = ps_token[token * 2 + 1]
+        jika nama sama dengan "teks" atau nama sama dengan "desimal"
+            ubah tipe = nama
+            ubah token = token + 1
+            ubah nama = ps_token[token * 2 + 1]
+        tutup jika
+        jika sm_tambah_var(nama, fungsi_induk, fungsi_induk, token_awal, tipe, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah token = token + 1
+        jika ps_token[token * 2] sama dengan "KOMA"
+            ubah token = token + 1
+        tutup jika
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_tipe_parameter_urutan(fungsi_induk, urutan)
+    buat simpul_fungsi = sm_fungsi_node[fungsi_induk]
+    kembalikan sm_tipe_parameter_node(simpul_fungsi, urutan)
+ tutup fungsi
+
+fungsi sm_jika_pasti_kembali(simpul)
+    buat dasar = simpul * 7
+    buat awal = ps_ast[dasar + 1]
+    buat akhir = ps_ast[dasar + 2]
+    buat kedalaman = ps_ast[dasar + 3]
+    buat alternatif = larik(ps_jumlah + 1)
+    buat banyak = 0
+    buat i = 0
+    selama i < ps_jumlah
+        buat d = i * 7
+        buat jenis = ps_ast[d]
+        jika (jenis sama dengan "lainnya" atau jenis sama dengan "lainnya_jika") dan ps_ast[d + 3] sama dengan kedalaman dan ps_ast[d + 1] > awal dan ps_ast[d + 1] < akhir dan bukan (ps_ast[d + 2] > akhir)
+            ubah alternatif[banyak] = i
+            ubah banyak = banyak + 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika banyak < 1
+        kembalikan 0
+    tutup jika
+
+    # Urutkan alternatif berdasarkan posisi token, tidak bergantung pada urutan AST.
+    buat a = 1
+    selama a < banyak
+        buat nilai = alternatif[a]
+        buat posisi = a - 1
+        selama bukan (posisi < 0) dan ps_ast[alternatif[posisi] * 7 + 1] > ps_ast[nilai * 7 + 1]
+            ubah alternatif[posisi + 1] = alternatif[posisi]
+            ubah posisi = posisi - 1
+        tutup selama
+        ubah alternatif[posisi + 1] = nilai
+        ubah a = a + 1
+    tutup selama
+
+    buat batas = ps_ast[alternatif[0] * 7 + 1]
+    jika sm_rentang_pasti_kembali(awal, batas, kedalaman + 1) bukan 1
+        kembalikan 0
+    tutup jika
+
+    buat cabang_ke = 0
+    selama cabang_ke < banyak
+        buat cabang = alternatif[cabang_ke]
+        buat dasar_cabang = cabang * 7
+        buat jenis_cabang = ps_ast[dasar_cabang]
+        buat awal_cabang = ps_ast[dasar_cabang + 1]
+        buat akhir_cabang = akhir
+        jika cabang_ke < banyak - 1
+            ubah akhir_cabang = ps_ast[alternatif[cabang_ke + 1] * 7 + 1]
+        tutup jika
+        jika sm_rentang_pasti_kembali(awal_cabang, akhir_cabang, kedalaman + 1) bukan 1
+            kembalikan 0
+        tutup jika
+        jika cabang_ke sama dengan banyak - 1 dan jenis_cabang bukan "lainnya"
+            kembalikan 0
+        tutup jika
+        ubah cabang_ke = cabang_ke + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_rentang_pasti_kembali(awal, akhir, kedalaman)
+    buat posisi = awal
+    selama posisi < akhir
+        buat terpilih = -1
+        buat awal_terpilih = akhir + 1
+        buat i = 0
+        selama i < ps_jumlah
+            buat dasar = i * 7
+            buat mulai = ps_ast[dasar + 1]
+            buat selesai = ps_ast[dasar + 2]
+            jika ps_ast[dasar + 3] sama dengan kedalaman dan bukan (mulai < posisi) dan mulai < akhir dan bukan (selesai > akhir)
+                jika mulai < awal_terpilih
+                    ubah terpilih = i
+                    ubah awal_terpilih = mulai
+                tutup jika
+            tutup jika
+            ubah i = i + 1
+        tutup selama
+        jika terpilih kurang dari 0
+            berhenti
+        tutup jika
+        buat dasar_pilih = terpilih * 7
+        buat jenis_pilih = ps_ast[dasar_pilih]
+        buat akhir_pilih = ps_ast[dasar_pilih + 2]
+        jika jenis_pilih sama dengan "kembalikan"
+            kembalikan 1
+        tutup jika
+        jika jenis_pilih sama dengan "jika"
+            jika sm_jika_pasti_kembali(terpilih) sama dengan 1
+                kembalikan 1
+            tutup jika
+        tutup jika
+        jika bukan (akhir_pilih > posisi)
+            berhenti
+        tutup jika
+        ubah posisi = akhir_pilih
+    tutup selama
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_periksa_tipe_argumen(node, fungsi_target, fungsi_pemanggil, scope, awal)
+    buat urutan = 0
+    selama urutan kurang dari pe_ast[node * 6 + 5]
+        buat anak = pe_arg_n(node, urutan)
+        buat harapan = sm_tipe_parameter_urutan(fungsi_target, urutan)
+        buat aktual = sm_tipe_ekspresi(anak, fungsi_pemanggil, scope, awal)
+        jika sm_tipe_cocok(harapan, aktual) sama dengan 0
+            ubah sm_galat = "argumen ke-" + angka_ke_teks(urutan + 1) + " pada fungsi " + sm_fungsi_nama[fungsi_target] + " bertipe " + aktual + ", diharapkan " + harapan
+            kembalikan 0
+        tutup jika
+        ubah urutan = urutan + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_builtin(teks nama)
+    jika nama sama dengan "cetak" atau nama sama dengan "tulis" atau nama sama dengan "tulis_angka" atau nama sama dengan "baris_baru"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "panjang" atau nama sama dengan "teks_sama" atau nama sama dengan "potong" atau nama sama dengan "cari" atau nama sama dengan "angka_ke_teks" atau nama sama dengan "teks_ke_angka" atau nama sama dengan "ganti_baris" atau nama sama dengan "kutip" atau nama sama dengan "baca_teks" atau nama sama dengan "huruf_dari_kode" atau nama sama dengan "kode_huruf"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "larik" atau nama sama dengan "larik_desimal" atau nama sama dengan "jadi_desimal" atau nama sama dengan "jadi_bulat"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "akar" atau nama sama dengan "sin" atau nama sama dengan "cos" atau nama sama dengan "tan" atau nama sama dengan "mutlak" atau nama sama dengan "pembulatan" atau nama sama dengan "lantai" atau nama sama dengan "langit"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "des_akar" atau nama sama dengan "des_eksp" atau nama sama dengan "des_ln" atau nama sama dengan "des_sin" atau nama sama dengan "des_cos" atau nama sama dengan "des_tanh" atau nama sama dengan "des_sigmoid"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "fpb" atau nama sama dengan "kpk" atau nama sama dengan "hash_fnv" atau nama sama dengan "hash_djb2" atau nama sama dengan "standar.hash.hash_djb2" atau nama sama dengan "sekarang" atau nama sama dengan "ubah_jalur"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "baca_berkas" atau nama sama dengan "tulis_berkas" atau nama sama dengan "tambah_berkas" atau nama sama dengan "ukuran_berkas" atau nama sama dengan "hapus_berkas" atau nama sama dengan "jumlah_argumen" atau nama sama dengan "argumen_ke"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "peta_baru" atau nama sama dengan "peta_isi" atau nama sama dengan "peta_ambil"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "antrean_baru" atau nama sama dengan "masuk_antrean" atau nama sama dengan "keluar_antrean" atau nama sama dengan "panjang_antrean"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "tumpukan_baru" atau nama sama dengan "dorong" atau nama sama dengan "lihat_atas" atau nama sama dengan "ambil_atas"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "standar.layar.cetak" atau nama sama dengan "standar.layar.tulis" atau nama sama dengan "standar.layar.tulis_angka" atau nama sama dengan "standar.layar.baris_baru"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "standar.teks.panjang" atau nama sama dengan "standar.teks.teks_sama" atau nama sama dengan "standar.teks.potong" atau nama sama dengan "standar.teks.cari" atau nama sama dengan "standar.teks.angka_ke_teks" atau nama sama dengan "standar.teks.teks_ke_angka"
+        kembalikan 1
+    tutup jika
+    jika nama sama dengan "standar.larik.baru"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_tipe_panggilan(teks nama)
+    jika nama sama dengan "angka_ke_teks" atau nama sama dengan "kutip" atau nama sama dengan "standar.teks.kutip" atau nama sama dengan "ganti_baris" atau nama sama dengan "standar.teks.ganti_baris" atau nama sama dengan "baca_teks" atau nama sama dengan "baca_berkas" atau nama sama dengan "standar.berkas.baca_berkas" atau nama sama dengan "argumen_ke" atau nama sama dengan "standar.argumen.argumen_ke" atau nama sama dengan "standar.berkas.jalur_mutlak" atau nama sama dengan "potong" atau nama sama dengan "standar.teks.angka_ke_teks" atau nama sama dengan "standar.teks.potong" atau nama sama dengan "huruf_dari_kode" atau nama sama dengan "ubah_jalur"
+        kembalikan "teks"
+    tutup jika
+    jika nama sama dengan "larik" atau nama sama dengan "larik_desimal" atau nama sama dengan "standar.larik.baru" atau nama sama dengan "peta_baru" atau nama sama dengan "peta_isi" atau nama sama dengan "peta_ambil"
+        kembalikan "larik"
+    tutup jika
+    jika nama sama dengan "teks_sama" atau nama sama dengan "standar.teks.teks_sama"
+        kembalikan "boolean"
+    tutup jika
+    jika nama sama dengan "panjang" atau nama sama dengan "cari" atau nama sama dengan "teks_ke_angka" atau nama sama dengan "tulis_berkas" atau nama sama dengan "tambah_berkas" atau nama sama dengan "ukuran_berkas" atau nama sama dengan "hapus_berkas" atau nama sama dengan "jumlah_argumen" atau nama sama dengan "standar.argumen.jumlah_argumen" atau nama sama dengan "standar.berkas.tulis_berkas" atau nama sama dengan "standar.berkas.tambah_berkas" atau nama sama dengan "standar.berkas.ukuran_berkas" atau nama sama dengan "standar.berkas.hapus_berkas" atau nama sama dengan "standar.waktu.sekarang" atau nama sama dengan "jadi_desimal" atau nama sama dengan "jadi_bulat" atau nama sama dengan "fpb" atau nama sama dengan "kpk" atau nama sama dengan "standar.teks.panjang" atau nama sama dengan "standar.teks.cari" atau nama sama dengan "standar.teks.teks_ke_angka" atau nama sama dengan "kode_huruf" atau nama sama dengan "hash_djb2" atau nama sama dengan "standar.hash.hash_djb2" atau nama sama dengan "hash_fnv" atau nama sama dengan "sekarang"
+        kembalikan "angka"
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi sm_tipe_ekspresi(node, fungsi_induk, scope, awal)
+    jika node kurang dari 0
+        kembalikan ""
+    tutup jika
+    buat dasar = node * 6
+    buat jenis = pe_ast[dasar]
+    jika jenis sama dengan "teks"
+        kembalikan "teks"
+    tutup jika
+    jika jenis sama dengan "angka"
+        kembalikan "angka"
+    tutup jika
+    jika jenis sama dengan "boolean"
+        kembalikan "boolean"
+    tutup jika
+    jika jenis sama dengan "larik"
+        kembalikan "larik"
+    tutup jika
+    jika jenis sama dengan "objek"
+        kembalikan "objek"
+    tutup jika
+    jika jenis sama dengan "rentang"
+        kembalikan "desimal"
+    tutup jika
+    jika jenis sama dengan "nama"
+        buat temuan = sm_cari_var(pe_ast[dasar + 1], fungsi_induk, scope, awal)
+        jika temuan lebih dari -1
+            kembalikan sm_var_tipe[temuan]
+        tutup jika
+        kembalikan ""
+    tutup jika
+    jika jenis sama dengan "anggota"
+        kembalikan ""
+    tutup jika
+    jika jenis sama dengan "panggilan"
+        buat nama = pe_ast[dasar + 1]
+        buat fungsi = sm_cari_fungsi(nama)
+        jika fungsi lebih dari -1
+            kembalikan sm_fungsi_tipe[fungsi]
+        tutup jika
+        kembalikan sm_tipe_panggilan(nama)
+    tutup jika
+    jika jenis sama dengan "jalankan"
+        buat tujuan = pe_ast[dasar + 2]
+        jika tujuan lebih dari -1
+            buat nama = pe_ast[tujuan * 6 + 1]
+            buat fungsi = sm_cari_fungsi(nama)
+            jika fungsi lebih dari -1
+                kembalikan sm_fungsi_tipe[fungsi]
+            tutup jika
+        tutup jika
+        kembalikan ""
+    tutup jika
+    jika jenis sama dengan "indeks"
+        buat induk = pe_ast[dasar + 2]
+        buat tipe_induk = sm_tipe_ekspresi(induk, fungsi_induk, scope, awal)
+        jika tipe_induk sama dengan "teks"
+            kembalikan "angka"
+        tutup jika
+        kembalikan ""
+    tutup jika
+    jika jenis sama dengan "unary"
+        jika pe_ast[dasar + 1] sama dengan "bukan"
+            kembalikan "boolean"
+        tutup jika
+        kembalikan sm_tipe_ekspresi(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+    tutup jika
+    jika jenis sama dengan "binary"
+        buat operasi = pe_ast[dasar + 1]
+        buat tipe_kiri = sm_tipe_ekspresi(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+        buat tipe_kanan = sm_tipe_ekspresi(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+        jika operasi sama dengan "dan" atau operasi sama dengan "atau" atau operasi sama dengan "lebih dari" atau operasi sama dengan "kurang dari" atau operasi sama dengan "sama dengan" atau operasi sama dengan "bukan" atau operasi sama dengan "serupa" atau operasi sama dengan "hampir" atau operasi sama dengan "persis"
+            kembalikan "boolean"
+        tutup jika
+        jika operasi sama dengan "+" dan (tipe_kiri sama dengan "teks" atau tipe_kanan sama dengan "teks")
+            kembalikan "teks"
+        tutup jika
+        kembalikan "angka"
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi sm_tipe_cocok(teks harapan, teks aktual)
+    jika harapan sama dengan "" atau harapan sama dengan "tak diketahui" atau aktual sama dengan "" atau aktual sama dengan "tak diketahui"
+        kembalikan 1
+    tutup jika
+    jika harapan sama dengan "desimal" dan aktual sama dengan "angka"
+        kembalikan 1
+    tutup jika
+    jika harapan sama dengan aktual
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_periksa_expr(node, fungsi_induk, scope, awal)
+    jika node kurang dari 0
+        kembalikan 1
+    tutup jika
+    buat dasar = node * 6
+    buat jenis = pe_ast[dasar]
+    jika jenis sama dengan "nama"
+        buat nama = pe_ast[dasar + 1]
+        jika sm_cari_var(nama, fungsi_induk, scope, awal) kurang dari 0
+            ubah sm_galat = ps_lokasi("nama " + nama + " belum dideklarasikan", awal)
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "anggota"
+        kembalikan sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+    tutup jika
+    jika jenis sama dengan "panggilan"
+        buat nama_panggilan = pe_ast[dasar + 1]
+        jika nama_panggilan sama dengan "ambil_fungsi"
+            buat arg = pe_arg_n(node, 0)
+            jika arg kurang dari 0
+                ubah sm_galat = "ambil_fungsi membutuhkan nama fungsi"
+                kembalikan 0
+            tutup jika
+            jika pe_ast[arg * 6] sama dengan "teks"
+                buat nama_diambil = pe_ast[arg * 6 + 1]
+                jika sm_cari_fungsi(nama_diambil) kurang dari 0
+                    ubah sm_galat = "fungsi " + nama_diambil + " belum didefinisikan"
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        lainnya
+            jika sm_cari_fungsi(nama_panggilan) kurang dari 0 dan sm_builtin(nama_panggilan) sama dengan 0 dan sm_awalan_standar(nama_panggilan) sama dengan 0
+                jika pe_ast[dasar + 2] kurang dari 0
+                    ubah sm_galat = "fungsi " + nama_panggilan + " belum didefinisikan"
+                    kembalikan 0
+                tutup jika
+                buat target = pe_ast[dasar + 2]
+                jika sm_periksa_expr(target, fungsi_induk, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+        buat fungsi_tujuan = sm_cari_fungsi(nama_panggilan)
+        jika fungsi_tujuan lebih dari -1
+            jika sm_periksa_tipe_argumen(node, fungsi_tujuan, fungsi_induk, scope, awal) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        buat urutan = 0
+        selama urutan kurang dari pe_ast[dasar + 5]
+            buat anak = pe_arg_n(node, urutan)
+            jika sm_periksa_expr(anak, fungsi_induk, scope, awal) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah urutan = urutan + 1
+        tutup selama
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "jalankan"
+        buat tujuan = pe_ast[dasar + 2]
+        jika tujuan lebih dari -1
+            buat nama = pe_ast[tujuan * 6 + 1]
+            buat fungsi_target = sm_cari_fungsi(nama)
+            jika fungsi_target kurang dari 0
+                jika sm_cari_var(nama, fungsi_induk, scope, awal) kurang dari 0
+                    ubah sm_galat = "fungsi atau nilai " + nama + " belum dideklarasikan"
+                    kembalikan 0
+                tutup jika
+            lainnya
+                jika pe_ast[dasar + 5] bukan sm_fungsi_arity[fungsi_target]
+                    ubah sm_galat = "pemanggilan jalankan " + nama + " memiliki jumlah argumen yang salah"
+                    kembalikan 0
+                tutup jika
+                jika sm_periksa_tipe_argumen(node, fungsi_target, fungsi_induk, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+        buat urutan = 0
+        selama urutan kurang dari pe_ast[dasar + 5]
+            buat anak = pe_arg_n(node, urutan)
+            jika sm_periksa_expr(anak, fungsi_induk, scope, awal) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah urutan = urutan + 1
+        tutup selama
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "larik"
+        buat urutan = 0
+        selama urutan kurang dari pe_ast[dasar + 5]
+            jika sm_periksa_expr(pe_arg_n(node, urutan), fungsi_induk, scope, awal) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah urutan = urutan + 1
+        tutup selama
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "objek"
+        buat urutan = 0
+        selama urutan kurang dari pe_ast[dasar + 5]
+            buat properti = pe_arg_n(node, urutan)
+            buat nilai = pe_ast[properti * 6 + 2]
+            jika sm_periksa_expr(nilai, fungsi_induk, scope, awal) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah urutan = urutan + 1
+        tutup selama
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "rentang"
+        buat kiri = pe_ast[dasar + 2]
+        buat kanan = pe_ast[dasar + 3]
+        jika sm_periksa_expr(kiri, fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika sm_periksa_expr(kanan, fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        buat tipe_kiri = sm_tipe_ekspresi(kiri, fungsi_induk, scope, awal)
+        buat tipe_kanan = sm_tipe_ekspresi(kanan, fungsi_induk, scope, awal)
+        jika tipe_kiri sama dengan "teks" atau tipe_kiri sama dengan "larik" atau tipe_kanan sama dengan "teks" atau tipe_kanan sama dengan "larik"
+            ubah sm_galat = "batas ulang harus berupa angka"
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "penugasan"
+        jika sm_periksa_target(pe_ast[dasar + 2], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        kembalikan sm_periksa_expr(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+    tutup jika
+    jika jenis sama dengan "binary"
+        jika sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika sm_periksa_expr(pe_ast[dasar + 3], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        buat operasi = pe_ast[dasar + 1]
+        buat tipe_kiri = sm_tipe_ekspresi(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+        buat tipe_kanan = sm_tipe_ekspresi(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+        jika operasi sama dengan "+"
+            jika tipe_kiri bukan "" dan tipe_kanan bukan "" dan tipe_kiri bukan "tak diketahui" dan tipe_kanan bukan "tak diketahui"
+                jika tipe_kiri bukan "angka" dan tipe_kanan bukan "angka" dan tipe_kiri bukan "teks" dan tipe_kanan bukan "teks"
+                    ubah sm_galat = "operator + membutuhkan angka atau teks"
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        lainnya jika operasi sama dengan "-" atau operasi sama dengan "*" atau operasi sama dengan "/" atau operasi sama dengan "%" atau operasi sama dengan "bitdan" atau operasi sama dengan "bitatau" atau operasi sama dengan "bitxor" atau operasi sama dengan "geserkiri" atau operasi sama dengan "geserkanan"
+            jika tipe_kiri sama dengan "teks" atau tipe_kanan sama dengan "teks" atau tipe_kiri sama dengan "larik" atau tipe_kanan sama dengan "larik"
+                ubah sm_galat = "operator " + operasi + " membutuhkan nilai numerik"
+                kembalikan 0
+            tutup jika
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "unary"
+        jika sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika pe_ast[dasar + 1] sama dengan "-"
+            buat tipe_anak = sm_tipe_ekspresi(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+            jika tipe_anak sama dengan "teks" atau tipe_anak sama dengan "larik"
+                ubah sm_galat = "operator unary - membutuhkan angka"
+                kembalikan 0
+            tutup jika
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "indeks"
+        jika sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        kembalikan sm_periksa_expr(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+    tutup jika
+    jika jenis sama dengan "deklarasi" atau jenis sama dengan "deklarasi_tipe"
+        kembalikan sm_periksa_expr(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_awalan_standar(teks nama)
+    jika potong(nama, 0, 8) sama dengan "standar."
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_periksa_target(node, fungsi_induk, scope, awal)
+    jika node kurang dari 0
+        ubah sm_galat = "sasaran penugasan kosong"
+        kembalikan 0
+    tutup jika
+    buat dasar = node * 6
+    buat jenis = pe_ast[dasar]
+    jika jenis sama dengan "nama"
+        buat nama = pe_ast[dasar + 1]
+        buat temuan = sm_cari_var(nama, fungsi_induk, scope, awal)
+        jika temuan kurang dari 0
+            ubah sm_galat = ps_lokasi("variabel " + nama + " belum dideklarasikan", awal)
+            kembalikan 0
+        tutup jika
+        jika sm_var_konstan[temuan] sama dengan 1
+            ubah sm_galat = "konstanta " + nama + " tidak dapat diubah"
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "indeks"
+        jika sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal) sama dengan 0
+            kembalikan 0
+        tutup jika
+        kembalikan sm_periksa_expr(pe_ast[dasar + 3], fungsi_induk, scope, awal)
+    tutup jika
+    jika jenis sama dengan "anggota"
+        kembalikan sm_periksa_expr(pe_ast[dasar + 2], fungsi_induk, scope, awal)
+    tutup jika
+    ubah sm_galat = "sisi kiri penugasan bukan variabel, sifat, atau indeks"
+    kembalikan 0
+ tutup fungsi
+
+fungsi sm_analisis()
+    ubah sm_galat = ""
+    ubah sm_fungsi_nama = larik(ps_jumlah + 1)
+    ubah sm_fungsi_arity = larik(ps_jumlah + 1)
+    ubah sm_fungsi_tipe = larik(ps_jumlah + 1)
+    ubah sm_fungsi_node = larik(ps_jumlah + 1)
+    ubah sm_fungsi_jumlah = 0
+    ubah sm_bakal_nama = larik(ps_jumlah + 1)
+    ubah sm_bakal_arity = larik(ps_jumlah + 1)
+    ubah sm_bakal_node = larik(ps_jumlah + 1)
+    ubah sm_bakal_jumlah = 0
+    ubah sm_global_nama = larik(ps_jumlah + 1)
+    ubah sm_global_jumlah = 0
+    ubah sm_var_nama = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_pemilik = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_scope = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_awal = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_tipe = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_konstan = larik(ps_jumlah + ps_token_jumlah + 8)
+    ubah sm_var_jumlah = 0
+    ubah sm_diperiksa = 0
+
+    # Kumpulkan nama dan metadata fungsi lebih dulu agar pemanggilan maju sah.
+    buat indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        buat jenis = ps_ast[dasar]
+        buat nama = ps_ast[dasar + 4]
+        buat kedalaman = ps_ast[dasar + 3]
+        jika jenis sama dengan "fungsi"
+            jika kedalaman bukan 0
+                ubah sm_galat = "fungsi " + nama + " harus dideklarasikan di tingkat teratas"
+                kembalikan 0
+            tutup jika
+            jika sm_cari_fungsi(nama) lebih dari -1
+                ubah sm_galat = "fungsi " + nama + " didefinisikan lebih dari sekali"
+                kembalikan 0
+            tutup jika
+            ubah sm_fungsi_nama[sm_fungsi_jumlah] = nama
+            ubah sm_fungsi_arity[sm_fungsi_jumlah] = ps_ast[dasar + 6]
+            ubah sm_fungsi_tipe[sm_fungsi_jumlah] = sm_tipe_hasil(indeks)
+            ubah sm_fungsi_node[sm_fungsi_jumlah] = indeks
+            ubah sm_fungsi_jumlah = sm_fungsi_jumlah + 1
+        lainnya jika jenis sama dengan "bakal"
+            jika kedalaman bukan 0
+                ubah sm_galat = "bakal " + nama + " harus dideklarasikan di tingkat teratas"
+                kembalikan 0
+            tutup jika
+            buat cek_bakal = 0
+            selama cek_bakal kurang dari sm_bakal_jumlah
+                jika sm_bakal_nama[cek_bakal] sama dengan nama
+                    ubah sm_galat = "deklarasi bakal " + nama + " ditulis lebih dari sekali"
+                    kembalikan 0
+                tutup jika
+                ubah cek_bakal = cek_bakal + 1
+            tutup selama
+            ubah sm_bakal_nama[sm_bakal_jumlah] = nama
+            ubah sm_bakal_arity[sm_bakal_jumlah] = ps_ast[dasar + 6]
+            ubah sm_bakal_node[sm_bakal_jumlah] = indeks
+            ubah sm_bakal_jumlah = sm_bakal_jumlah + 1
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Cocokkan setiap deklarasi bakal dengan fungsi sebenarnya.
+    ubah indeks = 0
+    selama indeks kurang dari sm_bakal_jumlah
+        buat temuan = sm_cari_fungsi(sm_bakal_nama[indeks])
+        jika temuan kurang dari 0
+            ubah sm_galat = "deklarasi bakal " + sm_bakal_nama[indeks] + " tidak memiliki definisi fungsi"
+            kembalikan 0
+        tutup jika
+        jika sm_fungsi_arity[temuan] bukan sm_bakal_arity[indeks]
+            ubah sm_galat = "jumlah parameter deklarasi bakal " + sm_bakal_nama[indeks] + " tidak cocok"
+            kembalikan 0
+        tutup jika
+        buat node_bakal = sm_bakal_node[indeks]
+        buat node_fungsi = sm_fungsi_node[temuan]
+        jika sm_tipe_hasil_node(node_bakal) bukan sm_tipe_hasil_node(node_fungsi)
+            ubah sm_galat = "tipe hasil deklarasi bakal " + sm_bakal_nama[indeks] + " tidak cocok dengan definisi fungsi"
+            kembalikan 0
+        tutup jika
+        buat parameter_ke = 0
+        selama parameter_ke < sm_bakal_arity[indeks]
+            buat tipe_bakal = sm_tipe_parameter_node(node_bakal, parameter_ke)
+            buat tipe_fungsi = sm_tipe_parameter_node(node_fungsi, parameter_ke)
+            jika tipe_bakal bukan tipe_fungsi
+                ubah sm_galat = "tipe parameter ke-" + angka_ke_teks(parameter_ke + 1) + " pada deklarasi bakal " + sm_bakal_nama[indeks] + " tidak cocok dengan definisi fungsi"
+                kembalikan 0
+            tutup jika
+            ubah parameter_ke = parameter_ke + 1
+        tutup selama
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Masukkan parameter setiap fungsi ke lingkup fungsi tersebut.
+    ubah indeks = 0
+    selama indeks kurang dari ps_jumlah
+        jika ps_ast[indeks * 7] sama dengan "fungsi"
+            jika sm_parameter_dan_tipe(indeks) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Kumpulkan deklarasi global dan lokal. Inisialisasi dicek pada tahap sesudahnya.
+    ubah indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        buat jenis = ps_ast[dasar]
+        jika jenis sama dengan "buat" atau jenis sama dengan "tetap" atau jenis sama dengan "bersama" atau jenis sama dengan "deklarasi_tipe" atau jenis sama dengan "objek"
+            buat nama = ps_ast[dasar + 4]
+            buat awal = ps_ast[dasar + 1]
+            buat akhir = ps_ast[dasar + 2]
+            buat kedalaman = ps_ast[dasar + 3]
+            buat pemilik = sm_fungsi_terdekat(awal, akhir, kedalaman)
+            buat scope = sm_scope_untuk(awal, akhir, kedalaman, pemilik)
+            buat tipe = "tak diketahui"
+            jika jenis sama dengan "deklarasi_tipe"
+                buat kata_tipe = ps_token[awal * 2 + 1]
+                jika kata_tipe sama dengan "teks" atau kata_tipe sama dengan "desimal"
+                    ubah tipe = kata_tipe
+                tutup jika
+            lainnya jika jenis sama dengan "objek"
+                ubah tipe = "objek"
+            tutup jika
+            buat konstan = 0
+            jika jenis sama dengan "tetap"
+                ubah konstan = 1
+            tutup jika
+            jika sm_tambah_var(nama, pemilik, scope, awal, tipe, konstan) sama dengan 0
+                kembalikan 0
+            tutup jika
+            jika pemilik kurang dari 0 dan scope kurang dari 0
+                ubah sm_global_nama[sm_global_jumlah] = nama
+                ubah sm_global_jumlah = sm_global_jumlah + 1
+            tutup jika
+        tutup jika
+        jika jenis sama dengan "ulang" atau jenis sama dengan "tangkap"
+            buat awal_khusus = ps_ast[dasar + 1]
+            buat akhir_khusus = ps_ast[dasar + 2]
+            buat kedalaman_khusus = ps_ast[dasar + 3]
+            buat nama_khusus = ps_ast[dasar + 4]
+            buat pemilik_khusus = sm_fungsi_terdekat(awal_khusus, akhir_khusus, kedalaman_khusus)
+            buat tipe_khusus = "desimal"
+            jika jenis sama dengan "tangkap"
+                ubah tipe_khusus = "tak diketahui"
+            tutup jika
+            jika sm_tambah_var(nama_khusus, pemilik_khusus, indeks, awal_khusus, tipe_khusus, 0) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Periksa nama pada initializer, kondisi, pemanggilan, dan nilai balik.
+    ubah indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        buat jenis = ps_ast[dasar]
+        buat awal = ps_ast[dasar + 1]
+        buat akhir = ps_ast[dasar + 2]
+        buat kedalaman = ps_ast[dasar + 3]
+        buat akar = ps_ast[dasar + 5]
+        buat pemilik = sm_fungsi_terdekat(awal, akhir, kedalaman)
+        buat scope = sm_scope_untuk(awal, akhir, kedalaman, pemilik)
+        jika akar lebih dari -1
+            buat akar_dasar = akar * 6
+            buat akar_jenis = pe_ast[akar_dasar]
+            jika akar_jenis sama dengan "deklarasi" atau akar_jenis sama dengan "deklarasi_tipe"
+                jika sm_periksa_expr(pe_ast[akar_dasar + 3], pemilik, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            lainnya jika akar_jenis sama dengan "penugasan"
+                jika sm_periksa_target(pe_ast[akar_dasar + 2], pemilik, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+                jika sm_periksa_expr(pe_ast[akar_dasar + 3], pemilik, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+                jika pe_ast[pe_ast[akar_dasar + 2] * 6] sama dengan "nama"
+                    buat target_nama = pe_ast[pe_ast[akar_dasar + 2] * 6 + 1]
+                    buat target_var = sm_cari_var(target_nama, pemilik, scope, awal)
+                    jika target_var lebih dari -1
+                        buat tipe_lama = sm_var_tipe[target_var]
+                        buat tipe_baru = sm_tipe_ekspresi(pe_ast[akar_dasar + 3], pemilik, scope, awal)
+                        jika sm_tipe_cocok(tipe_lama, tipe_baru) sama dengan 0
+                            ubah sm_galat = "nilai penugasan ke " + target_nama + " bertipe " + tipe_baru + ", diharapkan " + tipe_lama
+                            kembalikan 0
+                        tutup jika
+                    tutup jika
+                tutup jika
+            lainnya
+                jika sm_periksa_expr(akar, pemilik, scope, awal) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+        jika jenis sama dengan "kembalikan" dan pemilik lebih dari -1
+            buat indeks_fungsi_pemilik = sm_cari_fungsi(ps_ast[pemilik * 7 + 4])
+            buat tipe_hasil = sm_fungsi_tipe[indeks_fungsi_pemilik]
+            jika tipe_hasil bukan ""
+                jika akar kurang dari 0
+                    ubah sm_galat = "fungsi " + sm_fungsi_nama[indeks_fungsi_pemilik] + " bertipe " + tipe_hasil + " tidak boleh mengembalikan kosong"
+                    kembalikan 0
+                tutup jika
+                buat tipe_aktual = sm_tipe_ekspresi(akar, pemilik, scope, awal)
+                jika sm_tipe_cocok(tipe_hasil, tipe_aktual) sama dengan 0
+                    ubah sm_galat = "nilai kembalian fungsi bertipe " + tipe_aktual + ", diharapkan " + tipe_hasil
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+        jika jenis sama dengan "buat" atau jenis sama dengan "tetap" atau jenis sama dengan "bersama" atau jenis sama dengan "deklarasi_tipe"
+            buat nama_deklarasi = ps_ast[dasar + 4]
+            buat temuan_var = -1
+            buat cek_var = 0
+            selama cek_var kurang dari sm_var_jumlah
+                jika sm_var_nama[cek_var] sama dengan nama_deklarasi dan sm_var_pemilik[cek_var] sama dengan pemilik dan sm_var_scope[cek_var] sama dengan scope dan sm_var_awal[cek_var] sama dengan awal
+                    ubah temuan_var = cek_var
+                    berhenti
+                tutup jika
+                ubah cek_var = cek_var + 1
+            tutup selama
+            jika temuan_var lebih dari -1
+                buat tipe_nilai = ""
+                jika akar lebih dari -1
+                    buat jenis_akar = pe_ast[akar * 6]
+                    jika jenis_akar sama dengan "deklarasi" atau jenis_akar sama dengan "deklarasi_tipe"
+                        ubah tipe_nilai = sm_tipe_ekspresi(pe_ast[akar * 6 + 3], pemilik, scope, awal)
+                    tutup jika
+                tutup jika
+                jika sm_var_tipe[temuan_var] sama dengan "tak diketahui"
+                    ubah sm_var_tipe[temuan_var] = tipe_nilai
+                lainnya
+                    jika sm_tipe_cocok(sm_var_tipe[temuan_var], tipe_nilai) sama dengan 0
+                        ubah sm_galat = "inisialisasi " + nama_deklarasi + " bertipe " + tipe_nilai + ", diharapkan " + sm_var_tipe[temuan_var]
+                        kembalikan 0
+                    tutup jika
+                tutup jika
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Pastikan jumlah argumen panggilan yang diketahui sesuai deklarasi.
+    ubah indeks = 0
+    selama indeks kurang dari pe_jumlah
+        buat dasar = indeks * 6
+        jika pe_ast[dasar] sama dengan "panggilan"
+            buat nama = pe_ast[dasar + 1]
+            buat fungsi = sm_cari_fungsi(nama)
+            jika fungsi lebih dari -1
+                jika pe_ast[dasar + 5] bukan sm_fungsi_arity[fungsi]
+                    ubah sm_galat = "pemanggilan " + nama + " memiliki jumlah argumen yang salah"
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Validasi konteks kontrol alur tetap berlaku.
+    ubah indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        buat jenis = ps_ast[dasar]
+        jika jenis sama dengan "kembalikan" atau jenis sama dengan "berhenti" atau jenis sama dengan "lanjut"
+            buat awal = ps_ast[dasar + 1]
+            buat akhir = ps_ast[dasar + 2]
+            buat kedalaman = ps_ast[dasar + 3]
+            buat fungsi_induk = sm_fungsi_terdekat(awal, akhir, kedalaman)
+            jika jenis sama dengan "kembalikan" dan fungsi_induk kurang dari 0
+                ubah sm_galat = "kembalikan hanya boleh dipakai di dalam fungsi"
+                kembalikan 0
+            tutup jika
+            jika (jenis sama dengan "berhenti" atau jenis sama dengan "lanjut") dan sm_ada_loop(awal, akhir, fungsi_induk) sama dengan 0
+                ubah sm_galat = jenis + " hanya boleh dipakai di dalam perulangan"
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    # Fungsi dengan tipe hasil eksplisit harus mengembalikan nilai pada semua jalur.
+    ubah indeks = 0
+    selama indeks < sm_fungsi_jumlah
+        buat tipe_hasil = sm_fungsi_tipe[indeks]
+        jika tipe_hasil bukan ""
+            buat simpul = sm_fungsi_node[indeks]
+            buat dasar = simpul * 7
+            buat awal_fungsi = ps_ast[dasar + 1]
+            buat akhir_fungsi = ps_ast[dasar + 2]
+            buat kedalaman_fungsi = ps_ast[dasar + 3]
+            jika sm_rentang_pasti_kembali(awal_fungsi, akhir_fungsi, kedalaman_fungsi + 1) bukan 1
+                ubah sm_galat = "tidak semua jalur fungsi " + sm_fungsi_nama[indeks] + " mengembalikan nilai bertipe " + tipe_hasil
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+
+    ubah sm_diperiksa = ps_jumlah + pe_jumlah
+    kembalikan 1
+ tutup fungsi
+
+fungsi sm_ada_loop(awal, akhir, fungsi_induk)
+    buat batas_awal = -1
+    buat batas_akhir = -1
+    jika fungsi_induk lebih dari -1
+        buat dasar_fungsi = fungsi_induk * 7
+        ubah batas_awal = ps_ast[dasar_fungsi + 1]
+        ubah batas_akhir = ps_ast[dasar_fungsi + 2]
+    tutup jika
+    buat indeks = 0
+    selama indeks kurang dari ps_jumlah
+        buat dasar = indeks * 7
+        jika ps_ast[dasar] sama dengan "selama" atau ps_ast[dasar] sama dengan "ulang"
+            jika ps_ast[dasar + 1] kurang dari awal dan ps_ast[dasar + 2] lebih dari akhir
+                jika fungsi_induk kurang dari 0 atau (ps_ast[dasar + 1] lebih dari batas_awal dan ps_ast[dasar + 2] kurang dari batas_akhir)
+                    kembalikan 1
+                tutup jika
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    kembalikan 0
+ tutup fungsi
+
+buat sm_galat = ""
+buat sm_fungsi_nama = []
+buat sm_fungsi_arity = []
+buat sm_fungsi_tipe = []
+buat sm_fungsi_node = []
+buat sm_fungsi_jumlah = 0
+buat sm_bakal_nama = []
+buat sm_bakal_arity = []
+buat sm_bakal_node = []
+buat sm_bakal_jumlah = 0
+buat sm_global_nama = []
+buat sm_global_jumlah = 0
+buat sm_var_nama = []
+buat sm_var_pemilik = []
+buat sm_var_scope = []
+buat sm_var_awal = []
+buat sm_var_tipe = []
+buat sm_var_konstan = []
+buat sm_var_jumlah = 0
+buat sm_diperiksa = 0

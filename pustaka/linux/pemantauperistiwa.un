@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pemantauperistiwa
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1 kalau fd sudah bisa dibaca dalam batas waktu (milidetik)
+# API yang terinventarisasi: siap_dibaca
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.arsip
+# Pencipta dan pengembang: Rasya
+# Ringkasan: banyak berkas teks dalam satu berkas: tiap isi = nama, baris baru, panjang, baris baru, isi
+# API yang terinventarisasi: __ars_angka, arsip_tambah, __ars_baca, arsip_banyak, arsip_ada, arsip_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

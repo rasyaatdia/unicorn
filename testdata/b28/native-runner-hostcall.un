@@ -1,0 +1,9 @@
+program "B28 Native CFIR Runner Host Call"
+    fungsi cadangan(x)
+        kembalikan x
+    tutup fungsi
+
+    buat jumlah = jumlah_argumen()
+    cetak jumlah
+selesai
+akhir

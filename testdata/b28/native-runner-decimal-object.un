@@ -1,0 +1,9 @@
+program "Native Decimal Runner Object"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    objek Harga nominal=1.25
+    cetak Harga.nominal + 0.75
+selesai
+akhir

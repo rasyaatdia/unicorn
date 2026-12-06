@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.jammonoton
+# Pencipta dan pengembang: Rasya
+# Ringkasan: jam yang tidak pernah mundur, cocok untuk mengukur lama
+# API yang terinventarisasi: monoton_milidetik, selisih_milidetik
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

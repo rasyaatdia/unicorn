@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.kelaspelaksanaan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: rentang prioritas tiap kebijakan jadwal (0 biasa, 1 FIFO, 2 bergilir)
+# API yang terinventarisasi: prioritas_tertinggi, prioritas_terendah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

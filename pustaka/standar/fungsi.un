@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.fungsi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: f adalah hasil ambil_fungsi; data berupa larik berisi n angka
+# API yang terinventarisasi: petakan_dengan, saring, lipat_dengan, letak_yang, hitung_yang, ulang_terapkan, sambung_fungsi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.zona
+# Pencipta dan pengembang: Rasya
+# Ringkasan: geser detik UTC ke zona Indonesia
+# API yang terinventarisasi: ke_wib, ke_wita, ke_wit, jam_di, menit_di
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

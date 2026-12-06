@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengukuran
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: selisih_mutlak, dalam_toleransi, galat_persen
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

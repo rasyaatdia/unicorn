@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.acakaman
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka acak dari kernel (getrandom)
+# API yang terinventarisasi: __acak_kernel, acak_aman_antara, __token_acak, token_acak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

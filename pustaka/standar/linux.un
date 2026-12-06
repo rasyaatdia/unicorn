@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.linux
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan linux
+# API yang terinventarisasi: __isi, __tulis_isi, __ada, __hapus, baca_file, tulis_file, tambah_file, ada_file, hapus_file
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

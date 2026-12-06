@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pipabernama
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pipa yang punya nama di sistem berkas; 0 = berhasil
+# API yang terinventarisasi: buat_pipa_bernama
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

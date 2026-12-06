@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.soket
+# Pencipta dan pengembang: Rasya
+# Ringkasan: soket mentah IPv4. wadah data berupa alamat memori
+# API yang terinventarisasi: soket_buat, soket_tutup, __soket_alamat, soket_ikat_lokal, soket_port, soket_tulis, soket_baca, soket_pasangan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

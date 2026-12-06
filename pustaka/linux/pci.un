@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pci
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __pci_isi, banyak_perangkat_pci
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

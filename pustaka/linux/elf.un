@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.elf
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: __aux_elf, jumlah_segmen_program, byte_entri_segmen
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

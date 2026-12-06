@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penguncianberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kunci lewat berkas penanda: 1 berhasil, 0 sudah dikunci pihak lain
+# API yang terinventarisasi: ambil_kunci, lepas_kunci
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

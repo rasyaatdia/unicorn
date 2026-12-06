@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.matriksangka
+# Pencipta dan pengembang: Rasya
+# Ringkasan: matriks persegi dalam larik biasa, disimpan per baris
+# API yang terinventarisasi: transpos, matriks_satuan, jejak_matriks, determinan2, __m3, determinan3
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

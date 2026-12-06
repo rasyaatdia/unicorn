@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.perantara
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perantara (proxy) HTTP: menyusun permintaan CONNECT dan membaca kode balasannya
+# API yang terinventarisasi: __pr_tempel, __susun_connect, kode_perantara, susun_connect
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

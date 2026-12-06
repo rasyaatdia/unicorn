@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.dekripsi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perlu juga: #masukan <standar.enkripsi>. ChaCha20: membuka sama caranya dengan mengunci
+# API yang terinventarisasi: dekripsi_chacha
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

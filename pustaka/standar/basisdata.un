@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.basisdata
+# Pencipta dan pengembang: Rasya
+# Ringkasan: simpanan angka berkunci yang tetap ada di berkas (maks 255 isi)
+# API yang terinventarisasi: bd_buka, __bd_letak, bd_simpan, bd_ambil, bd_banyak, bd_tutup
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,692 @@
+# IR Reader seed Bootstrap 11.
+# Membaca UNICORN26-SEED-IR 0.1.0 / flat-ast-v1 langsung di VieUnicorn.
+# Hasil dibuka sebagai tabel AST datar; bukan bytecode atau .uobj produksi.
+
+fungsi irb_gagal(teks pesan)
+    ubah irb_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi irb_spasi()
+    selama irb_pos kurang dari irb_panjang
+        buat c = potong(irb_json, irb_pos, 1)
+        jika c sama dengan " " atau c sama dengan "\t" atau c sama dengan "\n" atau c sama dengan "\r"
+            ubah irb_pos = irb_pos + 1
+        lainnya
+            berhenti
+        tutup jika
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irb_tambah_node(teks jenis, teks isi, induk, teks kunci)
+    buat indeks = irb_node_jumlah
+    jika indeks lebih dari irb_node_kapasitas - 1
+        irb_gagal("jumlah node JSON melewati kapasitas dokumen")
+        kembalikan -1
+    tutup jika
+    ubah irb_node_jenis[indeks] = jenis
+    ubah irb_node_isi[indeks] = isi
+    ubah irb_node_induk[indeks] = induk
+    ubah irb_node_kunci[indeks] = kunci
+    ubah irb_node_anak_awal[indeks] = -1
+    ubah irb_node_anak_akhir[indeks] = -1
+    ubah irb_node_saudara_berikut[indeks] = -1
+    jika induk lebih dari -1
+        jika irb_node_anak_awal[induk] kurang dari 0
+            ubah irb_node_anak_awal[induk] = indeks
+        lainnya
+            ubah irb_node_saudara_berikut[irb_node_anak_akhir[induk]] = indeks
+        tutup jika
+        ubah irb_node_anak_akhir[induk] = indeks
+    tutup jika
+    ubah irb_node_jumlah = irb_node_jumlah + 1
+    kembalikan indeks
+ tutup fungsi
+
+fungsi irb_digit_heksa(teks c)
+    jika c sama dengan "0"
+        kembalikan 0
+    lainnya jika c sama dengan "1"
+        kembalikan 1
+    lainnya jika c sama dengan "2"
+        kembalikan 2
+    lainnya jika c sama dengan "3"
+        kembalikan 3
+    lainnya jika c sama dengan "4"
+        kembalikan 4
+    lainnya jika c sama dengan "5"
+        kembalikan 5
+    lainnya jika c sama dengan "6"
+        kembalikan 6
+    lainnya jika c sama dengan "7"
+        kembalikan 7
+    lainnya jika c sama dengan "8"
+        kembalikan 8
+    lainnya jika c sama dengan "9"
+        kembalikan 9
+    lainnya jika c sama dengan "a" atau c sama dengan "A"
+        kembalikan 10
+    lainnya jika c sama dengan "b" atau c sama dengan "B"
+        kembalikan 11
+    lainnya jika c sama dengan "c" atau c sama dengan "C"
+        kembalikan 12
+    lainnya jika c sama dengan "d" atau c sama dengan "D"
+        kembalikan 13
+    lainnya jika c sama dengan "e" atau c sama dengan "E"
+        kembalikan 14
+    lainnya jika c sama dengan "f" atau c sama dengan "F"
+        kembalikan 15
+    tutup jika
+    kembalikan -1
+ tutup fungsi
+
+fungsi irb_baca_heksa4()
+    jika irb_pos lebih dari irb_panjang - 4
+        irb_gagal("escape Unicode memerlukan tepat empat digit heksadesimal")
+        kembalikan -1
+    tutup jika
+    buat hasil = 0
+    buat urutan = 0
+    selama urutan kurang dari 4
+        buat digit = irb_digit_heksa(potong(irb_json, irb_pos, 1))
+        jika digit kurang dari 0
+            irb_gagal("digit heksadesimal escape Unicode tidak sah")
+            kembalikan -1
+        tutup jika
+        ubah hasil = hasil * 16 + digit
+        ubah irb_pos = irb_pos + 1
+        ubah urutan = urutan + 1
+    tutup selama
+    kembalikan hasil
+ tutup fungsi
+
+fungsi irb_baca_string()
+    ubah irb_teks_sementara = ""
+    jika potong(irb_json, irb_pos, 1) bukan "\""
+        irb_gagal("string JSON harus diawali tanda kutip")
+        kembalikan 0
+    tutup jika
+    ubah irb_pos = irb_pos + 1
+    selama irb_pos kurang dari irb_panjang
+        buat c = potong(irb_json, irb_pos, 1)
+        ubah irb_pos = irb_pos + 1
+        jika c sama dengan "\""
+            kembalikan 1
+        tutup jika
+        jika c sama dengan "\\"
+            jika irb_pos lebih dari irb_panjang - 1
+                irb_gagal("escape JSON terpotong")
+                kembalikan 0
+            tutup jika
+            buat e = potong(irb_json, irb_pos, 1)
+            ubah irb_pos = irb_pos + 1
+            jika e sama dengan "\"" atau e sama dengan "\\" atau e sama dengan "/"
+                ubah irb_teks_sementara = irb_teks_sementara + e
+            lainnya jika e sama dengan "b"
+                ubah irb_teks_sementara = irb_teks_sementara + huruf_dari_kode(8)
+            lainnya jika e sama dengan "f"
+                ubah irb_teks_sementara = irb_teks_sementara + huruf_dari_kode(12)
+            lainnya jika e sama dengan "n"
+                ubah irb_teks_sementara = irb_teks_sementara + "\n"
+            lainnya jika e sama dengan "r"
+                ubah irb_teks_sementara = irb_teks_sementara + "\r"
+            lainnya jika e sama dengan "t"
+                ubah irb_teks_sementara = irb_teks_sementara + "\t"
+            lainnya jika e sama dengan "u"
+                buat unit_awal = irb_baca_heksa4()
+                jika irb_galat bukan ""
+                    kembalikan 0
+                tutup jika
+                buat kode_unicode = unit_awal
+                jika unit_awal lebih dari 55295 dan unit_awal kurang dari 56320
+                    jika irb_pos lebih dari irb_panjang - 2 atau potong(irb_json, irb_pos, 2) bukan "\\u"
+                        irb_gagal("surrogate tinggi Unicode harus diikuti pasangan \\u rendah")
+                        kembalikan 0
+                    tutup jika
+                    ubah irb_pos = irb_pos + 2
+                    buat unit_bawah = irb_baca_heksa4()
+                    jika irb_galat bukan ""
+                        kembalikan 0
+                    tutup jika
+                    jika unit_bawah kurang dari 56320 atau unit_bawah lebih dari 57343
+                        irb_gagal("pasangan surrogate Unicode rendah tidak sah")
+                        kembalikan 0
+                    tutup jika
+                    ubah kode_unicode = 65536 + (unit_awal - 55296) * 1024 + (unit_bawah - 56320)
+                lainnya jika unit_awal lebih dari 56319 dan unit_awal kurang dari 57344
+                    irb_gagal("surrogate rendah Unicode tidak boleh berdiri sendiri")
+                    kembalikan 0
+                tutup jika
+                ubah irb_teks_sementara = irb_teks_sementara + huruf_dari_kode(kode_unicode)
+            lainnya
+                irb_gagal("escape JSON tidak dikenal")
+                kembalikan 0
+            tutup jika
+        lainnya
+            buat kode_mentah = kode_huruf(c)
+            jika kode_mentah lebih dari -1 dan kode_mentah kurang dari 32
+                irb_gagal("karakter kontrol mentah tidak sah di string JSON")
+                kembalikan 0
+            tutup jika
+            ubah irb_teks_sementara = irb_teks_sementara + c
+        tutup jika
+    tutup selama
+    irb_gagal("string JSON tidak ditutup")
+    kembalikan 0
+ tutup fungsi
+
+fungsi irb_baca_angka()
+    buat awal = irb_pos
+    jika potong(irb_json, irb_pos, 1) sama dengan "-"
+        ubah irb_pos = irb_pos + 1
+    tutup jika
+    buat digit = 0
+    selama irb_pos kurang dari irb_panjang
+        buat c = potong(irb_json, irb_pos, 1)
+        jika c sama dengan "0" atau c sama dengan "1" atau c sama dengan "2" atau c sama dengan "3" atau c sama dengan "4" atau c sama dengan "5" atau c sama dengan "6" atau c sama dengan "7" atau c sama dengan "8" atau c sama dengan "9"
+            ubah digit = digit + 1
+            ubah irb_pos = irb_pos + 1
+        lainnya
+            berhenti
+        tutup jika
+    tutup selama
+    jika digit sama dengan 0
+        irb_gagal("angka JSON tidak memiliki digit")
+        kembalikan ""
+    tutup jika
+    jika potong(irb_json, irb_pos, 1) sama dengan "." atau potong(irb_json, irb_pos, 1) sama dengan "e" atau potong(irb_json, irb_pos, 1) sama dengan "E"
+        irb_gagal("skema flat-ast-v1 hanya menerima bilangan bulat")
+        kembalikan ""
+    tutup jika
+    kembalikan potong(irb_json, awal, irb_pos - awal)
+ tutup fungsi
+
+fungsi irb_nilai(teks kunci, induk)
+    irb_spasi()
+    jika irb_pos lebih dari irb_panjang - 1
+        irb_gagal("nilai JSON hilang atau dokumen terpotong")
+        kembalikan -1
+    tutup jika
+    buat c = potong(irb_json, irb_pos, 1)
+    jika c sama dengan "{"
+        buat objek = irb_tambah_node("object", "", induk, kunci)
+        jika objek kurang dari 0
+            kembalikan -1
+        tutup jika
+        ubah irb_pos = irb_pos + 1
+        irb_spasi()
+        jika potong(irb_json, irb_pos, 1) sama dengan "}"
+            ubah irb_pos = irb_pos + 1
+            kembalikan objek
+        tutup jika
+        ubah irb_kedalaman = irb_kedalaman + 1
+        jika irb_kedalaman lebih dari 128
+            irb_gagal("kedalaman JSON melewati batas 128")
+            kembalikan -1
+        tutup jika
+        selama 1 sama dengan 1
+            irb_spasi()
+            jika irb_baca_string() sama dengan 0
+                kembalikan -1
+            tutup jika
+            buat nama_bidang = irb_teks_sementara
+            irb_spasi()
+            jika potong(irb_json, irb_pos, 1) bukan ":"
+                irb_gagal("titik dua diperlukan setelah nama bidang JSON")
+                kembalikan -1
+            tutup jika
+            ubah irb_pos = irb_pos + 1
+            jika irb_nilai(nama_bidang, objek) kurang dari 0
+                kembalikan -1
+            tutup jika
+            irb_spasi()
+            jika potong(irb_json, irb_pos, 1) sama dengan ","
+                ubah irb_pos = irb_pos + 1
+            lainnya jika potong(irb_json, irb_pos, 1) sama dengan "}"
+                ubah irb_pos = irb_pos + 1
+                ubah irb_kedalaman = irb_kedalaman - 1
+                kembalikan objek
+            lainnya
+                irb_gagal("koma atau kurung objek JSON diperlukan")
+                kembalikan -1
+            tutup jika
+        tutup selama
+    tutup jika
+    jika c sama dengan "["
+        buat larik_json = irb_tambah_node("array", "", induk, kunci)
+        jika larik_json kurang dari 0
+            kembalikan -1
+        tutup jika
+        ubah irb_pos = irb_pos + 1
+        irb_spasi()
+        jika potong(irb_json, irb_pos, 1) sama dengan "]"
+            ubah irb_pos = irb_pos + 1
+            kembalikan larik_json
+        tutup jika
+        ubah irb_kedalaman = irb_kedalaman + 1
+        jika irb_kedalaman lebih dari 128
+            irb_gagal("kedalaman JSON melewati batas 128")
+            kembalikan -1
+        tutup jika
+        selama 1 sama dengan 1
+            jika irb_nilai("", larik_json) kurang dari 0
+                kembalikan -1
+            tutup jika
+            irb_spasi()
+            jika potong(irb_json, irb_pos, 1) sama dengan ","
+                ubah irb_pos = irb_pos + 1
+            lainnya jika potong(irb_json, irb_pos, 1) sama dengan "]"
+                ubah irb_pos = irb_pos + 1
+                ubah irb_kedalaman = irb_kedalaman - 1
+                kembalikan larik_json
+            lainnya
+                irb_gagal("koma atau kurung larik JSON diperlukan")
+                kembalikan -1
+            tutup jika
+        tutup selama
+    tutup jika
+    jika c sama dengan "\""
+        jika irb_baca_string() sama dengan 0
+            kembalikan -1
+        tutup jika
+        buat isi_teks = irb_teks_sementara
+        kembalikan irb_tambah_node("string", isi_teks, induk, kunci)
+    tutup jika
+    jika c sama dengan "-" atau c sama dengan "0" atau c sama dengan "1" atau c sama dengan "2" atau c sama dengan "3" atau c sama dengan "4" atau c sama dengan "5" atau c sama dengan "6" atau c sama dengan "7" atau c sama dengan "8" atau c sama dengan "9"
+        buat isi_angka = irb_baca_angka()
+        jika irb_galat bukan ""
+            kembalikan -1
+        tutup jika
+        kembalikan irb_tambah_node("number", isi_angka, induk, kunci)
+    tutup jika
+    jika potong(irb_json, irb_pos, 4) sama dengan "true"
+        ubah irb_pos = irb_pos + 4
+        kembalikan irb_tambah_node("boolean", "true", induk, kunci)
+    tutup jika
+    jika potong(irb_json, irb_pos, 5) sama dengan "false"
+        ubah irb_pos = irb_pos + 5
+        kembalikan irb_tambah_node("boolean", "false", induk, kunci)
+    tutup jika
+    jika potong(irb_json, irb_pos, 4) sama dengan "null"
+        ubah irb_pos = irb_pos + 4
+        kembalikan irb_tambah_node("null", "", induk, kunci)
+    tutup jika
+    irb_gagal("nilai JSON tidak dikenal")
+    kembalikan -1
+ tutup fungsi
+
+fungsi irb_anak(parent, urutan)
+    jika parent kurang dari 0 atau parent lebih dari irb_node_jumlah - 1 atau urutan kurang dari 0
+        kembalikan -1
+    tutup jika
+    buat indeks = irb_node_anak_awal[parent]
+    buat nomor = 0
+    selama indeks lebih dari -1
+        jika nomor sama dengan urutan
+            kembalikan indeks
+        tutup jika
+        ubah nomor = nomor + 1
+        ubah indeks = irb_node_saudara_berikut[indeks]
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi irb_jumlah_anak(parent)
+    jika parent kurang dari 0 atau parent lebih dari irb_node_jumlah - 1
+        kembalikan 0
+    tutup jika
+    buat indeks = irb_node_anak_awal[parent]
+    buat jumlah = 0
+    selama indeks lebih dari -1
+        ubah jumlah = jumlah + 1
+        ubah indeks = irb_node_saudara_berikut[indeks]
+    tutup selama
+    kembalikan jumlah
+ tutup fungsi
+
+fungsi irb_bidang(parent, teks nama)
+    jika parent kurang dari 0 atau parent lebih dari irb_node_jumlah - 1
+        kembalikan -1
+    tutup jika
+    buat indeks = irb_node_anak_awal[parent]
+    buat temuan = -1
+    selama indeks lebih dari -1
+        jika irb_node_kunci[indeks] sama dengan nama
+            jika temuan lebih dari -1
+                irb_gagal("bidang JSON duplikat: " + nama)
+                kembalikan -1
+            tutup jika
+            ubah temuan = indeks
+        tutup jika
+        ubah indeks = irb_node_saudara_berikut[indeks]
+    tutup selama
+    kembalikan temuan
+ tutup fungsi
+
+fungsi irb_angka_node(node, teks nama)
+    jika node kurang dari 0
+        irb_gagal("bidang angka hilang: " + nama)
+        kembalikan -999999999
+    tutup jika
+    jika irb_node_jenis[node] bukan "number"
+        irb_gagal("bidang harus berupa angka: " + nama)
+        kembalikan -999999999
+    tutup jika
+    buat nilai = teks_ke_angka(irb_node_isi[node])
+    jika angka_ke_teks(nilai) bukan irb_node_isi[node]
+        irb_gagal("angka JSON tidak kanonik atau berada di luar rentang bilangan")
+        kembalikan -999999999
+    tutup jika
+    kembalikan nilai
+ tutup fungsi
+
+fungsi irb_teks_node(node, teks nama)
+    jika node kurang dari 0
+        irb_gagal("bidang teks hilang: " + nama)
+        kembalikan ""
+    tutup jika
+    jika irb_node_jenis[node] bukan "string"
+        irb_gagal("bidang harus berupa teks: " + nama)
+        kembalikan ""
+    tutup jika
+    kembalikan irb_node_isi[node]
+ tutup fungsi
+
+fungsi irb_indeks_opsional(node, batas, teks nama)
+    jika node kurang dari 0
+        irb_gagal("referensi hilang: " + nama)
+        kembalikan -999999999
+    tutup jika
+    jika irb_node_jenis[node] sama dengan "null"
+        kembalikan -1
+    tutup jika
+    jika irb_node_jenis[node] bukan "number"
+        irb_gagal("referensi harus berupa indeks atau null: " + nama)
+        kembalikan -999999999
+    tutup jika
+    buat nilai = teks_ke_angka(irb_node_isi[node])
+    jika angka_ke_teks(nilai) bukan irb_node_isi[node]
+        irb_gagal("indeks JSON tidak kanonik atau berada di luar rentang bilangan")
+        kembalikan -999999999
+    tutup jika
+    jika nilai kurang dari 0 atau nilai lebih dari batas - 1
+        irb_gagal("referensi di luar rentang: " + nama)
+        kembalikan -999999999
+    tutup jika
+    kembalikan nilai
+ tutup fungsi
+
+fungsi irb_validasi()
+    jika irb_node_jenis[irb_akar] bukan "object"
+        irb_gagal("akar dokumen seed IR harus berupa objek JSON")
+        kembalikan 0
+    tutup jika
+    buat bidang_format = irb_bidang(irb_akar, "format")
+    buat bidang_versi = irb_bidang(irb_akar, "version")
+    buat bidang_skema = irb_bidang(irb_akar, "schema")
+    buat bidang_target = irb_bidang(irb_akar, "target")
+    buat bidang_sumber = irb_bidang(irb_akar, "source_bytes")
+    buat bidang_hash = irb_bidang(irb_akar, "source_hash_djb2")
+    buat bidang_jumlah_pernyataan = irb_bidang(irb_akar, "statement_count")
+    buat bidang_jumlah_ekspresi = irb_bidang(irb_akar, "expression_count")
+    buat bidang_lokasi = irb_bidang(irb_akar, "token_locations")
+    buat bidang_pernyataan = irb_bidang(irb_akar, "statements")
+    buat bidang_ekspresi = irb_bidang(irb_akar, "expressions")
+    jika bidang_format kurang dari 0 atau bidang_versi kurang dari 0 atau bidang_skema kurang dari 0 atau bidang_target kurang dari 0 atau bidang_sumber kurang dari 0 atau bidang_hash kurang dari 0 atau bidang_jumlah_pernyataan kurang dari 0 atau bidang_jumlah_ekspresi kurang dari 0 atau bidang_lokasi kurang dari 0 atau bidang_pernyataan kurang dari 0 atau bidang_ekspresi kurang dari 0
+        irb_gagal("satu atau lebih bidang wajib seed IR tidak ditemukan")
+        kembalikan 0
+    tutup jika
+    jika irb_galat bukan ""
+        kembalikan 0
+    tutup jika
+    jika irb_teks_node(bidang_format, "format") bukan "UNICORN26-SEED-IR"
+        irb_gagal("identitas format bukan UNICORN26-SEED-IR")
+        kembalikan 0
+    tutup jika
+    jika irb_teks_node(bidang_versi, "version") bukan "0.1.0"
+        irb_gagal("versi seed IR tidak didukung")
+        kembalikan 0
+    tutup jika
+    jika irb_teks_node(bidang_skema, "schema") bukan "flat-ast-v1"
+        irb_gagal("skema seed IR tidak didukung")
+        kembalikan 0
+    tutup jika
+    ubah irb_target = irb_teks_node(bidang_target, "target")
+    jika irb_galat bukan ""
+        kembalikan 0
+    tutup jika
+    ubah irb_source_hash_djb2 = irb_teks_node(bidang_hash, "source_hash_djb2")
+    jika irb_galat bukan ""
+        kembalikan 0
+    tutup jika
+    ubah irb_source_bytes = irb_angka_node(bidang_sumber, "source_bytes")
+    ubah irb_statement_count = irb_angka_node(bidang_jumlah_pernyataan, "statement_count")
+    ubah irb_expression_count = irb_angka_node(bidang_jumlah_ekspresi, "expression_count")
+    jika irb_galat bukan ""
+        kembalikan 0
+    tutup jika
+    jika irb_source_bytes kurang dari 0 atau irb_statement_count kurang dari 0 atau irb_expression_count kurang dari 0
+        irb_gagal("metadata jumlah tidak boleh negatif")
+        kembalikan 0
+    tutup jika
+    jika irb_node_jenis[bidang_lokasi] bukan "array" atau irb_node_jenis[bidang_pernyataan] bukan "array" atau irb_node_jenis[bidang_ekspresi] bukan "array"
+        irb_gagal("token_locations, statements, dan expressions harus berupa larik")
+        kembalikan 0
+    tutup jika
+    buat kapasitas_token = irb_jumlah_anak(bidang_lokasi)
+    ubah irb_token_count = 0
+    buat indeks_token = 0
+    buat padding_token = 0
+    selama indeks_token kurang dari kapasitas_token
+        buat lokasi_awal = irb_anak(bidang_lokasi, indeks_token)
+        jika irb_node_jenis[lokasi_awal] bukan "array" atau irb_jumlah_anak(lokasi_awal) bukan 2
+            irb_gagal("setiap token location harus berupa pasangan [baris, kolom]")
+            kembalikan 0
+        tutup jika
+        buat baris_awal = irb_angka_node(irb_anak(lokasi_awal, 0), "token line")
+        buat kolom_awal = irb_angka_node(irb_anak(lokasi_awal, 1), "token column")
+        jika irb_galat bukan ""
+            kembalikan 0
+        tutup jika
+        jika baris_awal sama dengan 0 dan kolom_awal sama dengan 0
+            ubah padding_token = 1
+        lainnya jika baris_awal kurang dari 1 atau kolom_awal kurang dari 1 atau padding_token sama dengan 1
+            irb_gagal("lokasi token tidak sah atau padding nol berada sebelum token berikutnya")
+            kembalikan 0
+        lainnya
+            ubah irb_token_count = irb_token_count + 1
+        tutup jika
+        ubah indeks_token = indeks_token + 1
+    tutup selama
+    jika irb_jumlah_anak(bidang_pernyataan) bukan irb_statement_count
+        irb_gagal("statement_count tidak cocok dengan jumlah record statements")
+        kembalikan 0
+    tutup jika
+    jika irb_jumlah_anak(bidang_ekspresi) bukan irb_expression_count
+        irb_gagal("expression_count tidak cocok dengan jumlah record expressions")
+        kembalikan 0
+    tutup jika
+    ubah irb_token_locations = larik(irb_token_count * 2)
+    ubah indeks_token = 0
+    selama indeks_token kurang dari irb_token_count
+        buat lokasi = irb_anak(bidang_lokasi, indeks_token)
+        buat baris = irb_angka_node(irb_anak(lokasi, 0), "token line")
+        buat kolom = irb_angka_node(irb_anak(lokasi, 1), "token column")
+        jika irb_galat bukan ""
+            kembalikan 0
+        tutup jika
+        ubah irb_token_locations[indeks_token * 2] = baris
+        ubah irb_token_locations[indeks_token * 2 + 1] = kolom
+        ubah indeks_token = indeks_token + 1
+    tutup selama
+
+    ubah irb_statements = larik(irb_statement_count * 9)
+    buat indeks_pernyataan = 0
+    selama indeks_pernyataan kurang dari irb_statement_count
+        buat record = irb_anak(bidang_pernyataan, indeks_pernyataan)
+        jika irb_node_jenis[record] bukan "array" atau irb_jumlah_anak(record) bukan 9
+            irb_gagal("record pernyataan harus memiliki tepat 9 slot")
+            kembalikan 0
+        tutup jika
+        buat dasar = indeks_pernyataan * 9
+        ubah irb_statements[dasar] = irb_teks_node(irb_anak(record, 0), "statement.kind")
+        ubah irb_statements[dasar + 1] = irb_angka_node(irb_anak(record, 1), "statement.start")
+        ubah irb_statements[dasar + 2] = irb_angka_node(irb_anak(record, 2), "statement.end")
+        ubah irb_statements[dasar + 3] = irb_angka_node(irb_anak(record, 3), "statement.depth")
+        ubah irb_statements[dasar + 4] = irb_teks_node(irb_anak(record, 4), "statement.label")
+        ubah irb_statements[dasar + 5] = irb_indeks_opsional(irb_anak(record, 5), irb_expression_count, "statement.expression_id")
+        ubah irb_statements[dasar + 6] = irb_angka_node(irb_anak(record, 6), "statement.metadata")
+        ubah irb_statements[dasar + 7] = irb_angka_node(irb_anak(record, 7), "statement.line")
+        ubah irb_statements[dasar + 8] = irb_angka_node(irb_anak(record, 8), "statement.column")
+        jika irb_galat bukan ""
+            kembalikan 0
+        tutup jika
+        jika irb_statements[dasar + 1] kurang dari 0 atau irb_statements[dasar + 1] lebih dari irb_token_count - 1 atau irb_statements[dasar + 2] kurang dari irb_statements[dasar + 1] atau irb_statements[dasar + 2] lebih dari irb_token_count atau irb_statements[dasar + 3] kurang dari 0
+            irb_gagal("rentang token atau kedalaman record pernyataan tidak sah")
+            kembalikan 0
+        tutup jika
+        jika irb_statements[dasar + 7] kurang dari 0 atau irb_statements[dasar + 8] kurang dari 0
+            irb_gagal("lokasi record pernyataan tidak boleh negatif")
+            kembalikan 0
+        tutup jika
+        ubah indeks_pernyataan = indeks_pernyataan + 1
+    tutup selama
+
+    buat total_argumen = 0
+    buat indeks_hitung_arg = 0
+    selama indeks_hitung_arg kurang dari irb_expression_count
+        buat record_hitung = irb_anak(bidang_ekspresi, indeks_hitung_arg)
+        jika irb_node_jenis[record_hitung] bukan "array" atau irb_jumlah_anak(record_hitung) bukan 5
+            irb_gagal("record ekspresi harus memiliki tepat 5 slot")
+            kembalikan 0
+        tutup jika
+        buat larik_arg = irb_anak(record_hitung, 4)
+        jika irb_node_jenis[larik_arg] bukan "array"
+            irb_gagal("argument_ids pada ekspresi harus berupa larik")
+            kembalikan 0
+        tutup jika
+        ubah total_argumen = total_argumen + irb_jumlah_anak(larik_arg)
+        ubah indeks_hitung_arg = indeks_hitung_arg + 1
+    tutup selama
+    ubah irb_expressions = larik(irb_expression_count * 5)
+    ubah irb_expression_arg_offsets = larik(irb_expression_count)
+    ubah irb_expression_arg_counts = larik(irb_expression_count)
+    ubah irb_expression_args = larik(total_argumen)
+    buat indeks_ekspresi = 0
+    buat offset_argumen = 0
+    selama indeks_ekspresi kurang dari irb_expression_count
+        buat record_ekspresi = irb_anak(bidang_ekspresi, indeks_ekspresi)
+        buat dasar_ekspresi = indeks_ekspresi * 5
+        ubah irb_expressions[dasar_ekspresi] = irb_teks_node(irb_anak(record_ekspresi, 0), "expression.kind")
+        ubah irb_expressions[dasar_ekspresi + 1] = irb_teks_node(irb_anak(record_ekspresi, 1), "expression.text")
+        ubah irb_expressions[dasar_ekspresi + 2] = irb_indeks_opsional(irb_anak(record_ekspresi, 2), irb_expression_count, "expression.left_id")
+        ubah irb_expressions[dasar_ekspresi + 3] = irb_indeks_opsional(irb_anak(record_ekspresi, 3), irb_expression_count, "expression.right_id")
+        buat argumen_node = irb_anak(record_ekspresi, 4)
+        buat jumlah_argumen = irb_jumlah_anak(argumen_node)
+        ubah irb_expression_arg_offsets[indeks_ekspresi] = offset_argumen
+        ubah irb_expression_arg_counts[indeks_ekspresi] = jumlah_argumen
+        buat urutan_argumen = 0
+        selama urutan_argumen kurang dari jumlah_argumen
+            buat argumen = irb_angka_node(irb_anak(argumen_node, urutan_argumen), "expression.argument_id")
+            jika irb_galat bukan "" atau argumen kurang dari 0 atau argumen lebih dari irb_expression_count - 1
+                irb_gagal("argument_id ekspresi berada di luar rentang")
+                kembalikan 0
+            tutup jika
+            ubah irb_expression_args[offset_argumen] = argumen
+            ubah offset_argumen = offset_argumen + 1
+            ubah urutan_argumen = urutan_argumen + 1
+        tutup selama
+        jika irb_galat bukan ""
+            kembalikan 0
+        tutup jika
+        ubah indeks_ekspresi = indeks_ekspresi + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irb_parse(teks dokumen)
+    ubah irb_galat = ""
+    ubah irb_json = ganti_baris(dokumen)
+    ubah irb_panjang = panjang(irb_json)
+    ubah irb_pos = 0
+    ubah irb_kedalaman = 0
+    ubah irb_node_jumlah = 0
+    jika irb_panjang sama dengan 0
+        irb_gagal("dokumen seed IR kosong")
+        kembalikan 0
+    tutup jika
+    jika irb_panjang lebih dari 4194304
+        irb_gagal("dokumen seed IR melebihi batas 4 MiB")
+        kembalikan 0
+    tutup jika
+    ubah irb_node_kapasitas = irb_panjang / 2 + 1
+    ubah irb_node_jenis = larik(irb_node_kapasitas)
+    ubah irb_node_isi = larik(irb_node_kapasitas)
+    ubah irb_node_induk = larik(irb_node_kapasitas)
+    ubah irb_node_kunci = larik(irb_node_kapasitas)
+    ubah irb_node_anak_awal = larik(irb_node_kapasitas)
+    ubah irb_node_anak_akhir = larik(irb_node_kapasitas)
+    ubah irb_node_saudara_berikut = larik(irb_node_kapasitas)
+    ubah irb_akar = irb_nilai("", -1)
+    jika irb_akar kurang dari 0
+        kembalikan 0
+    tutup jika
+    irb_spasi()
+    jika irb_pos bukan irb_panjang
+        irb_gagal("data tambahan setelah nilai JSON utama")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irb_baca(teks dokumen)
+    jika irb_parse(dokumen) bukan 1
+        kembalikan 0
+    tutup jika
+    kembalikan irb_validasi()
+ tutup fungsi
+
+fungsi irb_baca_berkas(teks jalur)
+    ubah irb_galat = ""
+    buat ukuran = standar.berkas.ukuran_berkas(jalur)
+    jika ukuran kurang dari 0
+        irb_gagal("berkas seed IR tidak dapat ditemukan atau diukur")
+        kembalikan 0
+    tutup jika
+    jika ukuran lebih dari 4194304
+        irb_gagal("berkas seed IR melebihi batas 4 MiB")
+        kembalikan 0
+    tutup jika
+    buat dokumen = standar.berkas.baca_berkas(jalur)
+    kembalikan irb_baca(dokumen)
+ tutup fungsi
+
+buat irb_galat = ""
+buat irb_json = ""
+buat irb_panjang = 0
+buat irb_pos = 0
+buat irb_kedalaman = 0
+buat irb_node_jumlah = 0
+buat irb_node_kapasitas = 0
+buat irb_node_jenis = []
+buat irb_node_isi = []
+buat irb_node_induk = []
+buat irb_node_kunci = []
+buat irb_node_anak_awal = []
+buat irb_node_anak_akhir = []
+buat irb_node_saudara_berikut = []
+buat irb_teks_sementara = ""
+buat irb_akar = -1
+buat irb_statement_count = 0
+buat irb_source_bytes = 0
+buat irb_source_hash_djb2 = ""
+buat irb_target = ""
+buat irb_expression_count = 0
+buat irb_token_count = 0
+buat irb_statements = []
+buat irb_expressions = []
+buat irb_token_locations = []
+buat irb_expression_arg_offsets = []
+buat irb_expression_arg_counts = []
+buat irb_expression_args = []

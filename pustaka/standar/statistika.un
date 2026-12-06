@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.statistika
+# Pencipta dan pengembang: Rasya
+# Ringkasan: data = hasil larik(n), n = banyak yang dipakai (minimal 1)
+# API yang terinventarisasi: jumlah_data, rata_rata, data_terkecil, data_terbesar, modus
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

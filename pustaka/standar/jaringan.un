@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.jaringan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan jaringan
+# API yang terinventarisasi: __lepas, __alamat, __dengar, dengar, dengar_semua, terima, __sambung, sambung, __terima_isi, baca_koneksi, __kirim_isi, __kirim, kirim_koneksi, tutup_koneksi, __ganti_baris, __baris, balas_web, jalur_diminta
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.himpunan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kumpulan angka tanpa kembar. s: [muat][n][isi]...
+# API yang terinventarisasi: himpunan_baru, __letak_himpunan, ada_di_himpunan, isi_ke_himpunan, buang_dari_himpunan, besar_himpunan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

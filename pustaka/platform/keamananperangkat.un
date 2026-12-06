@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.keamananperangkat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: autentikasi penunjuk (PAC), khusus arm64
+# API yang terinventarisasi: __aux_aman, ada_autentikasi_penunjuk
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

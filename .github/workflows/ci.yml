@@ -1,0 +1,38 @@
+name: VieUnicorn CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and test (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Run Go and native Host ABI tests
+        run: make test
+
+      - name: Run static analysis
+        run: make vet
+
+      - name: Build compiler bootstrap
+        run: make build
+
+      - name: Check and run language examples
+        run: make examples
+
+      - name: Build Native CFIR Runner
+        run: make build-native-runner

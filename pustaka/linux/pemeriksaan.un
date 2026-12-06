@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pemeriksaan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka dari baris Nama: di /proc/self/status, -1 kalau tidak ada
+# API yang terinventarisasi: status_angka
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

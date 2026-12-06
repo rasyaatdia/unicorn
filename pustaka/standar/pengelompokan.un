@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengelompokan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: tujuan = larik(pembagi), diisi banyaknya data per sisa bagi (data 0 ke atas)
+# API yang terinventarisasi: hitung_sama, hitung_dalam, kelompok_sisa
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

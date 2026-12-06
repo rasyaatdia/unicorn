@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.hmac
+# Pencipta dan pengembang: Rasya
+# Ringkasan: SHA-256 dan HMAC-SHA256. wadah hasil 32 byte. belum diaudit, jangan untuk rahasia penting
+# API yang terinventarisasi: __s256_putar, __s256_tetap, __s256_byte, __s256, sha256_ke, hmac_ke, __hx, __heksa_byte, __sha256_heksa, __hmac_heksa, heksa_byte, sha256_heksa, hmac_heksa
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

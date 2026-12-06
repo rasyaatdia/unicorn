@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.penghentianproses
+# Pencipta dan pengembang: Rasya
+# Ringkasan: mengakhiri seluruh proses sekarang juga
+# API yang terinventarisasi: akhiri_semua
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

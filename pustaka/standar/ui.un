@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.ui
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan ui: dipakai bareng standar.html
+# API yang terinventarisasi: formulir, isian, tombol_kirim, menu, daftar, butir, __heksa, __nilai, nilai_isian
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

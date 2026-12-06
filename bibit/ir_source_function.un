@@ -1,0 +1,622 @@
+# Bootstrap 23: source-level function lowering.
+# Mengambil deklarasi `fungsi` dari flat AST, mengompilasi main dan setiap body
+# melalui VIR-0 -> CFG-0 -> CFIR-0, lalu menggabungkannya menjadi CFIR-1 B22.
+# View AST sementara memadatkan statement dan expression; AST sumber dipulihkan.
+# Batas: CALL_NAME fungsi pengguna, parameter maks 8, subset opcode VM B22.
+
+fungsi ir23_gagal(teks pesan)
+    ubah ir23_galat = pesan
+    ubah ir23_siap = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir23_simpan_sumber()
+    ubah ir23_source_statements = irb_statements
+    ubah ir23_source_statement_count = irb_statement_count
+    ubah ir23_source_expressions = irb_expressions
+    ubah ir23_source_expression_count = irb_expression_count
+    ubah ir23_source_expression_args = irb_expression_args
+    ubah ir23_source_expression_arg_counts = irb_expression_arg_counts
+    ubah ir23_source_expression_arg_offsets = irb_expression_arg_offsets
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_pulihkan_sumber()
+    ubah irb_statements = ir23_source_statements
+    ubah irb_statement_count = ir23_source_statement_count
+    ubah irb_expressions = ir23_source_expressions
+    ubah irb_expression_count = ir23_source_expression_count
+    ubah irb_expression_args = ir23_source_expression_args
+    ubah irb_expression_arg_counts = ir23_source_expression_arg_counts
+    ubah irb_expression_arg_offsets = ir23_source_expression_arg_offsets
+    ubah irl_max_stack = ir23_max_stack
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_kumpulkan_fungsi()
+    ubah ir23_function_count = 0
+    ubah ir23_function_ids = larik(ir23_source_statement_count)
+    buat i = 0
+    selama i kurang dari ir23_source_statement_count
+        buat dasar = i * 9
+        jika ir23_source_statements[dasar] sama dengan "fungsi"
+            jika ir23_function_count lebih dari 63
+                ir23_gagal("Bootstrap 23 membatasi 64 fungsi per modul")
+                kembalikan 0
+            tutup jika
+            ubah ir23_function_ids[ir23_function_count] = i
+            ubah ir23_function_count = ir23_function_count + 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika ir23_function_count < 1
+        ir23_gagal("Bootstrap 23 membutuhkan sedikitnya satu definisi fungsi")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_dalam_fungsi(token_awal, token_akhir)
+    buat f = 0
+    selama f < ir23_function_count
+        buat indeks = ir23_function_ids[f]
+        buat dasar = indeks * 9
+        buat awal_fungsi = ir23_source_statements[dasar + 1]
+        buat akhir_fungsi = ir23_source_statements[dasar + 2]
+        jika token_awal > awal_fungsi dan token_akhir < akhir_fungsi
+            kembalikan 1
+        tutup jika
+        ubah f = f + 1
+    tutup selama
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir23_buat_view(teks mode, indeks_fungsi)
+    buat sumber = ir23_source_statements
+    buat jumlah_sumber = ir23_source_statement_count
+    buat awal_fungsi = -1
+    buat akhir_fungsi = -1
+    buat kedalaman_fungsi = -1
+    jika mode sama dengan "FUNGSI"
+        jika indeks_fungsi < 0 atau indeks_fungsi > jumlah_sumber - 1
+            ir23_gagal("indeks fungsi sumber berada di luar rentang")
+            kembalikan 0
+        tutup jika
+        buat dasar_f = indeks_fungsi * 9
+        jika sumber[dasar_f] bukan "fungsi"
+            ir23_gagal("node sumber bukan deklarasi fungsi")
+            kembalikan 0
+        tutup jika
+        ubah awal_fungsi = sumber[dasar_f + 1]
+        ubah akhir_fungsi = sumber[dasar_f + 2]
+        ubah kedalaman_fungsi = sumber[dasar_f + 3]
+    tutup jika
+
+    buat terpilih = larik(jumlah_sumber)
+    buat banyak = 0
+    buat i = 0
+    selama i < jumlah_sumber
+        buat dasar = i * 9
+        buat jenis = sumber[dasar]
+        buat awal = sumber[dasar + 1]
+        buat akhir = sumber[dasar + 2]
+        buat ambil = 0
+        jika jenis bukan "fungsi" dan jenis bukan "bakal"
+            jika mode sama dengan "UTAMA"
+                jika ir23_dalam_fungsi(awal, akhir) sama dengan 0
+                    ubah ambil = 1
+                tutup jika
+            lainnya
+                jika awal > awal_fungsi dan akhir < akhir_fungsi
+                    ubah ambil = 1
+                tutup jika
+            tutup jika
+        tutup jika
+        jika ambil sama dengan 1
+            ubah terpilih[banyak] = i
+            ubah banyak = banyak + 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    # Fungsi kosong mendapat statement sintetis NOP pada token penutup terakhir.
+    jika mode sama dengan "FUNGSI" dan banyak sama dengan 0
+        jika akhir_fungsi < 1 atau akhir_fungsi > irb_token_count
+            ir23_gagal("body fungsi kosong tidak memiliki token penutup yang sah")
+            kembalikan 0
+        tutup jika
+        ubah irb_statements = larik(9)
+        ubah irb_statement_count = 1
+        ubah irb_statements[0] = "pernyataan"
+        ubah irb_statements[1] = akhir_fungsi - 1
+        ubah irb_statements[2] = akhir_fungsi
+        ubah irb_statements[3] = 0
+        ubah irb_statements[4] = "fungsi-kosong"
+        ubah irb_statements[5] = -1
+        ubah irb_statements[6] = -1
+        ubah irb_statements[7] = sumber[indeks_fungsi * 9 + 7]
+        ubah irb_statements[8] = sumber[indeks_fungsi * 9 + 8]
+    lainnya
+        jika banyak < 1
+            ir23_gagal("view AST utama tidak memiliki statement")
+            kembalikan 0
+        tutup jika
+        ubah irb_statements = larik(banyak * 9)
+        ubah irb_statement_count = banyak
+        buat tujuan = 0
+        selama tujuan < banyak
+            buat asal = terpilih[tujuan]
+            buat dasar_asal = asal * 9
+            buat slot = 0
+            selama slot < 9
+                ubah irb_statements[tujuan * 9 + slot] = sumber[dasar_asal + slot]
+                ubah slot = slot + 1
+            tutup selama
+            jika mode sama dengan "FUNGSI"
+                ubah irb_statements[tujuan * 9 + 3] = sumber[dasar_asal + 3] - kedalaman_fungsi - 1
+                jika irb_statements[tujuan * 9 + 3] < 0
+                    ir23_gagal("kedalaman statement body fungsi tidak konsisten")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            ubah tujuan = tujuan + 1
+        tutup selama
+    tutup jika
+
+    kembalikan ir23_padatkan_ekspresi()
+ tutup fungsi
+
+fungsi ir23_padatkan_ekspresi()
+    buat jumlah_lama = ir23_source_expression_count
+    buat s = 0
+    buat akar = -1
+    buat node = -1
+    buat dasar = 0
+    buat kiri = -1
+    buat kanan = -1
+    buat banyak_arg = 0
+    buat offset_arg = 0
+    buat a = 0
+    buat anak = -1
+    buat ditandai = larik(jumlah_lama)
+    buat tumpukan = larik(jumlah_lama)
+    buat puncak = -1
+    ubah s = 0
+    selama s < irb_statement_count
+        ubah akar = irb_statements[s * 9 + 5]
+        jika akar > -1
+            jika akar > jumlah_lama - 1
+                ir23_gagal("root expression view berada di luar AST sumber")
+                kembalikan 0
+            tutup jika
+            jika ditandai[akar] sama dengan 0
+                ubah ditandai[akar] = 1
+                ubah puncak = puncak + 1
+                ubah tumpukan[puncak] = akar
+            tutup jika
+        tutup jika
+        ubah s = s + 1
+    tutup selama
+
+    selama puncak > -1
+        ubah node = tumpukan[puncak]
+        ubah puncak = puncak - 1
+        ubah dasar = node * 5
+        ubah kiri = ir23_source_expressions[dasar + 2]
+        ubah kanan = ir23_source_expressions[dasar + 3]
+        jika kiri > -1
+            jika kiri > jumlah_lama - 1
+                ir23_gagal("anak kiri expression di luar AST sumber")
+                kembalikan 0
+            tutup jika
+            jika ditandai[kiri] sama dengan 0
+                ubah ditandai[kiri] = 1
+                ubah puncak = puncak + 1
+                ubah tumpukan[puncak] = kiri
+            tutup jika
+        tutup jika
+        jika kanan > -1
+            jika kanan > jumlah_lama - 1
+                ir23_gagal("anak kanan expression di luar AST sumber")
+                kembalikan 0
+            tutup jika
+            jika ditandai[kanan] sama dengan 0
+                ubah ditandai[kanan] = 1
+                ubah puncak = puncak + 1
+                ubah tumpukan[puncak] = kanan
+            tutup jika
+        tutup jika
+        ubah banyak_arg = ir23_source_expression_arg_counts[node]
+        ubah offset_arg = ir23_source_expression_arg_offsets[node]
+        ubah a = 0
+        selama a < banyak_arg
+            ubah anak = ir23_source_expression_args[offset_arg + a]
+            jika anak < 0 atau anak > jumlah_lama - 1
+                ir23_gagal("argumen expression di luar AST sumber")
+                kembalikan 0
+            tutup jika
+            jika ditandai[anak] sama dengan 0
+                ubah ditandai[anak] = 1
+                ubah puncak = puncak + 1
+                ubah tumpukan[puncak] = anak
+            tutup jika
+            ubah a = a + 1
+        tutup selama
+    tutup selama
+
+    buat pemetaan = larik(jumlah_lama)
+    buat jumlah_baru = 0
+    buat total_argumen = 0
+    buat i = 0
+    selama i < jumlah_lama
+        ubah pemetaan[i] = -1
+        jika ditandai[i] sama dengan 1
+            ubah pemetaan[i] = jumlah_baru
+            ubah jumlah_baru = jumlah_baru + 1
+            ubah total_argumen = total_argumen + ir23_source_expression_arg_counts[i]
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    ubah irb_expressions = larik(jumlah_baru * 5)
+    ubah irb_expression_arg_counts = larik(jumlah_baru)
+    ubah irb_expression_arg_offsets = larik(jumlah_baru)
+    ubah irb_expression_args = larik(total_argumen)
+    ubah irb_expression_count = jumlah_baru
+
+    buat offset_baru = 0
+    ubah i = 0
+    selama i < jumlah_lama
+        jika ditandai[i] sama dengan 1
+            buat id_baru = pemetaan[i]
+            buat sumber_dasar = i * 5
+            buat tujuan_dasar = id_baru * 5
+            ubah irb_expressions[tujuan_dasar] = ir23_source_expressions[sumber_dasar]
+            ubah irb_expressions[tujuan_dasar + 1] = ir23_source_expressions[sumber_dasar + 1]
+            ubah kiri = ir23_source_expressions[sumber_dasar + 2]
+            ubah kanan = ir23_source_expressions[sumber_dasar + 3]
+            jika kiri > -1
+                jika pemetaan[kiri] < 0
+                    ir23_gagal("pemetaan anak kiri expression hilang")
+                    kembalikan 0
+                tutup jika
+                ubah kiri = pemetaan[kiri]
+            tutup jika
+            jika kanan > -1
+                jika pemetaan[kanan] < 0
+                    ir23_gagal("pemetaan anak kanan expression hilang")
+                    kembalikan 0
+                tutup jika
+                ubah kanan = pemetaan[kanan]
+            tutup jika
+            ubah irb_expressions[tujuan_dasar + 2] = kiri
+            ubah irb_expressions[tujuan_dasar + 3] = kanan
+            ubah banyak_arg = ir23_source_expression_arg_counts[i]
+            ubah offset_arg = ir23_source_expression_arg_offsets[i]
+            ubah irb_expression_arg_offsets[id_baru] = offset_baru
+            ubah irb_expression_arg_counts[id_baru] = banyak_arg
+            ubah a = 0
+            selama a < banyak_arg
+                ubah anak = ir23_source_expression_args[offset_arg + a]
+                jika pemetaan[anak] < 0
+                    ir23_gagal("pemetaan argumen expression hilang")
+                    kembalikan 0
+                tutup jika
+                ubah irb_expression_args[offset_baru + a] = pemetaan[anak]
+                ubah a = a + 1
+            tutup selama
+            ubah offset_baru = offset_baru + banyak_arg
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    ubah s = 0
+    selama s < irb_statement_count
+        ubah akar = irb_statements[s * 9 + 5]
+        jika akar > -1
+            jika pemetaan[akar] < 0
+                ir23_gagal("statement-root tidak memiliki pemetaan expression")
+                kembalikan 0
+            tutup jika
+            ubah irb_statements[s * 9 + 5] = pemetaan[akar]
+        tutup jika
+        ubah s = s + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_parameter_serial(indeks_fungsi)
+    buat dasar = indeks_fungsi * 9
+    buat token_awal = ir23_source_statements[dasar + 1]
+    buat harapan = ir23_source_statements[dasar + 6]
+    buat posisi = (token_awal + 1) * 2
+    buat hasil = ""
+    buat jumlah = 0
+
+    # Header dapat berbentuk fungsi nama(...) atau fungsi teks nama(...).
+    jika ps_token[posisi + 1] sama dengan "teks" atau ps_token[posisi + 1] sama dengan "desimal"
+        ubah posisi = posisi + 2
+    tutup jika
+    jika ps_token[posisi] bukan "IDENT"
+        ir23_gagal("token nama fungsi tidak sah pada header sumber")
+        kembalikan ""
+    tutup jika
+    ubah posisi = posisi + 2
+    jika ps_token[posisi] bukan "KURUNG_BUKA"
+        ir23_gagal("kurung buka parameter tidak ditemukan pada fungsi sumber")
+        kembalikan ""
+    tutup jika
+    ubah posisi = posisi + 2
+
+    selama ps_token[posisi] bukan "KURUNG_TUTUP" dan ps_token[posisi] bukan "AKHIR"
+        jika ps_token[posisi + 1] sama dengan "teks" atau ps_token[posisi + 1] sama dengan "desimal"
+            ubah posisi = posisi + 2
+        tutup jika
+        jika ps_token[posisi] bukan "IDENT"
+            ir23_gagal("nama parameter tidak sah pada fungsi sumber")
+            kembalikan ""
+        tutup jika
+        jika jumlah > 0
+            ubah hasil = hasil + ","
+        tutup jika
+        ubah hasil = hasil + ps_token[posisi + 1]
+        ubah jumlah = jumlah + 1
+        ubah posisi = posisi + 2
+        jika ps_token[posisi] sama dengan "KOMA"
+            ubah posisi = posisi + 2
+        lainnya jika ps_token[posisi] bukan "KURUNG_TUTUP"
+            ir23_gagal("pemisah parameter tidak sah pada fungsi sumber")
+            kembalikan ""
+        tutup jika
+    tutup selama
+
+    jika jumlah bukan harapan
+        ir23_gagal("jumlah parameter token tidak cocok dengan metadata fungsi")
+        kembalikan ""
+    tutup jika
+    kembalikan hasil
+ tutup fungsi
+
+fungsi ir23_pipeline_view()
+    jika irv_verifikasi() bukan 1
+        ir23_gagal("AST view gagal diverifikasi: " + irv_galat)
+        kembalikan 0
+    tutup jika
+    jika irl_turunkan() bukan 1
+        ir23_gagal("lowering AST view gagal: " + irl_galat)
+        kembalikan 0
+    tutup jika
+    jika irvv_verifikasi() bukan 1
+        ir23_gagal("VIR-0 AST view gagal diverifikasi: " + irvv_galat)
+        kembalikan 0
+    tutup jika
+    jika ir18_bangun() bukan 1
+        ir23_gagal("CFG AST view gagal dibangun: " + ir18_galat)
+        kembalikan 0
+    tutup jika
+    jika ir18_verifikasi_cfg() bukan 1
+        ir23_gagal("CFG AST view gagal diverifikasi: " + ir18_galat)
+        kembalikan 0
+    tutup jika
+    jika ir19_bangun() bukan 1
+        ir23_gagal("CFIR-0 AST view gagal dibangun: " + ir19_galat)
+        kembalikan 0
+    tutup jika
+    jika ir19_verifikasi() bukan 1
+        ir23_gagal("CFIR-0 AST view gagal diverifikasi: " + ir19_galat)
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_salin_body_fungsi(teks nama, jumlah_parameter, teks parameter_serial)
+    # Salin hasil CFIR-0 lokal sebelum memulihkan buffer CFIR-1 yang disimpan
+    # setelah ir22_mulai_stream().
+    buat jumlah_body = ir19_instruction_count
+    buat body = larik(jumlah_body * 9)
+    buat i = 0
+    selama i < jumlah_body * 9
+        ubah body[i] = ir19_instructions[i]
+        ubah i = i + 1
+    tutup selama
+
+    # Kembalikan buffer CFIR-1; target branch lokal akan direlokasi ketika disalin.
+    ubah ir19_instructions = ir23_stream_instructions
+    ubah ir19_instruction_capacity = ir23_stream_capacity
+    ubah ir19_instruction_count = ir22_base_count + ir22_function_code_count
+    buat entry = ir22_base_count + ir22_function_code_count
+
+    jika ir22_fungsi_mulai(nama, jumlah_parameter, parameter_serial) bukan 1
+        ir23_gagal("descriptor fungsi gagal didaftarkan: " + ir22_galat)
+        kembalikan 0
+    tutup jika
+
+    jika jumlah_body < 1
+        ir23_gagal("CFIR-0 body fungsi kosong")
+        kembalikan 0
+    tutup jika
+
+    ubah i = 0
+    selama i < jumlah_body
+        buat dasar = i * 9
+        buat opcode = body[dasar]
+        buat operand = body[dasar + 1]
+        buat immediate = body[dasar + 2]
+        buat target = body[dasar + 5]
+        jika opcode sama dengan "HALT"
+            jika i bukan jumlah_body - 1
+                ir23_gagal("HALT body fungsi harus berada di akhir CFIR-0")
+                kembalikan 0
+            tutup jika
+            ubah opcode = "RETURN_VOID"
+            ubah target = -1
+        lainnya jika opcode sama dengan "JUMP" atau opcode sama dengan "JUMP_IF_FALSE"
+            jika target < 0 atau target > jumlah_body - 1
+                ir23_gagal("target branch lokal fungsi berada di luar CFIR-0")
+                kembalikan 0
+            tutup jika
+            ubah target = entry + target
+        tutup jika
+        jika ir22_emit_instruksi(opcode, operand, immediate, target) kurang dari 1
+            ir23_gagal("gagal menyalin instruksi body fungsi: " + ir22_galat)
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    jika ir22_fungsi_selesai() bukan 1
+        ir23_gagal("body fungsi gagal ditutup: " + ir22_galat)
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_promosikan_panggilan_fungsi()
+    buat jumlah = ir22_base_count + ir22_function_code_count
+    buat i = 0
+    selama i < jumlah
+        buat dasar = i * 9
+        jika ir19_instructions[dasar] sama dengan "CALL_NAME"
+            buat nama = ir19_instructions[dasar + 1]
+            jika ir22_cari_fungsi(nama) < 0 dan irh_dikenal(nama) sama dengan 1
+                jika irh_metadata_valid(nama, ir19_instructions[dasar + 2]) bukan 1
+                    ir23_gagal("panggilan Host ABI ditolak: " + irh_galat)
+                    kembalikan 0
+                tutup jika
+                ubah ir19_instructions[dasar] = "CALL_BUILTIN"
+                ubah ir19_instructions[dasar + 1] = irh_resolusi(nama)
+                ubah ir19_instructions[dasar + 5] = -1
+            tutup jika
+        lainnya jika ir19_instructions[dasar] sama dengan "CALL_BUILTIN"
+            buat nama = ir19_instructions[dasar + 1]
+            jika ir22_cari_fungsi(nama) > -1
+                ubah ir19_instructions[dasar] = "CALL_NAME"
+            lainnya
+                jika irh_metadata_valid(nama, ir19_instructions[dasar + 2]) bukan 1
+                    ir23_gagal("panggilan Host ABI ditolak: " + irh_galat)
+                    kembalikan 0
+                tutup jika
+                ubah ir19_instructions[dasar + 1] = irh_resolusi(nama)
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_kompilasi_sumber(teks sumber, teks jalur)
+    ubah ir23_galat = ""
+    ubah ir23_siap = 0
+    jika ir22_reset() bukan 1
+        ir23_gagal("Function Runtime B22 gagal di-reset")
+        kembalikan 0
+    tutup jika
+    jika iw_tulis(sumber, jalur, "portable-ir") < 1
+        ir23_gagal("analisis/serialisasi sumber gagal: " + iw_galat)
+        kembalikan 0
+    tutup jika
+    jika irb_baca_berkas(jalur) bukan 1
+        ir23_gagal("Reader gagal memuat AST sumber: " + irb_galat)
+        kembalikan 0
+    tutup jika
+    jika ir23_simpan_sumber() bukan 1
+        ir23_gagal("gagal menyimpan AST sumber")
+        kembalikan 0
+    tutup jika
+    jika ir23_kumpulkan_fungsi() bukan 1
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+
+    jika ir23_buat_view("UTAMA", -1) bukan 1
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+    jika ir23_pipeline_view() bukan 1
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+    ubah ir23_max_stack = irl_max_stack
+
+    jika ir22_mulai_stream() bukan 1
+        ir23_gagal("CFIR-1 gagal dimulai dari program utama: " + ir22_galat)
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+    ubah ir23_stream_instructions = ir19_instructions
+    ubah ir23_stream_capacity = ir19_instruction_capacity
+
+    buat f = 0
+    selama f < ir23_function_count
+        buat indeks_fungsi = ir23_function_ids[f]
+        buat dasar_fungsi = indeks_fungsi * 9
+        buat nama = ir23_source_statements[dasar_fungsi]
+        ubah nama = ir23_source_statements[dasar_fungsi + 4]
+        buat banyak_parameter = ir23_source_statements[dasar_fungsi + 6]
+        buat serial = ir23_parameter_serial(indeks_fungsi)
+        jika ir23_galat bukan ""
+            ir23_pulihkan_sumber()
+            kembalikan 0
+        tutup jika
+        jika ir23_buat_view("FUNGSI", indeks_fungsi) bukan 1
+            ir23_pulihkan_sumber()
+            kembalikan 0
+        tutup jika
+        jika ir23_pipeline_view() bukan 1
+            ir23_pulihkan_sumber()
+            kembalikan 0
+        tutup jika
+        jika irl_max_stack > ir23_max_stack
+            ubah ir23_max_stack = irl_max_stack
+        tutup jika
+        # Pipeline body telah membuat buffer CFIR-0 baru; salin ke CFIR-1 B22.
+        jika ir23_salin_body_fungsi(nama, banyak_parameter, serial) bukan 1
+            ir23_pulihkan_sumber()
+            kembalikan 0
+        tutup jika
+        ubah f = f + 1
+    tutup selama
+
+    jika ir23_promosikan_panggilan_fungsi() bukan 1
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+    ubah ir19_instruction_count = ir22_base_count + ir22_function_code_count
+    jika ir22_siapkan() bukan 1
+        ir23_gagal("CFIR-1 hasil lowering fungsi gagal diverifikasi: " + ir22_galat)
+        ir23_pulihkan_sumber()
+        kembalikan 0
+    tutup jika
+    ubah ir23_siap = 1
+    ir23_pulihkan_sumber()
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir23_jalankan()
+    jika ir23_siap bukan 1
+        ir23_gagal("program sumber B23 belum dikompilasi")
+        kembalikan 0
+    tutup jika
+    jika ir22_jalankan() bukan 1
+        ubah ir23_galat = ir22_galat
+        ubah ir23_siap = 0
+        kembalikan 0
+    tutup jika
+    ubah ir23_siap = 0
+    kembalikan 1
+ tutup fungsi
+
+buat ir23_galat = ""
+buat ir23_siap = 0
+buat ir23_source_statements = []
+buat ir23_source_statement_count = 0
+buat ir23_source_expressions = []
+buat ir23_source_expression_count = 0
+buat ir23_source_expression_args = []
+buat ir23_source_expression_arg_counts = []
+buat ir23_source_expression_arg_offsets = []
+buat ir23_function_ids = []
+buat ir23_function_count = 0
+buat ir23_max_stack = 0
+buat ir23_stream_instructions = []
+buat ir23_stream_capacity = 0

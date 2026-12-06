@@ -1,0 +1,14 @@
+program "Native Array Runner Nested"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat dalam = [7, 8]
+    buat luar = [dalam, 99]
+    buat salinan = identitas(luar)
+    cetak salinan[0][1]
+    salinan[0][0] = 70
+    cetak dalam[0]
+    cetak luar[0][0]
+selesai
+akhir

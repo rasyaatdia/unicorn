@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.peta
+# Pencipta dan pengembang: Rasya
+# Ringkasan: peta kunci angka ke nilai angka. p: [muat][n][kunci, nilai]...
+# API yang terinventarisasi: peta_baru, __letak_peta, peta_isi, peta_ambil, peta_ada, peta_hapus, peta_banyak
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

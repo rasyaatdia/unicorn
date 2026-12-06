@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.pengaturwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: lama perangkat menyala
+# API yang terinventarisasi: detik_menyala
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

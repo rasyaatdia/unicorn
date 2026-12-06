@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.acak
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka acak dari a sampai b (termasuk keduanya)
+# API yang terinventarisasi: acak_antara, koin, dadu
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

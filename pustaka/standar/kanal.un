@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kanal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.kanal: antrean kiriman antar utas, ukurannya terbatas
+# API yang terinventarisasi: kanal_baru, kanal_kabari_dalam, kanal_kirim, kanal_terima, kanal_tutup, kanal_isi, kanal_buang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

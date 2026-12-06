@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.layar
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan layar
+# API yang terinventarisasi: tulis, tulis_angka, baris_baru, baca_angka, baca_baris
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

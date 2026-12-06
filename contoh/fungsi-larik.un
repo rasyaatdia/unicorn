@@ -1,0 +1,15 @@
+program "Fungsi dan Larik"
+    fungsi tambah(a, b)
+        kembalikan a + b
+    tutup fungsi
+
+    buat angka = larik(3)
+    ubah angka[0] = tambah(10, 5)
+    ubah angka[1] = tambah(20, 2)
+    ubah angka[2] = tambah(30, 12)
+
+    cetak angka[0]
+    cetak angka[1]
+    cetak angka[2]
+selesai
+akhir

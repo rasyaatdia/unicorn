@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.ekspresireguler
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pola sederhana: . (satu huruf), * (huruf sebelumnya berulang), ^ awal, $ akhir
+# API yang terinventarisasi: __re_di, cocok_regex
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

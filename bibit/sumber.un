@@ -1,0 +1,35 @@
+# Seed tahap-4: lexer, parser Pratt/struktur, dan semantic analyzer tahap-3 ditulis dalam VieUnicorn.
+# VM bootstrap Go masih menjadi host sementara untuk menjalankan seed.
+#masukan "lexer.un"
+#masukan "parser.un"
+#masukan "semantic.un"
+#masukan "ir_writer.un"
+
+program "VieUnicorn 26 — seed bootstrap tahap-4"
+    buat sumber_contoh = "program \"Semantik\"\n    buat angka = 1\n    fungsi tambah(a, b)\n        buat lokal = a + b\n        kembalikan lokal + angka\n    tutup fungsi\n    buat hasil = tambah(2, 3)\n    selama angka kurang dari 2\n        ubah angka = angka + 1\n        berhenti\n    tutup selama\nselesai"
+    buat jumlah = ps_analisis(sumber_contoh)
+    cetak "VieUnicorn 26 — lexer, parser Pratt, Semantic Analyzer tahap-3, dan IR Writer seed"
+    jika jumlah sama dengan 0
+        cetak "Galat parser: " + ps_galat
+    lainnya
+        buat sah = sm_analisis()
+        jika sah sama dengan 0
+            cetak "Galat semantik: " + sm_galat
+        lainnya
+            cetak "Jumlah node AST pernyataan: " + angka_ke_teks(ps_jumlah)
+            cetak "Jumlah node AST ekspresi: " + angka_ke_teks(pe_jumlah)
+            cetak "Jumlah fungsi: " + angka_ke_teks(sm_fungsi_jumlah)
+            jika sm_fungsi_jumlah lebih dari 0
+                cetak "Parameter fungsi pertama: " + angka_ke_teks(sm_fungsi_arity[0])
+            tutup jika
+            cetak "Jumlah variabel global: " + angka_ke_teks(sm_global_jumlah)
+            cetak "Jumlah seluruh simbol variabel/parameter: " + angka_ke_teks(sm_var_jumlah)
+            cetak "Jumlah simbol lokal/parameter: " + angka_ke_teks(sm_var_jumlah - sm_global_jumlah)
+            cetak "Node diperiksa: " + angka_ke_teks(sm_diperiksa)
+            cetak "Status: resolusi nama, scope cabang, iterator, objek, dan tipe dasar tahap-3 berhasil."
+            buat ir_seed = iw_serialisasi(sumber_contoh, "portable-ir")
+            cetak "Ukuran serialisasi AST seed IR: " + angka_ke_teks(panjang(ir_seed)) + " byte"
+        tutup jika
+    tutup jika
+selesai
+akhir

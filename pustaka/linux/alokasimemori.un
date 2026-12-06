@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.alokasimemori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: batas data program (brk)
+# API yang terinventarisasi: batas_data, tambah_data
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

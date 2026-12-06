@@ -1,0 +1,8 @@
+program "Native Array Runner Too Large"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = larik(8193)
+    cetak panjang(angka)
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.csv
+# Pencipta dan pengembang: Rasya
+# Ringkasan: satu baris dipisah koma (belum mendukung tanda kutip)
+# API yang terinventarisasi: jumlah_kolom, __kolom_csv, kolom_csv
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.penjadwal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: beri giliran ke proses lain
+# API yang terinventarisasi: beri_giliran, kebijakan_jadwal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

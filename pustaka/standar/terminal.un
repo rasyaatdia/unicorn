@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.terminal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: warna teks terminal (kode ANSI)
+# API yang terinventarisasi: __ansi, teks_merah, teks_hijau, teks_kuning, teks_biru
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

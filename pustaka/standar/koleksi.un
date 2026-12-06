@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.koleksi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: gabungan dan irisan dua larik angka tanpa kembar; hasil = banyaknya
+# API yang terinventarisasi: __ada_di, unik, irisan, gabungan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.keamanan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: apakah proses boleh dibuang isinya (core dump) dan ditelusuri
+# API yang terinventarisasi: bisa_dibuang, larang_dibuang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

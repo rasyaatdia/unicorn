@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.efek
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan efek: dipakai bareng standar.html
+# API yang terinventarisasi: blur, glow, bayangan, transparan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

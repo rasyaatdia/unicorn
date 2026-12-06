@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.ruangnama
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor namespace proses ini, 0 kalau tidak boleh dibaca
+# API yang terinventarisasi: __nomor_ruang, ruang_nama_proses, ruang_nama_jaringan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.simd
+# Pencipta dan pengembang: Rasya
+# Ringkasan: dibaca dari kernel (HWCAP), khusus arm64
+# API yang terinventarisasi: __aux_simd, ada_simd
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengodean
+# Pencipta dan pengembang: Rasya
+# Ringkasan: heksa dan basis64
+# API yang terinventarisasi: __angka_heksa, __nilai_angka_heksa, __ke_heksa, __dari_heksa, __huruf64, __ke_basis64, ke_heksa, dari_heksa, ke_basis64
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

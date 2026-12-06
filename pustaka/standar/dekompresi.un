@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.dekompresi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: penyandian selisih: simpan beda antar angka berurutan, lalu kembalikan
+# API yang terinventarisasi: buat_delta, buka_delta
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.sinkronwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: rumus NTP: t1 kirim, t2 diterima server, t3 dibalas server, t4 diterima
+# API yang terinventarisasi: selisih_jam, tunda_jalan, detik_terkoreksi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,19 @@
+fungsi stage1_pure_penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Stage 1 Pure Host ABI Smoke"
+    buat baris = ganti_baris("satu\r\ndua\rtiga")
+    buat dikutip = kutip("satu\n\"dua\"")
+    buat salju = huruf_dari_kode(9731)
+    buat kode_salju = kode_huruf(salju)
+    buat sidik = hash_fnv("abc")
+    buat angka = teks_ke_angka("  -42  ")
+    cetak baris
+    cetak dikutip
+    cetak salju
+    cetak kode_salju
+    cetak sidik
+    cetak angka
+selesai
+akhir

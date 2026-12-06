@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengingat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pesan yang muncul saat waktunya tiba. p: [n][waktu, alamat pesan]
+# API yang terinventarisasi: pengingat_baru, pengingat_tambah, pengingat_banyak, __ingat_ambil, pengingat_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

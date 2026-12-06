@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.tanggal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: detik = detik sejak 1970 (UTC). Untuk WIB tambahkan 25200
+# API yang terinventarisasi: __pecah_tanggal, tahun_dari, bulan_dari, hari_dari, detik_epok, __dua_angka, __tanggal_teks, tanggal_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

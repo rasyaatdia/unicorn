@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.wasm binary
+*.exe binary
+dist/unicorn26-* binary
+dist/vu-cfir-runner binary
+dist/native-examples/* binary

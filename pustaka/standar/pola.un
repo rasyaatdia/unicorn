@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pola
+# Pencipta dan pengembang: Rasya
+# Ringkasan: * = huruf apa saja sebanyak apa pun, ? = tepat satu huruf
+# API yang terinventarisasi: cocok_pola
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

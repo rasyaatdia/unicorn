@@ -1,0 +1,8 @@
+program "Native Object Invalid Receiver"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = 7
+    cetak angka.nama
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.konfigurasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baris berbentuk kunci=nilai, baris berawalan # dilewati
+# API yang terinventarisasi: __konfigurasi_ambil, konfigurasi_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,22 @@
+program "Native Decimal Runner Mixed Numeric"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat campuran = 1 + 2.5
+    cetak campuran
+    jika campuran lebih dari 3.0
+        cetak "greater"
+    lainnya
+        cetak "not-greater"
+    tutup jika
+    jika 1 sama dengan 1.0
+        cetak "same-tag"
+    lainnya
+        cetak "different-tag"
+    tutup jika
+    jika 2.0 kurang dari 2.5
+        cetak "decimal-order"
+    tutup jika
+selesai
+akhir

@@ -1,0 +1,9 @@
+fungsi penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Host ABI Invalid Type"
+    buat nilai = panjang(42)
+    cetak nilai
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.token
+# Pencipta dan pengembang: Rasya
+# Ringkasan: token berbentuk isi.tanda. perlu juga: standar.hmac dan standar.rahasia
+# API yang terinventarisasi: __susun_token, token_sah, susun_token
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

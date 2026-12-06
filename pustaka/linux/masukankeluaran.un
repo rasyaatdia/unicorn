@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.masukankeluaran
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baca tulis di posisi tertentu tanpa menggeser posisi berkas
+# API yang terinventarisasi: baca_di, tulis_di
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,761 @@
+# VM-0 Bootstrap 20.
+# Interpreter stack untuk subset CFIR-0/CFIR-1; B26 menambahkan runtime larik terbatas.
+# Record CFIR tetap stride 9; VM hanya membaca stream dan tidak memutasinya.
+# Indeks JUMP/JUMP_IF_FALSE adalah indeks instruksi CFIR, bukan byte offset.
+
+fungsi ir20_gagal(teks pesan)
+    ubah ir20_galat = pesan
+    ubah ir20_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir20_opcode_didukung(teks kode)
+    jika kode sama dengan "PUSH_NUMBER" atau kode sama dengan "PUSH_TEXT" atau kode sama dengan "PUSH_BOOL" atau kode sama dengan "LOAD_NAME"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "NEGATE" atau kode sama dengan "BOOL_NOT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "ADD" atau kode sama dengan "SUB" atau kode sama dengan "MUL" atau kode sama dengan "DIV" atau kode sama dengan "MOD"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "CMP_GT" atau kode sama dengan "CMP_LT" atau kode sama dengan "CMP_EQ" atau kode sama dengan "CMP_NE" atau kode sama dengan "CMP_SIMILAR" atau kode sama dengan "CMP_NEAR" atau kode sama dengan "CMP_EXACT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "AND" atau kode sama dengan "OR" atau kode sama dengan "BIT_AND" atau kode sama dengan "BIT_OR" atau kode sama dengan "BIT_XOR" atau kode sama dengan "SHIFT_LEFT" atau kode sama dengan "SHIFT_RIGHT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "DECLARE_VAR" atau kode sama dengan "DECLARE_CONST" atau kode sama dengan "DECLARE_SHARED" atau kode sama dengan "DECLARE_TYPED" atau kode sama dengan "STORE_NAME"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "OBJECT_BEGIN" atau kode sama dengan "OBJECT_FIELD" atau kode sama dengan "OBJECT_END" atau kode sama dengan "DEFINE_OBJECT" atau kode sama dengan "MEMBER_GET"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "MAKE_ARRAY" atau kode sama dengan "INDEX_GET" atau kode sama dengan "INDEX_SET" atau kode sama dengan "CALL_BUILTIN"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "PRINT" atau kode sama dengan "POP" atau kode sama dengan "NOP" atau kode sama dengan "JUMP" atau kode sama dengan "JUMP_IF_FALSE" atau kode sama dengan "RETURN" atau kode sama dengan "RETURN_VOID" atau kode sama dengan "HALT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "CALL_NAME" dan ir22_stream_aktif sama dengan 1
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir20_truthy(nilai_handle)
+    kembalikan ir21_truthy(nilai_handle)
+ tutup fungsi
+
+fungsi ir20_cari_variabel(teks nama)
+    buat i = ir20_variable_count - 1
+    selama i lebih dari -1
+        jika ir20_variable_names[i] sama dengan nama
+            kembalikan i
+        tutup jika
+        ubah i = i - 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir20_tambah_variabel(teks nama, nilai, konstan)
+    jika ir21_valid(nilai) bukan 1
+        ir20_gagal("handle nilai variabel tidak sah: " + nama)
+        kembalikan 0
+    tutup jika
+    jika nama sama dengan ""
+        ir20_gagal("nama variabel VM kosong")
+        kembalikan 0
+    tutup jika
+    buat cek = ir20_variable_count - 1
+    selama cek lebih dari ir20_scope_base - 1
+        jika ir20_variable_names[cek] sama dengan nama
+            ir20_gagal("variabel VM sudah dideklarasikan pada scope ini: " + nama)
+            kembalikan 0
+        tutup jika
+        ubah cek = cek - 1
+    tutup selama
+    jika ir20_variable_count lebih dari ir20_variable_capacity - 1
+        ir20_gagal("kapasitas tabel variabel VM-0 terlampaui")
+        kembalikan 0
+    tutup jika
+    ubah ir20_variable_names[ir20_variable_count] = nama
+    ubah ir20_variable_values[ir20_variable_count] = nilai
+    ubah ir20_variable_constants[ir20_variable_count] = konstan
+    ubah ir20_variable_count = ir20_variable_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir20_simpan_variabel(teks nama, nilai)
+    jika ir21_valid(nilai) bukan 1
+        ir20_gagal("handle nilai baru tidak sah: " + nama)
+        kembalikan 0
+    tutup jika
+    buat indeks = ir20_cari_variabel(nama)
+    jika indeks kurang dari 0
+        ir20_gagal("variabel VM belum dibuat: " + nama)
+        kembalikan 0
+    tutup jika
+    jika ir20_variable_constants[indeks] sama dengan 1
+        ir20_gagal("konstanta VM tidak dapat diubah: " + nama)
+        kembalikan 0
+    tutup jika
+    ubah ir20_variable_values[indeks] = nilai
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir20_ambil_handle_variabel(teks nama)
+    buat indeks = ir20_cari_variabel(nama)
+    jika indeks kurang dari 0
+        ir20_gagal("variabel VM belum dibuat: " + nama)
+        kembalikan 0
+    tutup jika
+    kembalikan ir20_variable_values[indeks]
+ tutup fungsi
+
+fungsi ir20_ambil_variabel(teks nama)
+    buat handle = ir20_ambil_handle_variabel(nama)
+    jika handle kurang dari 1
+        kembalikan 0
+    tutup jika
+    kembalikan ir21_muatan(handle)
+ tutup fungsi
+
+fungsi ir20_ambil_tipe_variabel(teks nama)
+    buat handle = ir20_ambil_handle_variabel(nama)
+    jika handle kurang dari 1
+        kembalikan "tak-sah"
+    tutup jika
+    kembalikan ir21_tipe_nama(handle)
+ tutup fungsi
+
+fungsi ir20_push(nilai)
+    jika ir21_valid(nilai) bukan 1
+        ir20_gagal("stack menerima handle nilai tidak sah")
+        kembalikan 0
+    tutup jika
+    jika ir20_stack_pointer lebih dari ir20_stack_capacity - 1
+        ir20_gagal("stack VM-0 melampaui kapasitas")
+        kembalikan 0
+    tutup jika
+    ubah ir20_stack[ir20_stack_pointer] = nilai
+    ubah ir20_stack_pointer = ir20_stack_pointer + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir20_biner(teks kode, handle_kiri, handle_kanan)
+    kembalikan ir21_biner(kode, handle_kiri, handle_kanan)
+ tutup fungsi
+
+fungsi ir20_verifikasi_stream()
+    jika ir22_stream_aktif sama dengan 1
+        jika ir22_siap bukan 1
+            ir20_gagal("CFIR-1 B22 belum disiapkan")
+            kembalikan 0
+        tutup jika
+        jika ir22_verifikasi_stream() bukan 1
+            ir20_gagal("CFIR-1 gagal verifikasi: " + ir22_galat)
+            kembalikan 0
+        tutup jika
+        jika ir25_verifikasi_objek_stream() bukan 1
+            ir20_gagal("struktur objek CFIR-1 tidak sah: " + ir25_galat)
+            kembalikan 0
+        tutup jika
+        jika ir26_verifikasi_array_stream() bukan 1
+            ir20_gagal("struktur larik CFIR-1 tidak sah: " + ir26_galat)
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika ir19_selesai bukan 1
+        ir20_gagal("CFIR-0 belum dibangun oleh Bootstrap 19")
+        kembalikan 0
+    tutup jika
+    jika ir19_verifikasi() sama dengan 0
+        ir20_gagal("CFIR-0 gagal verifikasi: " + ir19_galat)
+        kembalikan 0
+    tutup jika
+    jika ir19_instruction_count kurang dari 1
+        ir20_gagal("instruction stream VM-0 kosong")
+        kembalikan 0
+    tutup jika
+    buat i = 0
+    buat halt = 0
+    selama i kurang dari ir19_instruction_count
+        buat dasar = i * 9
+        buat kode = ir19_instructions[dasar]
+        jika ir20_opcode_didukung(kode) bukan 1
+            ir20_gagal("opcode belum didukung VM-0: " + kode)
+            kembalikan 0
+        tutup jika
+        jika kode sama dengan "JUMP" atau kode sama dengan "JUMP_IF_FALSE"
+            buat target = ir19_instructions[dasar + 5]
+            jika target kurang dari 0 atau target lebih dari ir19_instruction_count - 1
+                ir20_gagal("target jump berada di luar CFIR-0")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika kode sama dengan "HALT"
+            ubah halt = halt + 1
+            jika i bukan ir19_instruction_count - 1
+                ir20_gagal("HALT VM-0 harus menjadi instruksi terakhir")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika halt bukan 1
+        ir20_gagal("CFIR-0 harus memiliki tepat satu HALT")
+        kembalikan 0
+    tutup jika
+    jika ir25_verifikasi_objek_stream() bukan 1
+        ir20_gagal("struktur objek CFIR tidak sah: " + ir25_galat)
+        kembalikan 0
+    tutup jika
+    jika ir26_verifikasi_array_stream() bukan 1
+        ir20_gagal("struktur larik CFIR tidak sah: " + ir26_galat)
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir20_jalankan()
+    ubah ir20_galat = ""
+    ubah ir20_selesai = 0
+    ubah ir20_hasil = 0
+    ubah ir20_hasil_handle = 0
+    ubah ir20_steps = 0
+    ubah ir20_halt_seen = 0
+    ubah ir20_return_seen = 0
+    ubah ir20_stack_pointer = 0
+    ubah ir20_variable_count = 0
+    ubah ir20_scope_base = 0
+    jika ir22_stream_aktif sama dengan 1
+        ubah ir22_frame_count = 0
+    tutup jika
+
+    jika ir20_verifikasi_stream() sama dengan 0
+        kembalikan 0
+    tutup jika
+
+    ubah ir20_value_capacity = ir19_instruction_count * 64 + 256
+    jika ir20_value_capacity lebih dari 65536
+        ubah ir20_value_capacity = 65536
+    tutup jika
+    jika ir21_reset(ir20_value_capacity) bukan 1
+        ir20_gagal("arena nilai B21 gagal disiapkan: " + ir21_galat)
+        kembalikan 0
+    tutup jika
+    jika ir25_reset(ir20_value_capacity / 4 + 16) bukan 1 atau ir25_builder_reset() bukan 1
+        ir20_gagal("arena objek B25 gagal disiapkan: " + ir25_galat)
+        kembalikan 0
+    tutup jika
+    jika ir26_reset(ir20_value_capacity) bukan 1
+        ir20_gagal("arena larik B26 gagal disiapkan: " + ir26_galat)
+        kembalikan 0
+    tutup jika
+
+    ubah ir20_stack_capacity = irl_max_stack + 16
+    jika ir22_stream_aktif sama dengan 1 dan ir20_stack_capacity kurang dari 4096
+        ubah ir20_stack_capacity = 4096
+    tutup jika
+    jika ir20_stack_capacity kurang dari 16
+        ubah ir20_stack_capacity = 16
+    tutup jika
+    ubah ir20_stack = larik(ir20_stack_capacity)
+    ubah ir20_variable_capacity = irb_statement_count + 16
+    jika ir22_stream_aktif sama dengan 1
+        ubah ir20_variable_capacity = ir20_variable_capacity + ir22_frame_capacity * 16
+    tutup jika
+    jika ir20_variable_capacity kurang dari 16
+        ubah ir20_variable_capacity = 16
+    tutup jika
+    ubah ir20_variable_names = larik(ir20_variable_capacity)
+    ubah ir20_variable_values = larik(ir20_variable_capacity)
+    ubah ir20_variable_constants = larik(ir20_variable_capacity)
+
+    ubah ir20_pc = 0
+    ubah ir20_running = 1
+    selama ir20_running sama dengan 1
+        jika ir20_pc kurang dari 0 atau ir20_pc lebih dari ir19_instruction_count - 1
+            ir20_gagal("program counter VM-0 keluar dari stream")
+            kembalikan 0
+        tutup jika
+        ubah ir20_steps = ir20_steps + 1
+        jika ir20_steps lebih dari ir20_step_limit
+            ir20_gagal("batas langkah VM-0 terlampaui")
+            kembalikan 0
+        tutup jika
+
+        buat dasar = ir20_pc * 9
+        buat kode = ir19_instructions[dasar]
+        buat operand = ir19_instructions[dasar + 1]
+        buat immediate = ir19_instructions[dasar + 2]
+        buat target = ir19_instructions[dasar + 5]
+        buat nilai = 0
+
+        jika kode sama dengan "PUSH_NUMBER"
+            ubah nilai = teks_ke_angka(operand)
+            jika angka_ke_teks(nilai) bukan operand
+                ir20_gagal("VM-0 saat ini hanya menerima literal angka bulat kanonis: " + operand)
+                kembalikan 0
+            tutup jika
+            buat handle = ir21_buat_angka(nilai)
+            jika handle kurang dari 1 atau ir20_push(handle) sama dengan 0
+                ir20_gagal("gagal membuat nilai angka: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "PUSH_TEXT"
+            buat handle = ir21_buat_teks(operand)
+            jika handle kurang dari 1
+                ir20_gagal("gagal membuat nilai teks: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            jika ir20_push(handle) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "PUSH_BOOL"
+            buat handle = ir21_buat_boolean(immediate)
+            jika handle kurang dari 1
+                ir20_gagal("gagal membuat nilai boolean: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            jika ir20_push(handle) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "LOAD_NAME"
+            ubah nilai = ir20_ambil_handle_variabel(operand)
+            jika ir20_galat bukan ""
+                kembalikan 0
+            tutup jika
+            jika ir20_push(nilai) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "NEGATE"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada NEGATE")
+                kembalikan 0
+            tutup jika
+            buat hasil_unary = ir21_negasi(ir20_stack[ir20_stack_pointer - 1])
+            jika hasil_unary kurang dari 1
+                ir20_gagal("NEGATE gagal: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack[ir20_stack_pointer - 1] = hasil_unary
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "BOOL_NOT"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada BOOL_NOT")
+                kembalikan 0
+            tutup jika
+            buat hasil_unary = ir21_bukan(ir20_stack[ir20_stack_pointer - 1])
+            jika hasil_unary kurang dari 1
+                ir20_gagal("BOOL_NOT gagal: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack[ir20_stack_pointer - 1] = hasil_unary
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "ADD" atau kode sama dengan "SUB" atau kode sama dengan "MUL" atau kode sama dengan "DIV" atau kode sama dengan "MOD" atau kode sama dengan "CMP_GT" atau kode sama dengan "CMP_LT" atau kode sama dengan "CMP_EQ" atau kode sama dengan "CMP_NE" atau kode sama dengan "CMP_SIMILAR" atau kode sama dengan "CMP_NEAR" atau kode sama dengan "CMP_EXACT" atau kode sama dengan "AND" atau kode sama dengan "OR" atau kode sama dengan "BIT_AND" atau kode sama dengan "BIT_OR" atau kode sama dengan "BIT_XOR" atau kode sama dengan "SHIFT_LEFT" atau kode sama dengan "SHIFT_RIGHT"
+            jika ir20_stack_pointer kurang dari 2
+                ir20_gagal("stack underflow pada opcode biner " + kode)
+                kembalikan 0
+            tutup jika
+            buat kanan = ir20_stack[ir20_stack_pointer - 1]
+            buat kiri = ir20_stack[ir20_stack_pointer - 2]
+            ubah ir20_stack_pointer = ir20_stack_pointer - 2
+            ubah nilai = ir20_biner(kode, kiri, kanan)
+            jika nilai kurang dari 1
+                ir20_gagal("operasi " + kode + " gagal: " + ir21_galat)
+                kembalikan 0
+            tutup jika
+            jika ir20_push(nilai) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "DECLARE_VAR" atau kode sama dengan "DECLARE_SHARED" atau kode sama dengan "DECLARE_TYPED" atau kode sama dengan "DECLARE_CONST"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada deklarasi " + operand)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            buat nilai_deklarasi = ir20_stack[ir20_stack_pointer]
+            buat nama_deklarasi = operand
+            buat konstan = 0
+            jika kode sama dengan "DECLARE_CONST"
+                ubah konstan = 1
+            tutup jika
+            jika kode sama dengan "DECLARE_TYPED"
+                buat pemisah_tipe = cari(operand, ":")
+                jika pemisah_tipe kurang dari 1
+                    ir20_gagal("metadata DECLARE_TYPED tidak sah: " + operand)
+                    kembalikan 0
+                tutup jika
+                ubah nama_deklarasi = potong(operand, pemisah_tipe + 1, panjang(operand) - pemisah_tipe - 1)
+                buat tipe_deklarasi = potong(operand, 0, pemisah_tipe)
+                jika tipe_deklarasi sama dengan "teks"
+                    ubah nilai_deklarasi = ir21_ke_teks(nilai_deklarasi)
+                    jika nilai_deklarasi kurang dari 1
+                        ir20_gagal("konversi DECLARE_TYPED teks gagal: " + ir21_galat)
+                        kembalikan 0
+                    tutup jika
+                lainnya jika tipe_deklarasi sama dengan "desimal"
+                    jika ir21_tipe(nilai_deklarasi) bukan 1
+                        ir20_gagal("DECLARE_TYPED desimal membutuhkan nilai angka")
+                        kembalikan 0
+                    tutup jika
+                lainnya
+                    ir20_gagal("tipe DECLARE_TYPED belum didukung VM-0: " + tipe_deklarasi)
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            jika ir20_tambah_variabel(nama_deklarasi, nilai_deklarasi, konstan) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "MAKE_ARRAY"
+            jika immediate kurang dari 0 atau ir20_stack_pointer kurang dari immediate
+                ir20_gagal("stack underflow atau jumlah elemen tidak sah pada MAKE_ARRAY")
+                kembalikan 0
+            tutup jika
+            buat array_base = ir20_stack_pointer - immediate
+            buat array_handle = ir26_array_buat(immediate, 0)
+            jika array_handle kurang dari 1
+                ir20_gagal("MAKE_ARRAY gagal: " + ir26_galat)
+                kembalikan 0
+            tutup jika
+            buat array_i = 0
+            selama array_i < immediate
+                jika ir26_array_set(array_handle, array_i, ir20_stack[array_base + array_i]) bukan 1
+                    ir20_gagal("MAKE_ARRAY gagal menyimpan elemen: " + ir26_galat)
+                    kembalikan 0
+                tutup jika
+                ubah array_i = array_i + 1
+            tutup selama
+            ubah ir20_stack_pointer = array_base
+            jika ir20_push(array_handle) bukan 1
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "INDEX_GET"
+            jika ir20_stack_pointer kurang dari 2
+                ir20_gagal("stack underflow pada INDEX_GET")
+                kembalikan 0
+            tutup jika
+            buat index_array = ir20_stack[ir20_stack_pointer - 2]
+            buat index_nilai = ir20_stack[ir20_stack_pointer - 1]
+            buat index_hasil = ir26_array_get(index_array, index_nilai)
+            jika index_hasil kurang dari 1
+                ir20_gagal("INDEX_GET gagal: " + ir26_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 2
+            jika ir20_push(index_hasil) bukan 1
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "INDEX_SET"
+            jika ir20_stack_pointer kurang dari 3
+                ir20_gagal("stack underflow pada INDEX_SET")
+                kembalikan 0
+            tutup jika
+            buat index_set_base = ir20_stack_pointer - 3
+            buat index_set_array = ir20_stack[index_set_base]
+            buat index_set_index = ir20_stack[index_set_base + 1]
+            buat index_set_value = ir20_stack[index_set_base + 2]
+            jika ir26_array_set_value(index_set_array, index_set_index, index_set_value) bukan 1
+                ir20_gagal("INDEX_SET gagal: " + ir26_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = index_set_base
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "CALL_BUILTIN"
+            jika immediate kurang dari 0 atau immediate lebih dari 8 atau ir20_stack_pointer kurang dari immediate
+                ir20_gagal("CALL_BUILTIN memiliki arity atau stack yang tidak sah: " + operand)
+                kembalikan 0
+            tutup jika
+            buat builtin_base = ir20_stack_pointer - immediate
+            buat builtin_result = irh_panggil(operand, immediate, builtin_base)
+            jika builtin_result kurang dari 1 atau ir21_valid(builtin_result) bukan 1 atau ir21_tipe(builtin_result) bukan 4
+                ir20_gagal("CALL_BUILTIN tidak menghasilkan HostCallResult yang sah")
+                kembalikan 0
+            tutup jika
+            buat builtin_ok = ir25_objek_get(builtin_result, "ok")
+            jika builtin_ok kurang dari 1 atau ir21_valid(builtin_ok) bukan 1
+                ir20_gagal("HostCallResult tidak memiliki field ok yang sah")
+                kembalikan 0
+            tutup jika
+            jika ir21_truthy(builtin_ok) bukan 1
+                buat builtin_kode = ir25_objek_get(builtin_result, "code_name")
+                buat builtin_pesan = ir25_objek_get(builtin_result, "message")
+                jika builtin_kode kurang dari 1 atau builtin_pesan kurang dari 1
+                    ir20_gagal("HostCallResult gagal tidak memiliki kode/pesan")
+                lainnya
+                    ir20_gagal("CALL_BUILTIN gagal [" + ir21_format(builtin_kode) + "]: " + ir21_format(builtin_pesan))
+                tutup jika
+                kembalikan 0
+            tutup jika
+            buat builtin_hasil = ir25_objek_get(builtin_result, "value")
+            jika builtin_hasil kurang dari 1 atau ir21_valid(builtin_hasil) bukan 1
+                ir20_gagal("HostCallResult sukses tidak memiliki Tagged Value yang sah")
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = builtin_base
+            jika ir20_push(builtin_hasil) bukan 1
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "OBJECT_BEGIN"
+            jika ir25_builder_mulai(operand) bukan 1
+                ir20_gagal("OBJECT_BEGIN gagal: " + ir25_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "OBJECT_FIELD"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada OBJECT_FIELD " + operand)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            jika ir25_builder_sifat(operand, ir20_stack[ir20_stack_pointer]) bukan 1
+                ir20_gagal("OBJECT_FIELD gagal: " + ir25_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "OBJECT_END"
+            buat object_handle = ir25_builder_selesai(operand, immediate)
+            jika object_handle kurang dari 1
+                ir20_gagal("OBJECT_END gagal: " + ir25_galat)
+                kembalikan 0
+            tutup jika
+            jika ir20_push(object_handle) bukan 1
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "DEFINE_OBJECT"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada DEFINE_OBJECT " + operand)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            buat object_handle = ir20_stack[ir20_stack_pointer]
+            jika ir21_tipe(object_handle) bukan 4
+                ir20_gagal("DEFINE_OBJECT membutuhkan tagged value OBJEK")
+                kembalikan 0
+            tutup jika
+            jika ir20_tambah_variabel(operand, object_handle, 0) bukan 1
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "MEMBER_GET"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada MEMBER_GET " + operand)
+                kembalikan 0
+            tutup jika
+            buat object_handle = ir20_stack[ir20_stack_pointer - 1]
+            buat property_handle = ir25_objek_get(object_handle, operand)
+            jika property_handle kurang dari 1
+                ir20_gagal("MEMBER_GET gagal: " + ir25_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack[ir20_stack_pointer - 1] = property_handle
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "STORE_NAME"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada STORE_NAME")
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            jika ir20_simpan_variabel(operand, ir20_stack[ir20_stack_pointer]) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "PRINT" atau kode sama dengan "POP"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada " + kode)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            jika kode sama dengan "PRINT"
+                jika irh_kapabilitas_diizinkan("io.print_line") bukan 1
+                    ir20_gagal("PRINT gagal [HOST_E_CAPABILITY]: kapabilitas host ditolak: console.write")
+                    kembalikan 0
+                tutup jika
+                cetak ir21_format(ir20_stack[ir20_stack_pointer])
+            tutup jika
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "CALL_NAME"
+            jika ir22_stream_aktif bukan 1 atau ir22_siap bukan 1
+                ir20_gagal("CALL_NAME membutuhkan Function Runtime B22")
+                kembalikan 0
+            tutup jika
+            buat fungsi_id = ir22_cari_fungsi(operand)
+            jika fungsi_id kurang dari 0
+                ir20_gagal("fungsi belum terdaftar: " + operand)
+                kembalikan 0
+            tutup jika
+            buat dasar_fungsi = fungsi_id * ir22_function_stride
+            buat jumlah_argumen = immediate
+            jika jumlah_argumen bukan ir22_functions[dasar_fungsi + 3]
+                ir20_gagal("jumlah argumen CALL_NAME tidak cocok: " + operand)
+                kembalikan 0
+            tutup jika
+            jika target bukan ir22_functions[dasar_fungsi + 1]
+                ir20_gagal("target CALL_NAME tidak cocok dengan entry fungsi: " + operand)
+                kembalikan 0
+            tutup jika
+            jika jumlah_argumen kurang dari 0 atau jumlah_argumen lebih dari 8 atau ir20_stack_pointer kurang dari jumlah_argumen
+                ir20_gagal("argumen CALL_NAME tidak cukup di stack: " + operand)
+                kembalikan 0
+            tutup jika
+            jika ir22_frame_count lebih dari ir22_frame_capacity - 1
+                ir20_gagal("batas kedalaman call-frame 128 terlampaui")
+                kembalikan 0
+            tutup jika
+            buat stack_base_panggil = ir20_stack_pointer - jumlah_argumen
+            buat argumen_i = 0
+            selama argumen_i kurang dari jumlah_argumen
+                ubah ir22_call_args[argumen_i] = ir20_stack[stack_base_panggil + argumen_i]
+                jika ir21_valid(ir22_call_args[argumen_i]) bukan 1
+                    ir20_gagal("handle argumen CALL_NAME tidak sah")
+                    kembalikan 0
+                tutup jika
+                ubah argumen_i = argumen_i + 1
+            tutup selama
+            jika ir22_dorong_frame(fungsi_id, ir20_pc + 1, stack_base_panggil, ir20_variable_count, ir20_scope_base) bukan 1
+                ir20_gagal("gagal membuat call-frame: " + ir22_galat)
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = stack_base_panggil
+            ubah ir20_scope_base = ir20_variable_count
+            ubah argumen_i = 0
+            selama argumen_i kurang dari jumlah_argumen
+                buat nama_parameter = ir22_functions[dasar_fungsi + 4 + argumen_i]
+                jika ir20_tambah_variabel(nama_parameter, ir22_call_args[argumen_i], 0) bukan 1
+                    kembalikan 0
+                tutup jika
+                ubah argumen_i = argumen_i + 1
+            tutup selama
+            ubah ir20_pc = target
+        lainnya jika kode sama dengan "JUMP"
+            ubah ir20_pc = target
+        lainnya jika kode sama dengan "JUMP_IF_FALSE"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada JUMP_IF_FALSE")
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            jika ir21_truthy(ir20_stack[ir20_stack_pointer]) sama dengan 0
+                ubah ir20_pc = target
+            lainnya
+                ubah ir20_pc = ir20_pc + 1
+            tutup jika
+        lainnya jika kode sama dengan "NOP"
+            ubah ir20_pc = ir20_pc + 1
+        lainnya jika kode sama dengan "RETURN"
+            jika ir20_stack_pointer kurang dari 1
+                ir20_gagal("stack underflow pada RETURN")
+                kembalikan 0
+            tutup jika
+            ubah ir20_stack_pointer = ir20_stack_pointer - 1
+            ubah ir20_hasil_handle = ir20_stack[ir20_stack_pointer]
+            ubah ir20_hasil = ir21_muatan(ir20_hasil_handle)
+            jika ir22_stream_aktif sama dengan 1 dan ir22_frame_count lebih dari 0
+                buat return_pc = ir22_frame_field(1)
+                buat stack_base_kembali = ir22_frame_field(2)
+                buat variable_base_kembali = ir22_frame_field(3)
+                buat scope_base_kembali = ir22_frame_field(4)
+                jika ir22_pop_frame() bukan 1
+                    ir20_gagal("gagal memulihkan call-frame")
+                    kembalikan 0
+                tutup jika
+                ubah ir20_variable_count = variable_base_kembali
+                ubah ir20_scope_base = scope_base_kembali
+                ubah ir20_stack_pointer = stack_base_kembali
+                jika ir20_push(ir20_hasil_handle) bukan 1
+                    kembalikan 0
+                tutup jika
+                ubah ir20_pc = return_pc
+            lainnya
+                ubah ir20_return_seen = 1
+                ubah ir20_running = 0
+            tutup jika
+        lainnya jika kode sama dengan "RETURN_VOID"
+            ubah ir20_hasil_handle = ir21_buat_kosong()
+            jika ir20_hasil_handle kurang dari 1
+                ir20_gagal("gagal membuat nilai kosong untuk RETURN_VOID")
+                kembalikan 0
+            tutup jika
+            ubah ir20_hasil = 0
+            jika ir22_stream_aktif sama dengan 1 dan ir22_frame_count lebih dari 0
+                buat return_pc = ir22_frame_field(1)
+                buat stack_base_kembali = ir22_frame_field(2)
+                buat variable_base_kembali = ir22_frame_field(3)
+                buat scope_base_kembali = ir22_frame_field(4)
+                jika ir22_pop_frame() bukan 1
+                    ir20_gagal("gagal memulihkan call-frame kosong")
+                    kembalikan 0
+                tutup jika
+                ubah ir20_variable_count = variable_base_kembali
+                ubah ir20_scope_base = scope_base_kembali
+                ubah ir20_stack_pointer = stack_base_kembali
+                jika ir20_push(ir20_hasil_handle) bukan 1
+                    kembalikan 0
+                tutup jika
+                ubah ir20_pc = return_pc
+            lainnya
+                ubah ir20_return_seen = 1
+                ubah ir20_running = 0
+            tutup jika
+        lainnya jika kode sama dengan "HALT"
+            jika ir22_stream_aktif sama dengan 1 dan ir22_frame_count bukan 0
+                ir20_gagal("HALT dicapai sebelum seluruh call-frame dikembalikan")
+                kembalikan 0
+            tutup jika
+            jika ir20_stack_pointer bukan 0
+                ir20_gagal("stack VM-0 tidak kosong pada HALT")
+                kembalikan 0
+            tutup jika
+            ubah ir20_halt_seen = 1
+            ubah ir20_running = 0
+        lainnya
+            ir20_gagal("opcode tidak ditangani VM-0: " + kode)
+            kembalikan 0
+        tutup jika
+    tutup selama
+
+    jika ir20_halt_seen bukan 1 dan ir20_return_seen bukan 1
+        ir20_gagal("VM-0 berhenti tanpa HALT atau RETURN")
+        kembalikan 0
+    tutup jika
+    jika ir25_builder_imbuh("", 0) bukan 1
+        ir20_gagal("builder objek tidak seimbang: " + ir25_galat)
+        kembalikan 0
+    tutup jika
+    ubah ir20_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat ir20_galat = ""
+buat ir20_selesai = 0
+buat ir20_hasil = 0
+buat ir20_steps = 0
+buat ir20_step_limit = 1000000
+buat ir20_pc = 0
+buat ir20_stack_pointer = 0
+buat ir20_stack_capacity = 0
+buat ir20_stack = []
+buat ir20_value_capacity = 0
+buat ir20_hasil_handle = 0
+buat ir20_variable_count = 0
+buat ir20_variable_capacity = 0
+buat ir20_variable_names = []
+buat ir20_variable_values = []
+buat ir20_variable_constants = []
+buat ir20_scope_base = 0
+buat ir20_halt_seen = 0
+buat ir20_return_seen = 0
+buat ir20_running = 0

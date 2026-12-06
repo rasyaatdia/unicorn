@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.alamat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: urutan byte jaringan (besar dulu)
+# API yang terinventarisasi: tukar_byte16, tukar_byte32
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

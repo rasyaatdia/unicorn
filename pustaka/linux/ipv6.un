@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.ipv6
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kurang dari 0 kalau kernel tidak mengizinkan
+# API yang terinventarisasi: buat_soket_ipv6
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

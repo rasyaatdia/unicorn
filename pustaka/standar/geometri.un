@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.geometri
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka bulat; lingkaran memakai pi = 355/113
+# API yang terinventarisasi: luas_persegi_panjang, keliling_persegi_panjang, luas_segitiga, luas_lingkaran, keliling_lingkaran, jarak_kuadrat
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

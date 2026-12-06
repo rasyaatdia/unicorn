@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.byte
+# Pencipta dan pengembang: Rasya
+# Ringkasan: deretan byte dengan batas aman. b: [banyak][isi]
+# API yang terinventarisasi: byte_baru, byte_banyak, byte_isi, byte_ambil, byte_jumlah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

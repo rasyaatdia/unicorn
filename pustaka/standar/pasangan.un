@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pasangan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: pasangan_baru, pasangan_kiri, pasangan_kanan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

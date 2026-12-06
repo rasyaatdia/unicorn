@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.deserialisasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membaca teks berbentuk nama=vie;umur=3
+# API yang terinventarisasi: __bidang, bidang_ada, bidang_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

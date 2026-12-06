@@ -1,0 +1,8 @@
+program "Native Array Runner Set Out Of Range"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = [1, 2]
+    angka[2] = 99
+selesai
+akhir

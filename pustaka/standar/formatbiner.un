@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.formatbiner
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka 0 ke atas dalam byte berubah panjang (varint 7 bit)
+# API yang terinventarisasi: tulis_varint, baca_varint
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

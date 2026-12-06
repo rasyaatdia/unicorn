@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.varian
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nilai yang bisa angka (jenis 1) atau teks (jenis 2). v: [jenis][isi]
+# API yang terinventarisasi: __varian, varian_dari_angka, varian_dari_teks, varian_jenis, varian_angka, __varian_teks, varian_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

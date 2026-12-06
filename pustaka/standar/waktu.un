@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.waktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan waktu
+# API yang terinventarisasi: detik_sekarang, jam_sekarang, menit_sekarang, tidur_milidetik
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

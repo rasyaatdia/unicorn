@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.perusahaan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perusahaan: AI dari nol bergaya kantor, banyak lapisan. butuh desimal asli (:desimal[]:).
+# API yang terinventarisasi: pf_n, pf_jumlah_nilai, pf_jumlah_bobot, pf_w, pf_v, pf_mutlak, pf_eksp, pf_ekstra, pf_mode, pf_aktif, pf_turunan, pf_undi, perusahaan_laju, perusahaan_bekukan, perusahaan_kerja, perusahaan_hasil, pf_akar, pf_langkah, perusahaan_evaluasi, pf_isi_simpan, perusahaan_simpan, pf_baca_bit, perusahaan_muat, perusahaan_aktivasi, perusahaan_optimasi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

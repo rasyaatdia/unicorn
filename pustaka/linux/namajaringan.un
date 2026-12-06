@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.namajaringan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: salin nama mesin ke wadah (minimal 65 byte), hasil = panjangnya
+# API yang terinventarisasi: salin_nama_mesin
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

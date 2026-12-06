@@ -1,0 +1,11 @@
+program "B28 Native CFIR Runner Basic"
+    fungsi cadangan(x)
+        kembalikan x
+    tutup fungsi
+
+    buat kiri = 20
+    buat kanan = 22
+    buat hasil = kiri + kanan
+    cetak hasil
+selesai
+akhir

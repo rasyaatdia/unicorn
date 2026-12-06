@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.pembongkar
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kenali jenis instruksi: 1 ret, 2 nop, 3 svc, 4 movz 64, 5 add, 6 sub, 7 lompat b, 8 bl, 0 lain
+# API yang terinventarisasi: jenis_instruksi, register_tujuan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

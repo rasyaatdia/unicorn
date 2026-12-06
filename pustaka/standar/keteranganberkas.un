@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.keteranganberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hasil -1 kalau berkas tidak ada
+# API yang terinventarisasi: __keterangan, ukuran_dari, waktu_ubah, __jenis_jalur, adalah_direktori, adalah_berkas_biasa
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

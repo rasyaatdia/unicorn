@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.penguncianmemori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: tahan halaman di RAM supaya tidak dipindah ke swap; alamat kelipatan halaman
+# API yang terinventarisasi: kunci_memori, buka_kunci_memori
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

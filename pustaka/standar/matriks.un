@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.matriks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baris dan kolom mulai dari 0. m: [baris][kolom][isi]...
+# API yang terinventarisasi: matriks_baru, matriks_isi, matriks_ambil, matriks_tambah, matriks_kali
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

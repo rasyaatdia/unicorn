@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.berkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: linux.berkas: hasil mentah dari kernel, negatif berarti gagal
+# API yang terinventarisasi: buka_fd, baca_fd, tulis_fd, geser_fd, tutup_fd
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.ip
+# Pencipta dan pengembang: Rasya
+# Ringkasan: alamat IPv4 sebagai angka; awalan 0 sampai 32
+# API yang terinventarisasi: __blok_ip, ip_awal, ip_siaran, ip_dalam_jaringan, ip_dari
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

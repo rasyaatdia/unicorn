@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.hkdf
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perlu juga: #masukan <standar.hmac>. n paling banyak 8160
+# API yang terinventarisasi: hkdf_ke
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

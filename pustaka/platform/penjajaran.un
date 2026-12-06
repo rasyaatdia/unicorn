@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.penjajaran
+# Pencipta dan pengembang: Rasya
+# Ringkasan: untuk angka tidak negatif dan kelipatan lebih dari 0
+# API yang terinventarisasi: bulat_bawah, bulat_atas, sudah_sejajar
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

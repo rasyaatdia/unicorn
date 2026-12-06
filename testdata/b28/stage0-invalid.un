@@ -1,0 +1,5 @@
+program "B28 Stage 0 Invalid"
+    buat hasil = variabel_yang_tidak_pernah_dibuat
+    cetak hasil
+selesai
+akhir

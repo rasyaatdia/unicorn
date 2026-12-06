@@ -1,0 +1,5 @@
+program "Halo Native"
+    cetak "Halo dari executable native VieUnicorn 26!"
+    cetak "Program ini berjalan tanpa VM VieUnicorn."
+selesai
+akhir

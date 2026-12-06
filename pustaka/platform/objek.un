@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.objek
+# Pencipta dan pengembang: Rasya
+# Ringkasan: jenis ELF: 1 objek, 2 program, 3 pustaka bersama / PIE, 0 bukan ELF
+# API yang terinventarisasi: jenis_objek
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

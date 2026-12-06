@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.transaksi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: potret larik supaya perubahan bisa dibatalkan. t: [data][n][salinan]...
+# API yang terinventarisasi: __salin_sel, transaksi_mulai, transaksi_batal, transaksi_simpan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

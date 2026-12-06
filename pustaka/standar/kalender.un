@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kalender
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 0 Minggu, 1 Senin, ... 6 Sabtu
+# API yang terinventarisasi: kabisat, hari_dalam_bulan, hari_ke
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

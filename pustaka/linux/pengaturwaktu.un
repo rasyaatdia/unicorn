@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pengaturwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pengatur waktu milik kernel (timerfd); sekali bunyi
+# API yang terinventarisasi: alarm_baru, alarm_setel, alarm_cek
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

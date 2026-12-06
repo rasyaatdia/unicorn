@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.singgahanprosesor
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __sgp_angka, __sgp_baris, tingkat_singgahan_nol, ukuran_singgahan_nol
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.sql
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya menyusun perintah SQL, belum mengirim ke basis data
+# API yang terinventarisasi: __sql_tempel, __sql_nilai, __kutip_sql, __susun_pilih, __susun_sisip, kutip_sql, susun_pilih, susun_sisip
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kunci
+# Pencipta dan pengembang: Rasya
+# Ringkasan: byte acak dari kernel untuk kunci
+# API yang terinventarisasi: kunci_acak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

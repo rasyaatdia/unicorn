@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.verifikasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: memeriksa tanda HMAC. perlu juga: standar.hmac dan standar.rahasia
+# API yang terinventarisasi: tanda_cocok
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

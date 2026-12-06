@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.soketweb
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bingkai teks WebSocket (tanpa jabat tangan). panjang pesan paling banyak 65535
+# API yang terinventarisasi: __xor_byte, bingkai_teks, __buka_bingkai, buka_bingkai
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

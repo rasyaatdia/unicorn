@@ -1,0 +1,16 @@
+program "Native Array Runner Total Element Limit"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka1 = larik(8192)
+    buat angka2 = larik(8192)
+    buat angka3 = larik(8192)
+    buat angka4 = larik(8192)
+    buat angka5 = larik(8192)
+    buat angka6 = larik(8192)
+    buat angka7 = larik(8192)
+    buat angka8 = larik(8192)
+    buat angka9 = larik(8192)
+    cetak panjang(angka9)
+selesai
+akhir

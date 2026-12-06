@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.memorivirtual
+# Pencipta dan pengembang: Rasya
+# Ringkasan: dari /proc/self/statm, satuannya halaman
+# API yang terinventarisasi: __statm, halaman_virtual, halaman_di_ram
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

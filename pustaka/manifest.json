@@ -1,0 +1,5540 @@
+{
+  "project": "VieUnicorn 26",
+  "author": "Rasya",
+  "modules": [
+    {
+      "namespace": "standar",
+      "module": "acak",
+      "name": "standar.acak",
+      "description": "angka acak dari a sampai b (termasuk keduanya)",
+      "functions": [
+        "acak_antara",
+        "koin",
+        "dadu"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "acakaman",
+      "name": "standar.acakaman",
+      "description": "angka acak dari kernel (getrandom)",
+      "functions": [
+        "__acak_kernel",
+        "acak_aman_antara",
+        "__token_acak",
+        "token_acak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "acakumum",
+      "name": "standar.acakumum",
+      "description": "acak berbenih: benih sama menghasilkan urutan sama (bukan untuk rahasia)",
+      "functions": [
+        "acak_benih",
+        "acak_lanjut",
+        "acak_dalam"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "alamat",
+      "name": "standar.alamat",
+      "description": "bentuk tuan:port",
+      "functions": [
+        "__al_potong",
+        "__titik_dua",
+        "__tuan_alamat",
+        "port_alamat_teks",
+        "tuan_alamat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "alamatlayanan",
+      "name": "standar.alamatlayanan",
+      "description": "port baku layanan yang umum, 0 kalau tidak dikenal",
+      "functions": [
+        "__sama_layanan",
+        "port_layanan",
+        "nama_layanan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "algoritma",
+      "name": "standar.algoritma",
+      "description": "banyaknya bilangan prima sampai batas",
+      "functions": [
+        "adalah_prima",
+        "prima_berikutnya",
+        "hitung_prima",
+        "pangkat_modulo"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "aliran",
+      "name": "standar.aliran",
+      "description": "membaca berkas byte demi byte",
+      "functions": [
+        "aliran_buka",
+        "aliran_byte",
+        "aliran_lompat",
+        "aliran_tutup"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "aljabar",
+      "name": "standar.aljabar",
+      "description": "ax + b = 0, hasil dibulatkan ke arah nol",
+      "functions": [
+        "selesaikan_linear",
+        "diskriminan",
+        "nilai_polinom"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "animasi",
+      "name": "standar.animasi",
+      "description": "bawaan animasi: dipakai bareng standar.html; lama ditulis seperti \"1s\"",
+      "functions": [
+        "muncul",
+        "geser_naik",
+        "denyut"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "antrean",
+      "name": "standar.antrean",
+      "description": "antrean: yang pertama masuk keluar duluan. q: [muat][isi][depan]...",
+      "functions": [
+        "antrean_baru",
+        "panjang_antrean",
+        "masuk_antrean",
+        "keluar_antrean"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "antrianprioritas",
+      "name": "standar.antrianprioritas",
+      "description": "yang bobotnya paling besar keluar duluan. q: [muat][n][nilai, bobot]...",
+      "functions": [
+        "antriprio_baru",
+        "antriprio_masuk",
+        "antriprio_keluar",
+        "antriprio_banyak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "arahteks",
+      "name": "standar.arahteks",
+      "description": "1 kalau ada huruf Ibrani atau Arab (ditulis kanan ke kiri), dari byte UTF-8",
+      "functions": [
+        "kanan_ke_kiri"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "argon",
+      "name": "standar.argon",
+      "description": "i = a + b*16 + c*256 + d*4096",
+      "functions": [
+        "__ag_urutan",
+        "__ag_awal",
+        "__ag_putar",
+        "__ag_g",
+        "blake2b_ke",
+        "__ag_le32",
+        "__ag_tempel",
+        "__ag_panjang",
+        "__ag_campur",
+        "__ag_aduk",
+        "__ag_blok",
+        "__ag_geser32",
+        "argon2id_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "argumen",
+      "name": "standar.argumen",
+      "description": "argumen saat program dijalankan; nomor 0 = nama program",
+      "functions": [
+        "__baca_argumen",
+        "jumlah_argumen",
+        "__argumen_ke",
+        "argumen_ke"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "aritmetika",
+      "name": "standar.aritmetika",
+      "description": "faktor persekutuan terbesar",
+      "functions": [
+        "sisa_bagi",
+        "pangkat",
+        "faktorial",
+        "fpb",
+        "kpk"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "arsip",
+      "name": "standar.arsip",
+      "description": "banyak berkas teks dalam satu berkas: tiap isi = nama, baris baru, panjang, baris baru, isi",
+      "functions": [
+        "__ars_angka",
+        "arsip_tambah",
+        "__ars_baca",
+        "arsip_banyak",
+        "arsip_ada",
+        "arsip_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "asinkron",
+      "name": "standar.asinkron",
+      "description": "standar.asinkron: mulai sekarang, ambil hasilnya nanti",
+      "functions": [
+        "asinkron_mulai",
+        "asinkron_selesai",
+        "asinkron_tunggu",
+        "asinkron_dua",
+        "asinkron_rantai_dalam",
+        "asinkron_rantai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "atomik",
+      "name": "standar.atomik",
+      "description": "standar.atomik: angka yang aman diubah banyak utas sekaligus",
+      "functions": [
+        "atomik_baru",
+        "atomik_baca",
+        "atomik_tambah",
+        "atomik_tukar",
+        "atomik_ganti_kalau",
+        "atomik_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "atribut",
+      "name": "standar.atribut",
+      "description": "keterangan angka yang ditempel pada (benda, kunci). t: [n][benda, kunci, nilai]",
+      "functions": [
+        "atribut_baru",
+        "__atribut_cari",
+        "atribut_pasang",
+        "atribut_ada",
+        "atribut_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "autentikasi",
+      "name": "standar.autentikasi",
+      "description": "kepala Basic. Isinya hanya dikodekan, BUKAN disandikan: pakai di jalur aman",
+      "functions": [
+        "__b64",
+        "__kepala_dasar",
+        "kepala_dasar"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "bagianbanyak",
+      "name": "standar.bagianbanyak",
+      "description": "isi multipart: bagian dipisah --batas, kepala dan badan dipisah baris kosong",
+      "functions": [
+        "__garis_batas",
+        "jumlah_bagian_multi",
+        "__badan_multi",
+        "__kosong_di",
+        "badan_multi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "bahasa",
+      "name": "standar.bahasa",
+      "description": "untuk 0 sampai 999999999",
+      "functions": [
+        "__kata_bilang",
+        "__satuan",
+        "__bilang",
+        "__terbilang",
+        "terbilang",
+        "sapaan"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "basisdata",
+      "name": "standar.basisdata",
+      "description": "simpanan angka berkunci yang tetap ada di berkas (maks 255 isi)",
+      "functions": [
+        "bd_buka",
+        "__bd_letak",
+        "bd_simpan",
+        "bd_ambil",
+        "bd_banyak",
+        "bd_tutup"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "berkas",
+      "name": "standar.berkas",
+      "description": "bawaan berkas",
+      "functions": [
+        "__isi_berkas",
+        "baca_berkas",
+        "__simpan",
+        "tulis_berkas",
+        "tambah_berkas",
+        "ukuran_berkas",
+        "hapus_berkas"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "berkassementara",
+      "name": "standar.berkassementara",
+      "description": "nama yang kecil kemungkinannya bentrok: awalan-pid-acak.tmp (berkasnya belum dibuat)",
+      "functions": [
+        "__tambah_angka",
+        "__nama_sementara",
+        "nama_sementara"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "bilangan",
+      "name": "standar.bilangan",
+      "description": "—",
+      "functions": [
+        "genap",
+        "ganjil",
+        "tanda_angka",
+        "habis_dibagi"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "bilanganbesar",
+      "name": "standar.bilanganbesar",
+      "description": "angka sangat panjang ditulis sebagai teks, hanya 0 ke atas",
+      "functions": [
+        "__raksasa_tambah",
+        "__buang_nol",
+        "__raksasa_kali",
+        "raksasa_banding",
+        "raksasa_tambah",
+        "raksasa_kali"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "bilanganinterval",
+      "name": "standar.bilanganinterval",
+      "description": "selang tertutup [bawah, atas]",
+      "functions": [
+        "selang_baru",
+        "selang_berisi",
+        "selang_tumpang",
+        "selang_panjang",
+        "selang_tambah",
+        "selang_bawah",
+        "selang_atas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "bit",
+      "name": "standar.bit",
+      "description": "untuk angka 0 ke atas",
+      "functions": [
+        "geser_kiri",
+        "geser_kanan",
+        "bit_ke",
+        "__gabung_bit",
+        "bit_dan",
+        "bit_atau",
+        "bit_beda",
+        "hitung_bit_satu"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "byte",
+      "name": "standar.byte",
+      "description": "deretan byte dengan batas aman. b: [banyak][isi]",
+      "functions": [
+        "byte_baru",
+        "byte_banyak",
+        "byte_isi",
+        "byte_ambil",
+        "byte_jumlah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "csv",
+      "name": "standar.csv",
+      "description": "satu baris dipisah koma (belum mendukung tanda kutip)",
+      "functions": [
+        "jumlah_kolom",
+        "__kolom_csv",
+        "kolom_csv"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "daftar",
+      "name": "standar.daftar",
+      "description": "daftar angka yang bisa memanjang sendiri. d: [muat][n][alamat isi]",
+      "functions": [
+        "daftar_baru",
+        "daftar_banyak",
+        "daftar_tambah",
+        "daftar_ambil",
+        "daftar_ubah",
+        "daftar_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "dekompresi",
+      "name": "standar.dekompresi",
+      "description": "penyandian selisih: simpan beda antar angka berurutan, lalu kembalikan",
+      "functions": [
+        "buat_delta",
+        "buka_delta"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "dekripsi",
+      "name": "standar.dekripsi",
+      "description": "perlu juga: #masukan <standar.enkripsi>. ChaCha20: membuka sama caranya dengan mengunci",
+      "functions": [
+        "dekripsi_chacha"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "deserialisasi",
+      "name": "standar.deserialisasi",
+      "description": "membaca teks berbentuk nama=vie;umur=3",
+      "functions": [
+        "__bidang",
+        "bidang_ada",
+        "bidang_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "desimal",
+      "name": "standar.desimal",
+      "description": "desimal titik tetap dua angka di belakang koma: 1234 berarti 12.34",
+      "functions": [
+        "desimal_dari_teks",
+        "desimal_kali",
+        "desimal_bagi",
+        "__d_angka",
+        "__desimal_teks",
+        "desimal_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "diagnostik",
+      "name": "standar.diagnostik",
+      "description": "keadaan program saat ini",
+      "functions": [
+        "nomor_proses_ini",
+        "memori_dipakai_kb",
+        "berkas_terbuka_sah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "direktori",
+      "name": "standar.direktori",
+      "description": "bawaan direktori: hasil 1 berhasil, 0 gagal",
+      "functions": [
+        "buat_direktori",
+        "hapus_direktori",
+        "pindah_direktori"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "dns",
+      "name": "standar.dns",
+      "description": "menyusun kueri DNS jenis A; wadah minimal panjang nama + 18. hasil = panjang paket",
+      "functions": [
+        "susun_kueri_dns",
+        "__di_hosts",
+        "cari_di_hosts"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "durasi",
+      "name": "standar.durasi",
+      "description": "d = lama dalam detik",
+      "functions": [
+        "durasi_jam",
+        "durasi_menit",
+        "durasi_detik",
+        "__dua_durasi",
+        "__durasi_teks",
+        "durasi_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "efek",
+      "name": "standar.efek",
+      "description": "bawaan efek: dipakai bareng standar.html",
+      "functions": [
+        "blur",
+        "glow",
+        "bayangan",
+        "transparan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ekspresireguler",
+      "name": "standar.ekspresireguler",
+      "description": "pola sederhana: . (satu huruf), * (huruf sebelumnya berulang), ^ awal, $ akhir",
+      "functions": [
+        "__re_di",
+        "cocok_regex"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "enkripsi",
+      "name": "standar.enkripsi",
+      "description": "ChaCha20 (RFC 8439): kunci 32 byte, nonce 12 byte. jangan pakai nonce sama dua kali",
+      "functions": [
+        "__cc_putar",
+        "__cc_seperempat",
+        "__cc_kata",
+        "enkripsi_chacha"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "formatbiner",
+      "name": "standar.formatbiner",
+      "description": "angka 0 ke atas dalam byte berubah panjang (varint 7 bit)",
+      "functions": [
+        "tulis_varint",
+        "baca_varint"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "formatteks",
+      "name": "standar.formatteks",
+      "description": "1234567 menjadi 1.234.567",
+      "functions": [
+        "__rata",
+        "__rata_kanan",
+        "__rata_kiri",
+        "__ulang_teks",
+        "__ribuan",
+        "rata_kanan",
+        "rata_kiri",
+        "ulang_teks",
+        "ribuan"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "formatwaktu",
+      "name": "standar.formatwaktu",
+      "description": "detik sejak 1970; tambahkan geseran zona sebelum dipakai",
+      "functions": [
+        "nama_hari",
+        "nama_bulan",
+        "__format_jam",
+        "format_jam"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "fungsi",
+      "name": "standar.fungsi",
+      "description": "f adalah hasil ambil_fungsi; data berupa larik berisi n angka",
+      "functions": [
+        "petakan_dengan",
+        "saring",
+        "lipat_dengan",
+        "letak_yang",
+        "hitung_yang",
+        "ulang_terapkan",
+        "sambung_fungsi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "gaya",
+      "name": "standar.gaya",
+      "description": "bawaan gaya: dipakai bareng standar.html",
+      "functions": [
+        "warna",
+        "latar",
+        "ukuran_huruf",
+        "jarak",
+        "tengah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "geometri",
+      "name": "standar.geometri",
+      "description": "angka bulat; lingkaran memakai pi = 355/113",
+      "functions": [
+        "luas_persegi_panjang",
+        "keliling_persegi_panjang",
+        "luas_segitiga",
+        "luas_lingkaran",
+        "keliling_lingkaran",
+        "jarak_kuadrat"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "graf",
+      "name": "standar.graf",
+      "description": "graf tak berarah, simpul bernomor 0 sampai n-1. g: [n][matriks]",
+      "functions": [
+        "graf_baru",
+        "graf_sambung",
+        "graf_tersambung",
+        "graf_derajat",
+        "graf_jarak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "grafis",
+      "name": "standar.grafis",
+      "description": "kanvas terminal 80 x 80 titik (huruf braille, 40 kolom x 20 baris)",
+      "functions": [
+        "kanvas_baru",
+        "bersihkan_kanvas",
+        "titik_kanvas",
+        "garis_kanvas",
+        "kotak_kanvas",
+        "tampilkan_kanvas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "hash",
+      "name": "standar.hash",
+      "description": "sidik cepat, BUKAN untuk sandi atau keamanan",
+      "functions": [
+        "hash_djb2",
+        "hash_adler32"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "hasil",
+      "name": "standar.hasil",
+      "description": "hasil yang bisa sukses atau gagal. h: [sukses][nilai atau kode galat]",
+      "functions": [
+        "__hasil_buat",
+        "hasil_sukses",
+        "hasil_gagal",
+        "hasil_berhasil",
+        "hasil_nilai",
+        "hasil_kode"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "hasiltertunda",
+      "name": "standar.hasiltertunda",
+      "description": "standar.hasiltertunda: baru dihitung pas pertama diminta, sesudah itu disimpan",
+      "functions": [
+        "tunda_baru",
+        "tunda_ambil",
+        "tunda_sudah",
+        "tunda_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "himpunan",
+      "name": "standar.himpunan",
+      "description": "kumpulan angka tanpa kembar. s: [muat][n][isi]...",
+      "functions": [
+        "himpunan_baru",
+        "__letak_himpunan",
+        "ada_di_himpunan",
+        "isi_ke_himpunan",
+        "buang_dari_himpunan",
+        "besar_himpunan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "hkdf",
+      "name": "standar.hkdf",
+      "description": "perlu juga: #masukan <standar.hmac>. n paling banyak 8160",
+      "functions": [
+        "hkdf_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "hmac",
+      "name": "standar.hmac",
+      "description": "SHA-256 dan HMAC-SHA256. wadah hasil 32 byte. belum diaudit, jangan untuk rahasia penting",
+      "functions": [
+        "__s256_putar",
+        "__s256_tetap",
+        "__s256_byte",
+        "__s256",
+        "sha256_ke",
+        "hmac_ke",
+        "__hx",
+        "__heksa_byte",
+        "__sha256_heksa",
+        "__hmac_heksa",
+        "heksa_byte",
+        "sha256_heksa",
+        "hmac_heksa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "html",
+      "name": "standar.html",
+      "description": "bawaan html",
+      "functions": [
+        "judul",
+        "subjudul",
+        "paragraf",
+        "kartu",
+        "tautan",
+        "tombol",
+        "gambar",
+        "halaman"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "http",
+      "name": "standar.http",
+      "description": "menyusun permintaan GET dan mengambil badan jawaban",
+      "functions": [
+        "__h_tempel",
+        "__h_baris",
+        "__permintaan_get",
+        "__badan_jawaban",
+        "permintaan_get",
+        "badan_jawaban"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "identitas",
+      "name": "standar.identitas",
+      "description": "pengenal acak bentuk UUID versi 4",
+      "functions": [
+        "__uuid",
+        "uuid_baru"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "indeks",
+      "name": "standar.indeks",
+      "description": "angka yang selalu terurut, dicari dengan bagi dua. x: [muat][n][isi]",
+      "functions": [
+        "indeks_baru",
+        "indeks_tambah",
+        "indeks_posisi",
+        "indeks_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ip",
+      "name": "standar.ip",
+      "description": "alamat IPv4 sebagai angka; awalan 0 sampai 32",
+      "functions": [
+        "__blok_ip",
+        "ip_awal",
+        "ip_siaran",
+        "ip_dalam_jaringan",
+        "ip_dari"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ipv4",
+      "name": "standar.ipv4",
+      "description": "-1 kalau bukan alamat yang sah",
+      "functions": [
+        "ipv4_ke_angka",
+        "ipv4_pribadi",
+        "__tulis_ip",
+        "__angka_ke_ipv4",
+        "angka_ke_ipv4"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ipv6",
+      "name": "standar.ipv6",
+      "description": "memeriksa dan membaca alamat IPv6 tulisan heksa, termasuk singkatan ::",
+      "functions": [
+        "__nilai_v6",
+        "__urai_v6",
+        "ipv6_sah",
+        "ipv6_kelompok"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "izin",
+      "name": "standar.izin",
+      "description": "angka izin: 420 = 644, 384 = 600, 493 = 755",
+      "functions": [
+        "atur_izin",
+        "baca_izin"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "jalur",
+      "name": "standar.jalur",
+      "description": "potongan jalur berkas seperti a/b/c.un",
+      "functions": [
+        "__garis_akhir",
+        "__ambil_jalur",
+        "__nama_dari_jalur",
+        "__induk_jalur",
+        "__akhiran_jalur",
+        "__gabung_jalur",
+        "nama_dari_jalur",
+        "induk_jalur",
+        "akhiran_jalur",
+        "gabung_jalur"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "jammonoton",
+      "name": "standar.jammonoton",
+      "description": "jam yang tidak pernah mundur, cocok untuk mengukur lama",
+      "functions": [
+        "monoton_milidetik",
+        "selisih_milidetik"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "janji",
+      "name": "standar.janji",
+      "description": "standar.janji: tempat hasil yang bakal diisi utas lain, cuma sekali",
+      "functions": [
+        "janji_baru",
+        "janji_penuhi",
+        "janji_sudah",
+        "janji_tunggu",
+        "janji_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "jaringan",
+      "name": "standar.jaringan",
+      "description": "bawaan jaringan",
+      "functions": [
+        "__lepas",
+        "__alamat",
+        "__dengar",
+        "dengar",
+        "dengar_semua",
+        "terima",
+        "__sambung",
+        "sambung",
+        "__terima_isi",
+        "baca_koneksi",
+        "__kirim_isi",
+        "__kirim",
+        "kirim_koneksi",
+        "tutup_koneksi",
+        "__ganti_baris",
+        "__baris",
+        "balas_web",
+        "jalur_diminta"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "jejak",
+      "name": "standar.jejak",
+      "description": "jejak jalannya program ke saluran galat",
+      "functions": [
+        "jejak_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "json",
+      "name": "standar.json",
+      "description": "pembaca sederhana: mencari \"kunci\": pertama, tidak memahami susunan bersarang",
+      "functions": [
+        "__letak_json",
+        "json_ada",
+        "json_angka",
+        "__json_teks",
+        "json_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kalender",
+      "name": "standar.kalender",
+      "description": "0 Minggu, 1 Senin, ... 6 Sabtu",
+      "functions": [
+        "kabisat",
+        "hari_dalam_bulan",
+        "hari_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kamus",
+      "name": "standar.kamus",
+      "description": "kunci teks (paling panjang 55) ke angka, paling banyak 200 isi",
+      "functions": [
+        "kamus_baru",
+        "__kamus_cari",
+        "kamus_pasang",
+        "kamus_ada",
+        "kamus_ambil",
+        "kamus_banyak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kanal",
+      "name": "standar.kanal",
+      "description": "standar.kanal: antrean kiriman antar utas, ukurannya terbatas",
+      "functions": [
+        "kanal_baru",
+        "kanal_kabari_dalam",
+        "kanal_kirim",
+        "kanal_terima",
+        "kanal_tutup",
+        "kanal_isi",
+        "kanal_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kantor",
+      "name": "standar.kantor",
+      "description": "kantor: AI belajar dari nol, bergaya perusahaan. karyawan = neuron lapisan pertama, CEO = keputusan akhir.",
+      "functions": [
+        "kb_tambah",
+        "kb_kurang",
+        "kb_kali",
+        "kb_bagi",
+        "kb_dari_bulat",
+        "kb_ke_bulat",
+        "kb_pecahan",
+        "kb_kurang_dari",
+        "kb_mutlak",
+        "kantor_aktif",
+        "kantor_turunan",
+        "kantor_loker",
+        "kantor_undi",
+        "kantor_buka",
+        "kantor_laju",
+        "kantor_bekukan",
+        "kantor_kerja",
+        "kantor_evaluasi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "karakter",
+      "name": "standar.karakter",
+      "description": "c = kode huruf",
+      "functions": [
+        "kode_di",
+        "adalah_angka",
+        "adalah_huruf",
+        "adalah_spasi",
+        "__ganti_kotak",
+        "__huruf_besar",
+        "__huruf_kecil",
+        "huruf_besar",
+        "huruf_kecil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kelompoktugas",
+      "name": "standar.kelompoktugas",
+      "description": "standar.kelompoktugas: banyak utas dimulai, lalu ditunggu bareng",
+      "functions": [
+        "grup_baru",
+        "grup_tambah",
+        "grup_banyak",
+        "grup_tunggu",
+        "grup_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kepala",
+      "name": "standar.kepala",
+      "description": "baris berbentuk Nama: nilai, nama tidak membedakan huruf besar kecil",
+      "functions": [
+        "__kecil_kepala",
+        "__ambil_kepala",
+        "ambil_kepala"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kepemilikan",
+      "name": "standar.kepemilikan",
+      "description": "catatan pinjaman saat program jalan (bukan diperiksa kompiler): banyak pembaca ATAU satu pengubah",
+      "functions": [
+        "milik_baru",
+        "pinjam_baca",
+        "pinjam_ubah",
+        "lepas_baca",
+        "lepas_ubah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kesalahan",
+      "name": "standar.kesalahan",
+      "description": "galat: [kode][alamat pesan]",
+      "functions": [
+        "galat_baru",
+        "galat_kode",
+        "__salin_galat",
+        "__panjang_galat",
+        "galat_pesan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "keselarasan",
+      "name": "standar.keselarasan",
+      "description": "k harus lebih dari 0, x 0 ke atas",
+      "functions": [
+        "sejajar_turun",
+        "sejajar_naik",
+        "sisa_ke_kelipatan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "keteranganberkas",
+      "name": "standar.keteranganberkas",
+      "description": "hasil -1 kalau berkas tidak ada",
+      "functions": [
+        "__keterangan",
+        "ukuran_dari",
+        "waktu_ubah",
+        "__jenis_jalur",
+        "adalah_direktori",
+        "adalah_berkas_biasa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kolasi",
+      "name": "standar.kolasi",
+      "description": "bandingkan tanpa membedakan huruf besar kecil",
+      "functions": [
+        "__kecil_kolasi",
+        "urut_tanpa_kotak",
+        "sama_tanpa_kotak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "koleksi",
+      "name": "standar.koleksi",
+      "description": "gabungan dan irisan dua larik angka tanpa kembar; hasil = banyaknya",
+      "functions": [
+        "__ada_di",
+        "unik",
+        "irisan",
+        "gabungan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kompleks",
+      "name": "standar.kompleks",
+      "description": "bilangan kompleks bulat. k: [nyata][khayal]",
+      "functions": [
+        "kompleks_baru",
+        "bagian_nyata",
+        "bagian_khayal",
+        "kompleks_tambah",
+        "kompleks_kali",
+        "modulus_kuadrat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kompresi",
+      "name": "standar.kompresi",
+      "description": "kompresi panjang-ulang (RLE): aaab menjadi 3a1b. Teksnya tidak boleh berisi angka",
+      "functions": [
+        "__kompres_rle",
+        "__olah_rle",
+        "__buka_rle",
+        "kompres_rle",
+        "buka_rle"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "konfigurasi",
+      "name": "standar.konfigurasi",
+      "description": "baris berbentuk kunci=nilai, baris berawalan # dilewati",
+      "functions": [
+        "__konfigurasi_ambil",
+        "konfigurasi_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "konkurensi",
+      "name": "standar.konkurensi",
+      "description": "standar.konkurensi: olah banyak data barengan",
+      "functions": [
+        "konkurensi_inti",
+        "petakan_barengan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "konstanta",
+      "name": "standar.konstanta",
+      "description": "angka tetap yang sering dipakai",
+      "functions": [
+        "detik_per_hari",
+        "byte_per_kb",
+        "angka_terbesar",
+        "pi_ribuan",
+        "e_ribuan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "konversi",
+      "name": "standar.konversi",
+      "description": "untuk 1 sampai 3999",
+      "functions": [
+        "__ke_basis",
+        "__dari_basis",
+        "biner_ke_angka",
+        "heksa_ke_angka",
+        "angka_ke_biner",
+        "angka_ke_oktal",
+        "angka_ke_heksa",
+        "__romawi_isi",
+        "__romawi",
+        "angka_ke_romawi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "konversisatuan",
+      "name": "standar.konversisatuan",
+      "description": "bilangan bulat; hasil bagi dibulatkan ke arah nol",
+      "functions": [
+        "celsius_ke_fahrenheit",
+        "fahrenheit_ke_celsius",
+        "km_ke_meter",
+        "meter_ke_cm",
+        "jam_ke_detik",
+        "kb_ke_byte",
+        "mb_ke_byte"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kripto",
+      "name": "standar.kripto",
+      "description": "segel = enkripsi lalu tanda HMAC (32 byte di belakang). kunci 64 byte: 32 enkripsi, 32 tanda",
+      "functions": [
+        "__kr_tanda",
+        "segel",
+        "buka_segel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kuki",
+      "name": "standar.kuki",
+      "description": "kepala berbentuk a=1; b=2",
+      "functions": [
+        "__ambil_kuki_dari",
+        "ambil_kuki_dari"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kunci",
+      "name": "standar.kunci",
+      "description": "byte acak dari kernel untuk kunci",
+      "functions": [
+        "kunci_acak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kuncitimbal",
+      "name": "standar.kuncitimbal",
+      "description": "standar.kuncitimbal: cuma satu utas yang boleh masuk pada satu waktu",
+      "functions": [
+        "timbal_baru",
+        "timbal_tukar_dalam",
+        "timbal_ambil",
+        "timbal_coba",
+        "timbal_lepas",
+        "timbal_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kursor",
+      "name": "standar.kursor",
+      "description": "penunjuk posisi yang bisa maju mundur di larik. k: [data][n][posisi]",
+      "functions": [
+        "kursor_baru",
+        "kursor_posisi",
+        "kursor_ke",
+        "kursor_maju",
+        "kursor_mundur",
+        "kursor_nilai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "kurva",
+      "name": "standar.kurva",
+      "description": "X25519 (RFC 7748). kunci 32 byte. belum diaudit, jangan untuk rahasia penting",
+      "functions": [
+        "__kv_gf",
+        "__kv_buang",
+        "__kv_salin",
+        "__kv_tambah",
+        "__kv_kurang",
+        "__kv_bawa",
+        "__kv_tukar",
+        "__kv_kemas",
+        "__kv_urai",
+        "__kv_kali",
+        "__kv_pangkat",
+        "__kv_balik",
+        "x25519_ke",
+        "x25519_umum_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "larik",
+      "name": "standar.larik",
+      "description": "a dan b = hasil larik(n)",
+      "functions": [
+        "isi_larik",
+        "salin_larik",
+        "larik_sama",
+        "tukar_larik"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "layar",
+      "name": "standar.layar",
+      "description": "bawaan layar",
+      "functions": [
+        "tulis",
+        "tulis_angka",
+        "baris_baru",
+        "baca_angka",
+        "baca_baris"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "lingkungan",
+      "name": "standar.lingkungan",
+      "description": "variabel lingkungan seperti HOME dan PATH",
+      "functions": [
+        "__cari_lingkungan",
+        "ada_lingkungan",
+        "baca_lingkungan"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "linux",
+      "name": "standar.linux",
+      "description": "bawaan linux",
+      "functions": [
+        "__isi",
+        "__tulis_isi",
+        "__ada",
+        "__hapus",
+        "baca_file",
+        "tulis_file",
+        "tambah_file",
+        "ada_file",
+        "hapus_file"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "lokal",
+      "name": "standar.lokal",
+      "description": "format Indonesia: Rp1.500.000",
+      "functions": [
+        "__rupiah",
+        "rupiah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "matematika",
+      "name": "standar.matematika",
+      "description": "bawaan matematika",
+      "functions": [
+        "mutlak",
+        "terkecil",
+        "terbesar",
+        "akar",
+        "sinus",
+        "kosinus",
+        "acak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "matriks",
+      "name": "standar.matriks",
+      "description": "baris dan kolom mulai dari 0. m: [baris][kolom][isi]...",
+      "functions": [
+        "matriks_baru",
+        "matriks_isi",
+        "matriks_ambil",
+        "matriks_tambah",
+        "matriks_kali"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "matriksangka",
+      "name": "standar.matriksangka",
+      "description": "matriks persegi dalam larik biasa, disimpan per baris",
+      "functions": [
+        "transpos",
+        "matriks_satuan",
+        "jejak_matriks",
+        "determinan2",
+        "__m3",
+        "determinan3"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "memori",
+      "name": "standar.memori",
+      "description": "bawaan memori",
+      "functions": [
+        "pesan",
+        "bebas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "mengambang",
+      "name": "standar.mengambang",
+      "description": "fungsi hitung untuk jenis desimal: akar, eksp, ln, sin, cos, tanh, sigmoid. dihitung pakai deret, ketelitian sekitar 12 angka.",
+      "functions": [
+        "des_mutlak",
+        "des_akar",
+        "des_eksp",
+        "des_ln",
+        "des_sin",
+        "des_cos",
+        "des_tanh",
+        "des_sigmoid"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "metadata",
+      "name": "standar.metadata",
+      "description": "standar.metadata: nempelin keterangan ke sebuah sasaran (angka apa saja: larik, nilai fungsi, nomor)",
+      "functions": [
+        "metadata_baru",
+        "metadata_letak_dalam",
+        "metadata_pasang",
+        "metadata_ada",
+        "metadata_ambil",
+        "metadata_hapus",
+        "metadata_banyak",
+        "metadata_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "migrasi",
+      "name": "standar.migrasi",
+      "description": "nomor versi data disimpan di berkas; naik satu tingkat tiap kali",
+      "functions": [
+        "versi_skema",
+        "naikkan_skema"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "nilai",
+      "name": "standar.nilai",
+      "description": "memindahkan: asal jadi nol",
+      "functions": [
+        "tukar_nilai",
+        "salin_nilai",
+        "nilai_sama",
+        "pindah_nilai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "nilailokalperutas",
+      "name": "standar.nilailokalperutas",
+      "description": "standar.nilailokalperutas: satu nama, nilainya beda di tiap utas",
+      "functions": [
+        "lokal_baru",
+        "lokal_cari_dalam",
+        "lokal_pasang",
+        "lokal_ambil",
+        "lokal_lepas",
+        "lokal_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "normalisasi",
+      "name": "standar.normalisasi",
+      "description": "buang spasi di ujung dan rapatkan spasi ganda",
+      "functions": [
+        "__rapatkan_spasi",
+        "rapatkan_spasi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "numerik",
+      "name": "standar.numerik",
+      "description": "untuk angka 0 ke atas",
+      "functions": [
+        "akar_kubik",
+        "log_dua",
+        "banyak_digit",
+        "jumlah_digit",
+        "balik_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "operator",
+      "name": "standar.operator",
+      "description": "menjalankan operator dari kode hurufnya: + 43, - 45, * 42, / 47",
+      "functions": [
+        "terapkan_operator",
+        "lipat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "opsional",
+      "name": "standar.opsional",
+      "description": "nilai yang boleh kosong. o: [ada][nilai]",
+      "functions": [
+        "opsi_isi",
+        "opsi_kosong",
+        "opsi_ada",
+        "opsi_atau"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "optimasi",
+      "name": "standar.optimasi",
+      "description": "soal ransel: tiap barang dipakai paling banyak sekali, hasil = nilai terbesar",
+      "functions": [
+        "ransel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "otorisasi",
+      "name": "standar.otorisasi",
+      "description": "hak sebagai bit: 1 baca, 2 tulis, 4 hapus, 8 atur",
+      "functions": [
+        "punya_hak",
+        "beri_hak",
+        "cabut_hak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pasangan",
+      "name": "standar.pasangan",
+      "description": "—",
+      "functions": [
+        "pasangan_baru",
+        "pasangan_kiri",
+        "pasangan_kanan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pbkdf",
+      "name": "standar.pbkdf",
+      "description": "PBKDF2-HMAC-SHA256, hasil 32 byte. perlu juga: #masukan <standar.hmac>",
+      "functions": [
+        "pbkdf2_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pecahan",
+      "name": "standar.pecahan",
+      "description": "pecahan selalu disederhanakan, penyebut selalu positif. p: [atas][bawah]",
+      "functions": [
+        "__fpb_pecahan",
+        "pecahan_baru",
+        "pembilang",
+        "penyebut",
+        "pecahan_tambah",
+        "pecahan_kurang",
+        "pecahan_kali",
+        "pecahan_bagi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pecahanangka",
+      "name": "standar.pecahanangka",
+      "description": "pecahan sebagai pasangan atas dan bawah (bawah lebih dari 0, angka 0 ke atas)",
+      "functions": [
+        "__fpb_angka",
+        "sederhana_atas",
+        "sederhana_bawah",
+        "banding_pecahan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pekerja",
+      "name": "standar.pekerja",
+      "description": "standar.pekerja: beberapa utas tetap yang ngerjain antrean kiriman",
+      "functions": [
+        "pekerja_putar_dalam",
+        "pekerja_baru",
+        "pekerja_kasih",
+        "pekerja_sudah",
+        "pekerja_selesai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemanggilbalik",
+      "name": "standar.pemanggilbalik",
+      "description": "daftar fungsi per nomor peristiwa. t: [n][nomor, fungsi]; fungsinya berisi satu isian",
+      "functions": [
+        "balik_baru",
+        "balik_daftar",
+        "balik_picu",
+        "balik_lepas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pembaca",
+      "name": "standar.pembaca",
+      "description": "—",
+      "functions": [
+        "jumlah_kata",
+        "__kata_ke",
+        "jumlah_baris",
+        "kata_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pembentukteks",
+      "name": "standar.pembentukteks",
+      "description": "mengganti tanda % pertama, kedua, dan seterusnya dengan angka",
+      "functions": [
+        "__b_angka",
+        "__bentuk",
+        "bentuk_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemecahan",
+      "name": "standar.pemecahan",
+      "description": "memecah teks pada teks pemisah yang boleh lebih dari satu huruf",
+      "functions": [
+        "__pisah_cocok",
+        "banyak_pecahan",
+        "__pecahan_ke",
+        "pecahan_ke"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemeriksadata",
+      "name": "standar.pemeriksadata",
+      "description": "pemeriksaan bentuk sederhana: satu @ dan ada titik sesudahnya",
+      "functions": [
+        "sah_angka",
+        "sah_surel",
+        "sah_luhn"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemetaan",
+      "name": "standar.pemetaan",
+      "description": "mengubah setiap isi larik. tujuan boleh sama dengan asal",
+      "functions": [
+        "__olah_tiap",
+        "tiap_tambah",
+        "tiap_kali",
+        "tiap_kuadrat",
+        "tiap_mutlak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemetaanberkas",
+      "name": "standar.pemetaanberkas",
+      "description": "melihat isi berkas langsung sebagai memori (hanya baca)",
+      "functions": [
+        "lihat_ukuran",
+        "lihat_berkas",
+        "lihat_byte",
+        "lihat_tutup"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pemisahteks",
+      "name": "standar.pemisahteks",
+      "description": "pemisah berupa kode huruf, misalnya 44 untuk koma",
+      "functions": [
+        "jumlah_bagian",
+        "__bagian_ke",
+        "__pangkas_spasi",
+        "bagian_ke",
+        "pangkas_spasi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pencarian",
+      "name": "standar.pencarian",
+      "description": "hasil posisi pertama, atau -1",
+      "functions": [
+        "cari_angka",
+        "cari_biner"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pencatatan",
+      "name": "standar.pencatatan",
+      "description": "catatan ditulis ke saluran galat (stderr)",
+      "functions": [
+        "__catat",
+        "catat_info",
+        "catat_awas",
+        "catat_salah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penegasan",
+      "name": "standar.penegasan",
+      "description": "berhenti dengan pesan kalau syaratnya tidak terpenuhi",
+      "functions": [
+        "tegaskan",
+        "tegaskan_sama"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengamatan",
+      "name": "standar.pengamatan",
+      "description": "penghitung kejadian bernomor 0 sampai 63",
+      "functions": [
+        "amati_baru",
+        "amati",
+        "amatan",
+        "amatan_total"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengecualian",
+      "name": "standar.pengecualian",
+      "description": "pembantu untuk coba / gagal / kalau_gagal",
+      "functions": [
+        "pastikan",
+        "jalankan_aman"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengelompokan",
+      "name": "standar.pengelompokan",
+      "description": "tujuan = larik(pembagi), diisi banyaknya data per sisa bagi (data 0 ke atas)",
+      "functions": [
+        "hitung_sama",
+        "hitung_dalam",
+        "kelompok_sisa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penggabungan",
+      "name": "standar.penggabungan",
+      "description": "—",
+      "functions": [
+        "__tempel",
+        "__gabung_teks",
+        "__gabung_angka",
+        "gabung_teks",
+        "gabung_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penghalang",
+      "name": "standar.penghalang",
+      "description": "standar.penghalang: semua nunggu sampai tepat n utas kumpul, baru jalan lagi",
+      "functions": [
+        "penghalang_baru",
+        "penghalang_tunggu",
+        "penghalang_putaran",
+        "penghalang_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penghentian",
+      "name": "standar.penghentian",
+      "description": "—",
+      "functions": [
+        "berhenti",
+        "berhenti_dengan_pesan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penghitungwaktu",
+      "name": "standar.penghitungwaktu",
+      "description": "stopwatch milidetik. p: [awal]",
+      "functions": [
+        "__kini_ms",
+        "hitung_mulai",
+        "hitung_lama",
+        "hitung_ulang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengingat",
+      "name": "standar.pengingat",
+      "description": "pesan yang muncul saat waktunya tiba. p: [n][waktu, alamat pesan]",
+      "functions": [
+        "pengingat_baru",
+        "pengingat_tambah",
+        "pengingat_banyak",
+        "__ingat_ambil",
+        "pengingat_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengodean",
+      "name": "standar.pengodean",
+      "description": "heksa dan basis64",
+      "functions": [
+        "__angka_heksa",
+        "__nilai_angka_heksa",
+        "__ke_heksa",
+        "__dari_heksa",
+        "__huruf64",
+        "__ke_basis64",
+        "ke_heksa",
+        "dari_heksa",
+        "ke_basis64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengujian",
+      "name": "standar.pengujian",
+      "description": "u: [lulus][gagal]",
+      "functions": [
+        "uji_baru",
+        "uji_sama",
+        "uji_lulus",
+        "uji_gagal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengukuran",
+      "name": "standar.pengukuran",
+      "description": "—",
+      "functions": [
+        "selisih_mutlak",
+        "dalam_toleransi",
+        "galat_persen"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengulang",
+      "name": "standar.pengulang",
+      "description": "menyusuri larik satu per satu. u: [larik][banyak][posisi]",
+      "functions": [
+        "ulang_baru",
+        "ulang_ada",
+        "ulang_ambil",
+        "ulang_awal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penguncianberkas",
+      "name": "standar.penguncianberkas",
+      "description": "kunci lewat berkas penanda: 1 berhasil, 0 sudah dikunci pihak lain",
+      "functions": [
+        "ambil_kunci",
+        "lepas_kunci"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengurai",
+      "name": "standar.pengurai",
+      "description": "kalkulator teks: + - * / dan kurung, angka bulat. p: [alamat teks][posisi][galat]",
+      "functions": [
+        "__u_lihat",
+        "__u_maju",
+        "__u_faktor",
+        "__u_kali",
+        "__u_jumlah",
+        "__u_jalankan",
+        "hitung_ungkapan",
+        "ungkapan_sah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penguraianwaktu",
+      "name": "standar.penguraianwaktu",
+      "description": "\"HH:MM:SS\" menjadi detik, -1 kalau salah bentuk",
+      "functions": [
+        "__angka_tetap",
+        "uraikan_jam",
+        "uraikan_tanggal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pengurutan",
+      "name": "standar.pengurutan",
+      "description": "daftar = hasil larik(n)",
+      "functions": [
+        "urutkan",
+        "balik_urutan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penjadwal",
+      "name": "standar.penjadwal",
+      "description": "daftar tugas bernomor dengan waktu jatuh tempo (angka bebas). j: [n][nomor, waktu]",
+      "functions": [
+        "jadwal_baru",
+        "jadwal_tambah",
+        "jadwal_banyak",
+        "jadwal_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penulis",
+      "name": "standar.penulis",
+      "description": "menulis berkas baris demi baris. hasil buka = nomor berkas, kurang dari 0 kalau gagal",
+      "functions": [
+        "tulis_buka",
+        "tulis_baris",
+        "tulis_tutup"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penunjuk",
+      "name": "standar.penunjuk",
+      "description": "alamat memori mentah, tiap sel 8 byte. Tidak diperiksa",
+      "functions": [
+        "baca_penunjuk",
+        "tulis_penunjuk",
+        "geser_penunjuk",
+        "penunjuk_kosong"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penutupan",
+      "name": "standar.penutupan",
+      "description": "fungsi yang membawa bekal. fungsinya ditulis dengan isian pertama = bekal",
+      "functions": [
+        "tutupan_baru",
+        "tutupan_panggil",
+        "tutupan_panggil2",
+        "tutupan_bekal",
+        "tutupan_ganti_bekal",
+        "tutupan_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penyangga",
+      "name": "standar.penyangga",
+      "description": "menyusun teks panjang sedikit demi sedikit. p: [muat][panjang][isi]",
+      "functions": [
+        "penyangga_baru",
+        "panjang_penyangga",
+        "__penyangga_byte",
+        "penyangga_tambah",
+        "penyangga_tambah_angka",
+        "__penyangga_teks",
+        "penyangga_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penyaring",
+      "name": "standar.penyaring",
+      "description": "asal dan tujuan = hasil larik, hasil = banyak yang lolos",
+      "functions": [
+        "__saring",
+        "saring_genap",
+        "saring_lebih",
+        "saring_kurang",
+        "saring_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penyimpananjarang",
+      "name": "standar.penyimpananjarang",
+      "description": "larik jarang: indeks boleh sangat besar, hanya yang diisi memakai tempat",
+      "functions": [
+        "jarang_baru",
+        "__letak_jarang",
+        "jarang_isi",
+        "jarang_ambil",
+        "jarang_banyak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "penyusur",
+      "name": "standar.penyusur",
+      "description": "menyusuri teks huruf demi huruf. s: [alamat teks][posisi]",
+      "functions": [
+        "susur_baru",
+        "susur_lihat",
+        "susur_habis",
+        "susur_maju",
+        "susur_lewati_spasi",
+        "susur_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "perantara",
+      "name": "standar.perantara",
+      "description": "perantara (proxy) HTTP: menyusun permintaan CONNECT dan membaca kode balasannya",
+      "functions": [
+        "__pr_tempel",
+        "__susun_connect",
+        "kode_perantara",
+        "susun_connect"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "perbandingan",
+      "name": "standar.perbandingan",
+      "description": "—",
+      "functions": [
+        "bandingkan_angka",
+        "bandingkan_teks",
+        "diawali",
+        "diakhiri"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "permintaan",
+      "name": "standar.permintaan",
+      "description": "membaca baris pertama permintaan HTTP",
+      "functions": [
+        "__kata_permintaan",
+        "__metode_permintaan",
+        "__jalur_permintaan",
+        "__kueri_permintaan",
+        "metode_permintaan",
+        "jalur_permintaan",
+        "kueri_permintaan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "perubahanberkas",
+      "name": "standar.perubahanberkas",
+      "description": "potret ukuran dan waktu ubah, lalu cek apakah sudah berbeda",
+      "functions": [
+        "__potret",
+        "pantau_berkas",
+        "berkas_berubah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "perusahaan",
+      "name": "standar.perusahaan",
+      "description": "perusahaan: AI dari nol bergaya kantor, banyak lapisan. butuh desimal asli (:desimal[]:).",
+      "functions": [
+        "pf_n",
+        "pf_jumlah_nilai",
+        "pf_jumlah_bobot",
+        "pf_w",
+        "pf_v",
+        "pf_mutlak",
+        "pf_eksp",
+        "pf_ekstra",
+        "pf_mode",
+        "pf_aktif",
+        "pf_turunan",
+        "pf_undi",
+        "perusahaan_laju",
+        "perusahaan_bekukan",
+        "perusahaan_kerja",
+        "perusahaan_hasil",
+        "pf_akar",
+        "pf_langkah",
+        "perusahaan_evaluasi",
+        "pf_isi_simpan",
+        "perusahaan_simpan",
+        "pf_baca_bit",
+        "perusahaan_muat",
+        "perusahaan_aktivasi",
+        "perusahaan_optimasi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pesan",
+      "name": "standar.pesan",
+      "description": "bentuk pesan: jenis, pengirim, isi (angka atau alamat)",
+      "functions": [
+        "pesan_baru",
+        "pesan_jenis",
+        "pesan_dari",
+        "pesan_isi",
+        "pesan_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "peta",
+      "name": "standar.peta",
+      "description": "peta kunci angka ke nilai angka. p: [muat][n][kunci, nilai]...",
+      "functions": [
+        "peta_baru",
+        "__letak_peta",
+        "peta_isi",
+        "peta_ambil",
+        "peta_ada",
+        "peta_hapus",
+        "peta_banyak"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "pohon",
+      "name": "standar.pohon",
+      "description": "pohon cari biner (belum menyeimbangkan diri). p: [akar][banyak][muat][simpul: nilai, kiri, kanan]...",
+      "functions": [
+        "pohon_baru",
+        "pohon_banyak",
+        "pohon_isi",
+        "pohon_ada",
+        "__pohon_ujung",
+        "pohon_terkecil",
+        "pohon_terbesar",
+        "__pohon_telusur",
+        "pohon_urut"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "pola",
+      "name": "standar.pola",
+      "description": "* = huruf apa saja sebanyak apa pun, ? = tepat satu huruf",
+      "functions": [
+        "cocok_pola"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "presisi",
+      "name": "standar.presisi",
+      "description": "pembagian bulat dengan cara pembulatan yang dipilih; untuk angka 0 ke atas",
+      "functions": [
+        "bagi_terdekat",
+        "bagi_ke_atas",
+        "bagi_ke_bawah",
+        "persen_dari"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "probabilitas",
+      "name": "standar.probabilitas",
+      "description": "—",
+      "functions": [
+        "permutasi",
+        "kombinasi",
+        "peluang_persen"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "profil",
+      "name": "standar.profil",
+      "description": "mengukur beberapa bagian program (nomor 0 sampai 31). p: [awal, hitungan, total]",
+      "functions": [
+        "__mikro",
+        "profil_baru",
+        "profil_mulai",
+        "profil_selesai",
+        "profil_hitungan",
+        "profil_mikrodetik"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "rahasia",
+      "name": "standar.rahasia",
+      "description": "membandingkan tanpa berhenti di byte pertama yang beda; menghapus rahasia setelah dipakai",
+      "functions": [
+        "sama_rahasia",
+        "hapus_rahasia"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "referensi",
+      "name": "standar.referensi",
+      "description": "kotak berisi satu nilai yang bisa dibagi ke fungsi lain",
+      "functions": [
+        "referensi_baru",
+        "referensi_ambil",
+        "referensi_taruh",
+        "referensi_lepas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "refleksi",
+      "name": "standar.refleksi",
+      "description": "standar.refleksi: nanya soal nilai pas program jalan",
+      "functions": [
+        "refleksi_jumlah_isian",
+        "refleksi_bisa_dipanggil",
+        "refleksi_panggil",
+        "refleksi_panjang_larik"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "rentang",
+      "name": "standar.rentang",
+      "description": "pindahkan x dari rentang a..b ke rentang c..d",
+      "functions": [
+        "dalam_rentang",
+        "jepit",
+        "skala"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "rentangiterasi",
+      "name": "standar.rentangiterasi",
+      "description": "dari awal sampai sebelum akhir. r: [sekarang][akhir][langkah]",
+      "functions": [
+        "rentang_baru",
+        "rentang_ada",
+        "rentang_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "respons",
+      "name": "standar.respons",
+      "description": "menyusun jawaban HTTP lengkap",
+      "functions": [
+        "__r_teks",
+        "__r_angka",
+        "__r_baris",
+        "__susun_respons",
+        "status_respons",
+        "susun_respons"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sandi",
+      "name": "standar.sandi",
+      "description": "sandi geser (Caesar). Hanya untuk permainan, BUKAN pengaman",
+      "functions": [
+        "__geser_huruf",
+        "geser_huruf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sapa",
+      "name": "standar.sapa",
+      "description": "bawaan sapa",
+      "functions": [
+        "halo"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "semafor",
+      "name": "standar.semafor",
+      "description": "standar.semafor: jatah masuk. paling banyak n utas pegang barengan",
+      "functions": [
+        "jatah_baru",
+        "jatah_coba",
+        "jatah_ambil",
+        "jatah_lepas",
+        "jatah_sisa",
+        "jatah_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sementara",
+      "name": "standar.sementara",
+      "description": "folder sementara di dalam folder kerja",
+      "functions": [
+        "buat_folder_sementara",
+        "hapus_folder_sementara"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "serialisasi",
+      "name": "standar.serialisasi",
+      "description": "membaca angka yang dipisah koma, hasil = banyaknya yang terbaca",
+      "functions": [
+        "teks_ke_larik"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sertifikat",
+      "name": "standar.sertifikat",
+      "description": "membaca bentuk PEM dan DER saja. TIDAK memeriksa keaslian sertifikat",
+      "functions": [
+        "__b64_nilai",
+        "pem_ke_der",
+        "der_jenis",
+        "der_kepala",
+        "der_panjang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "simpul",
+      "name": "standar.simpul",
+      "description": "rantai simpul. s: [nilai][lanjut], 0 berarti ujung",
+      "functions": [
+        "simpul_baru",
+        "simpul_nilai",
+        "simpul_lanjut",
+        "rantai_panjang",
+        "rantai_balik"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "singgahan",
+      "name": "standar.singgahan",
+      "description": "singgahan terbatas, yang paling lama tidak dipakai dibuang. c: [muat][n][jam][kunci, nilai, waktu]",
+      "functions": [
+        "singgah_baru",
+        "__singgah_letak",
+        "__singgah_sentuh",
+        "singgah_isi",
+        "singgah_ambil",
+        "singgah_banyak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sinkronisasi",
+      "name": "standar.sinkronisasi",
+      "description": "standar.sinkronisasi: tanda mulai, hitung mundur, dan jatah sekali",
+      "functions": [
+        "tanda_baru",
+        "tanda_nyalakan",
+        "tanda_sudah",
+        "tanda_tunggu",
+        "tanda_buang",
+        "hitungmundur_baru",
+        "hitungmundur_turun",
+        "hitungmundur_tunggu",
+        "hitungmundur_buang",
+        "sekali_baru",
+        "sekali_giliran",
+        "sekali_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sinkronwaktu",
+      "name": "standar.sinkronwaktu",
+      "description": "rumus NTP: t1 kirim, t2 diterima server, t3 dibalas server, t4 diterima",
+      "functions": [
+        "selisih_jam",
+        "tunda_jalan",
+        "detik_terkoreksi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "skema",
+      "name": "standar.skema",
+      "description": "memastikan isi kunci=nilai punya kunci yang wajib",
+      "functions": [
+        "punya_kunci",
+        "kunci_hilang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "soket",
+      "name": "standar.soket",
+      "description": "soket mentah IPv4. wadah data berupa alamat memori",
+      "functions": [
+        "soket_buat",
+        "soket_tutup",
+        "__soket_alamat",
+        "soket_ikat_lokal",
+        "soket_port",
+        "soket_tulis",
+        "soket_baca",
+        "soket_pasangan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "soketweb",
+      "name": "standar.soketweb",
+      "description": "bingkai teks WebSocket (tanpa jabat tangan). panjang pesan paling banyak 65535",
+      "functions": [
+        "__xor_byte",
+        "bingkai_teks",
+        "__buka_bingkai",
+        "buka_bingkai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "sql",
+      "name": "standar.sql",
+      "description": "hanya menyusun perintah SQL, belum mengirim ke basis data",
+      "functions": [
+        "__sql_tempel",
+        "__sql_nilai",
+        "__kutip_sql",
+        "__susun_pilih",
+        "__susun_sisip",
+        "kutip_sql",
+        "susun_pilih",
+        "susun_sisip"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "statistika",
+      "name": "standar.statistika",
+      "description": "data = hasil larik(n), n = banyak yang dipakai (minimal 1)",
+      "functions": [
+        "jumlah_data",
+        "rata_rata",
+        "data_terkecil",
+        "data_terbesar",
+        "modus"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "suratelektronik",
+      "name": "standar.suratelektronik",
+      "description": "hanya menyusun teksnya, belum mengirim",
+      "functions": [
+        "__di_at",
+        "__se_potong",
+        "__se_tempel",
+        "__se_baris",
+        "__susun_surel",
+        "nama_surel",
+        "domain_surel",
+        "susun_surel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tabel",
+      "name": "standar.tabel",
+      "description": "tabel angka. t: [baris][kolom][isi]",
+      "functions": [
+        "tabel_baru",
+        "tabel_isi",
+        "tabel_ambil",
+        "tabel_jumlah_kolom",
+        "tabel_cari"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tandadigital",
+      "name": "standar.tandadigital",
+      "description": "SHA-512 atas tiga potong yang disambung. p: [alamat1, n1, alamat2, n2, alamat3, n3]",
+      "functions": [
+        "__td_d",
+        "__td_d2",
+        "__td_bx",
+        "__td_by",
+        "__td_si",
+        "__td_l",
+        "__s5_tetap",
+        "__s5_awal",
+        "__s5_geser",
+        "__s5_putar",
+        "__s5_byte",
+        "__s5",
+        "__s5_tiga",
+        "sha512_ke",
+        "__td_titik",
+        "__td_tambah",
+        "__td_paritas",
+        "__td_kemas",
+        "__td_skalar",
+        "__td_set",
+        "__td_tukar",
+        "__td_dasar",
+        "__td_buang",
+        "__td_modl",
+        "__td_kecilkan",
+        "__td_rahasia",
+        "ed25519_umum_ke",
+        "ed25519_tanda_ke",
+        "__td_beda",
+        "__td_urai",
+        "ed25519_sah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tanggal",
+      "name": "standar.tanggal",
+      "description": "detik = detik sejak 1970 (UTC). Untuk WIB tambahkan 25200",
+      "functions": [
+        "__pecah_tanggal",
+        "tahun_dari",
+        "bulan_dari",
+        "hari_dari",
+        "detik_epok",
+        "__dua_angka",
+        "__tanggal_teks",
+        "tanggal_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tataaksara",
+      "name": "standar.tataaksara",
+      "description": "huruf pertama tiap kata dibesarkan",
+      "functions": [
+        "__judulkan",
+        "judulkan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tcp",
+      "name": "standar.tcp",
+      "description": "perlu juga: #masukan <standar.soket>",
+      "functions": [
+        "tcp_dengar_lokal",
+        "tcp_hubungi",
+        "tcp_jawab"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "teks",
+      "name": "standar.teks",
+      "description": "bawaan teks",
+      "functions": [
+        "__panjang",
+        "__sama",
+        "panjang",
+        "teks_sama",
+        "__gabung",
+        "__cetak",
+        "__salin",
+        "potong",
+        "__cari",
+        "cari",
+        "__tulis_angka",
+        "angka_ke_teks",
+        "__angka",
+        "teks_ke_angka",
+        "__baca",
+        "baca_teks",
+        "__satu_huruf",
+        "ganti_baris",
+        "kutip",
+        "__tulis_bulat",
+        "__tulis_desimal",
+        "__cetak_desimal"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "templat",
+      "name": "standar.templat",
+      "description": "h = 0 berarti hanya menghitung panjang hasil",
+      "functions": [
+        "__cocok_di",
+        "__ganti_isi",
+        "ganti_semua",
+        "isi_templat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "terminal",
+      "name": "standar.terminal",
+      "description": "warna teks terminal (kode ANSI)",
+      "functions": [
+        "__ansi",
+        "teks_merah",
+        "teks_hijau",
+        "teks_kuning",
+        "teks_biru"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tipe",
+      "name": "standar.tipe",
+      "description": "menebak jenis isi teks: 0 kosong, 1 angka bulat, 2 desimal, 3 boolean, 4 teks biasa",
+      "functions": [
+        "__sama_tipe",
+        "tebak_tipe"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tipemedia",
+      "name": "standar.tipemedia",
+      "description": "—",
+      "functions": [
+        "__akhiran_media",
+        "tipe_media"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "token",
+      "name": "standar.token",
+      "description": "token berbentuk isi.tanda. perlu juga: standar.hmac dan standar.rahasia",
+      "functions": [
+        "__susun_token",
+        "token_sah",
+        "susun_token"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tolokukur",
+      "name": "standar.tolokukur",
+      "description": "ringkasan hasil pengukuran. t: [banyak][jumlah][tercepat][terlambat]",
+      "functions": [
+        "tolok_baru",
+        "tolok_catat",
+        "tolok_rata",
+        "tolok_tercepat",
+        "tolok_terlambat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "toml",
+      "name": "standar.toml",
+      "description": "pembaca sederhana: kunci = nilai di awal baris, belum mengenal [bagian]",
+      "functions": [
+        "__toml_ambil",
+        "toml_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "transaksi",
+      "name": "standar.transaksi",
+      "description": "potret larik supaya perubahan bisa dibatalkan. t: [data][n][salinan]...",
+      "functions": [
+        "__salin_sel",
+        "transaksi_mulai",
+        "transaksi_batal",
+        "transaksi_simpan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "trigonometri",
+      "name": "standar.trigonometri",
+      "description": "sudut dalam derajat, hasil dikali 1000 (perkiraan Bhaskara)",
+      "functions": [
+        "__sin_setengah",
+        "sin_derajat",
+        "cos_derajat",
+        "tan_derajat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tugas",
+      "name": "standar.tugas",
+      "description": "standar.tugas: kerjaan yang disiapkan dulu, dijalankan belakangan",
+      "functions": [
+        "tugas_baru",
+        "tugas_mulai",
+        "tugas_hasil",
+        "tugas_keadaan",
+        "tugas_buang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "tumpukan",
+      "name": "standar.tumpukan",
+      "description": "tumpukan: yang terakhir masuk keluar duluan. t: [muat][isi]...",
+      "functions": [
+        "tumpukan_baru",
+        "dorong",
+        "isi_tumpukan",
+        "lihat_atas",
+        "ambil_atas"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "tupel",
+      "name": "standar.tupel",
+      "description": "—",
+      "functions": [
+        "tupel_baru",
+        "tupel_banyak",
+        "tupel_isi",
+        "tupel_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "udp",
+      "name": "standar.udp",
+      "description": "perlu juga: #masukan <standar.soket>",
+      "functions": [
+        "udp_buka_lokal",
+        "udp_kirim_lokal",
+        "udp_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ui",
+      "name": "standar.ui",
+      "description": "bawaan ui: dipakai bareng standar.html",
+      "functions": [
+        "formulir",
+        "isian",
+        "tombol_kirim",
+        "menu",
+        "daftar",
+        "butir",
+        "__heksa",
+        "__nilai",
+        "nilai_isian"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "ukuran",
+      "name": "standar.ukuran",
+      "description": "—",
+      "functions": [
+        "byte_per_angka",
+        "byte_larik",
+        "byte_teks",
+        "__ukuran_manusia",
+        "ukuran_manusia"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "unicode",
+      "name": "standar.unicode",
+      "description": "teks UTF-8 dari satu kode unicode",
+      "functions": [
+        "__tulis_kode",
+        "huruf_dari_kode"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "uri",
+      "name": "standar.uri",
+      "description": "bentuk skema://tuan:port/jalur?kueri",
+      "functions": [
+        "__uri_awal_tuan",
+        "__uri_henti",
+        "__uri_potong",
+        "__skema_uri",
+        "__tuan_uri",
+        "__jalur_uri",
+        "__kueri_uri",
+        "port_uri",
+        "skema_uri",
+        "tuan_uri",
+        "jalur_uri",
+        "kueri_uri"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "url",
+      "name": "standar.url",
+      "description": "—",
+      "functions": [
+        "__url_aman",
+        "__url_heksa",
+        "__url_angka",
+        "__enkode_url",
+        "__dekode_url",
+        "enkode_url",
+        "dekode_url"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "utas",
+      "name": "standar.utas",
+      "description": "standar.utas: ngerjain beberapa hal barengan. memorinya dipakai bareng.",
+      "functions": [
+        "utas_masuk_dalam",
+        "utas_baru",
+        "utas_jalan",
+        "utas_tunggu",
+        "utas_giliran",
+        "utas_aku"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "utf16",
+      "name": "standar.utf16",
+      "description": "banyaknya satuan UTF-16 yang dibutuhkan teks UTF-8",
+      "functions": [
+        "panjang_utf16",
+        "utf16_atas",
+        "utf16_bawah",
+        "gabung_utf16"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "utf8",
+      "name": "standar.utf8",
+      "description": "huruf UTF-8 bisa lebih dari satu byte",
+      "functions": [
+        "jumlah_huruf_utf8",
+        "kode_utf8"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "varian",
+      "name": "standar.varian",
+      "description": "nilai yang bisa angka (jenis 1) atau teks (jenis 2). v: [jenis][isi]",
+      "functions": [
+        "__varian",
+        "varian_dari_angka",
+        "varian_dari_teks",
+        "varian_jenis",
+        "varian_angka",
+        "__varian_teks",
+        "varian_teks"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "vektor",
+      "name": "standar.vektor",
+      "description": "vektor = hasil larik(n)",
+      "functions": [
+        "hasil_titik",
+        "tambah_vektor",
+        "kurang_vektor",
+        "kali_skalar",
+        "panjang_kuadrat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "verifikasi",
+      "name": "standar.verifikasi",
+      "description": "memeriksa tanda HMAC. perlu juga: standar.hmac dan standar.rahasia",
+      "functions": [
+        "tanda_cocok"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "versi",
+      "name": "standar.versi",
+      "description": "1 kalau a lebih baru, -1 kalau lebih lama, 0 kalau sama",
+      "functions": [
+        "__bagian_versi",
+        "banding_versi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "waktu",
+      "name": "standar.waktu",
+      "description": "bawaan waktu",
+      "functions": [
+        "detik_sekarang",
+        "jam_sekarang",
+        "menit_sekarang",
+        "tidur_milidetik"
+      ],
+      "status": "runtime-partial"
+    },
+    {
+      "namespace": "standar",
+      "module": "xml",
+      "name": "standar.xml",
+      "description": "isi tag <nama> pertama, belum mendukung atribut atau tag bersarang sama nama",
+      "functions": [
+        "__letak_tag",
+        "ada_tag",
+        "__isi_tag",
+        "isi_tag"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "yaml",
+      "name": "standar.yaml",
+      "description": "pembaca sederhana: kunci: nilai di awal baris, belum mengenal indentasi",
+      "functions": [
+        "__yaml_ambil",
+        "yaml_ambil"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "standar",
+      "module": "zona",
+      "name": "standar.zona",
+      "description": "geser detik UTC ke zona Indonesia",
+      "functions": [
+        "ke_wib",
+        "ke_wita",
+        "ke_wit",
+        "jam_di",
+        "menit_di"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "acak",
+      "name": "linux.acak",
+      "description": "—",
+      "functions": [
+        "isi_acak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "afinitasprosesor",
+      "name": "linux.afinitasprosesor",
+      "description": "nomor inti prosesor yang sedang menjalankan program ini",
+      "functions": [
+        "inti_sekarang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "alamat",
+      "name": "linux.alamat",
+      "description": "urutan byte jaringan (besar dulu)",
+      "functions": [
+        "tukar_byte16",
+        "tukar_byte32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "alokasimemori",
+      "name": "linux.alokasimemori",
+      "description": "batas data program (brk)",
+      "functions": [
+        "batas_data",
+        "tambah_data"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "antarmukajaringan",
+      "name": "linux.antarmukajaringan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__amj_isi",
+        "__amj_angka",
+        "banyak_antarmuka",
+        "mtu_lokal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "antreanmasukankeluaran",
+      "name": "linux.antreanmasukankeluaran",
+      "description": "menulis dua potongan sekaligus dalam satu panggilan",
+      "functions": [
+        "tulis_dua"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "arsitektur",
+      "name": "linux.arsitektur",
+      "description": "salin nama arsitektur ke wadah (minimal 65 byte), hasil = panjangnya",
+      "functions": [
+        "salin_arsitektur"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "atributluas",
+      "name": "linux.atributluas",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "atribut_berkas_tulis",
+        "atribut_berkas_baca",
+        "atribut_berkas_hapus"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "awalnyala",
+      "name": "linux.awalnyala",
+      "description": "detik sejak perangkat menyala, termasuk saat tidur",
+      "functions": [
+        "detik_sejak_nyala"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "awalram",
+      "name": "linux.awalram",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "ada_awal_ram"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "batasmemori",
+      "name": "linux.batasmemori",
+      "description": "batas lunak; -1 berarti tidak dibatasi",
+      "functions": [
+        "__batas",
+        "batas_ruang_alamat",
+        "batas_tumpukan_memori",
+        "batas_berkas_terbuka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "baterai",
+      "name": "linux.baterai",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__btr_angka",
+        "__btr_baris",
+        "persen_baterai",
+        "suhu_baterai",
+        "keadaan_baterai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "berkas",
+      "name": "linux.berkas",
+      "description": "linux.berkas: hasil mentah dari kernel, negatif berarti gagal",
+      "functions": [
+        "buka_fd",
+        "baca_fd",
+        "tulis_fd",
+        "geser_fd",
+        "tutup_fd"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "berkasinti",
+      "name": "linux.berkasinti",
+      "description": "paksa isi berkas ditulis ke penyimpanan; 0 = berhasil",
+      "functions": [
+        "sinkron_berkas",
+        "sinkron_data"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "berkasmaya",
+      "name": "linux.berkasmaya",
+      "description": "1 kalau jalur itu berada di sistem berkas /proc",
+      "functions": [
+        "di_berkas_proc"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "bus",
+      "name": "linux.bus",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__bsx_isi",
+        "banyak_jenis_bus"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "daya",
+      "name": "linux.daya",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__dya_baris",
+        "mode_tidur_tersedia"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "direktori",
+      "name": "linux.direktori",
+      "description": "—",
+      "functions": [
+        "buat_dir",
+        "hapus_dir",
+        "pindah_dir"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "elf",
+      "name": "linux.elf",
+      "description": "—",
+      "functions": [
+        "__aux_elf",
+        "jumlah_segmen_program",
+        "byte_entri_segmen"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ethernet",
+      "name": "linux.ethernet",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__eth_angka",
+        "ada_ethernet",
+        "kecepatan_ethernet"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "gpio",
+      "name": "linux.gpio",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__gpo_isi",
+        "ada_gpio",
+        "banyak_isi_gpio"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "grupproses",
+      "name": "linux.grupproses",
+      "description": "—",
+      "functions": [
+        "grup_proses",
+        "sesi_proses"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "halaman",
+      "name": "linux.halaman",
+      "description": "—",
+      "functions": [
+        "__aux_halaman",
+        "ukuran_halaman"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "halamanbesar",
+      "name": "linux.halamanbesar",
+      "description": "ukuran halaman besar dalam KB dari /proc/meminfo, 0 kalau tidak ada",
+      "functions": [
+        "ukuran_halaman_besar_kb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "interupsi",
+      "name": "linux.interupsi",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__itr_hitung",
+        "baris_interupsi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "inti",
+      "name": "linux.inti",
+      "description": "salin versi kernel ke wadah (minimal 65 byte), hasil = panjangnya",
+      "functions": [
+        "salin_versi_inti"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ipc",
+      "name": "linux.ipc",
+      "description": "sepasang soket tersambung; wadah minimal 8 byte, 0 = berhasil",
+      "functions": [
+        "pasangan_soket",
+        "ujung_satu",
+        "ujung_dua"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ipv4",
+      "name": "linux.ipv4",
+      "description": "susun alamat soket IPv4 (16 byte) di wadah",
+      "functions": [
+        "isi_alamat_ipv4",
+        "port_alamat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ipv6",
+      "name": "linux.ipv6",
+      "description": "kurang dari 0 kalau kernel tidak mengizinkan",
+      "functions": [
+        "buat_soket_ipv6"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "isolasi",
+      "name": "linux.isolasi",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__isl_isi",
+        "__isl_baris",
+        "banyak_ruang_nama",
+        "kelompok_kendali"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "izinakses",
+      "name": "linux.izinakses",
+      "description": "izin angka: 384 = hanya pemilik baca tulis, 420 = 644, 493 = 755",
+      "functions": [
+        "boleh_baca",
+        "boleh_tulis",
+        "boleh_jalan",
+        "ubah_izin"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "jaringan",
+      "name": "linux.jaringan",
+      "description": "supaya baca atau terima tidak menunggu; 0 = berhasil",
+      "functions": [
+        "jadikan_tanpa_tunggu"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kapabilitasproses",
+      "name": "linux.kapabilitasproses",
+      "description": "bit kapabilitas efektif dari /proc/self/status, 0 untuk aplikasi biasa",
+      "functions": [
+        "kapabilitas_efektif"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "keamanan",
+      "name": "linux.keamanan",
+      "description": "apakah proses boleh dibuang isinya (core dump) dan ditelusuri",
+      "functions": [
+        "bisa_dibuang",
+        "larang_dibuang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kebocoranmemori",
+      "name": "linux.kebocoranmemori",
+      "description": "catat ukuran memori virtual, lalu lihat selisihnya (satuan halaman)",
+      "functions": [
+        "halaman_terpakai",
+        "selisih_halaman"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kelaspelaksanaan",
+      "name": "linux.kelaspelaksanaan",
+      "description": "rentang prioritas tiap kebijakan jadwal (0 biasa, 1 FIFO, 2 bergilir)",
+      "functions": [
+        "prioritas_tertinggi",
+        "prioritas_terendah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "keluaran",
+      "name": "linux.keluaran",
+      "description": "—",
+      "functions": [
+        "tulis_keluaran",
+        "tulis_galat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kemampuan",
+      "name": "linux.kemampuan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__kmp_status",
+        "kemampuan_efektif",
+        "kemampuan_diizinkan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kendalagrup",
+      "name": "linux.kendalagrup",
+      "description": "banyaknya byte keterangan cgroup proses ini, 0 kalau tidak bisa dibaca",
+      "functions": [
+        "baca_cgroup"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kendalapekerjaan",
+      "name": "linux.kendalapekerjaan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "kelompok_proses",
+        "sesi_kendali"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kerangkakeamanan",
+      "name": "linux.kerangkakeamanan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__krk_baris",
+        "ada_selinux",
+        "konteks_keamanan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kerusakan",
+      "name": "linux.kerusakan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__rsk_baris",
+        "pola_berkas_inti"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "keterhubungan",
+      "name": "linux.keterhubungan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__kth_hitung",
+        "banyak_titik_pasang"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "konsol",
+      "name": "linux.konsol",
+      "description": "1 kalau fd (0 masukan, 1 keluaran) tersambung ke terminal",
+      "functions": [
+        "adalah_terminal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "konteks",
+      "name": "linux.konteks",
+      "description": "berapa kali proses ini rela atau dipaksa berganti giliran",
+      "functions": [
+        "__pergantian",
+        "pergantian_sukarela",
+        "pergantian_paksa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "kuota",
+      "name": "linux.kuota",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "batas_ukuran_berkas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "layananawal",
+      "name": "linux.layananawal",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__lya_baris",
+        "nama_layanan_awal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "layarbingkai",
+      "name": "linux.layarbingkai",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "ada_layar_bingkai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "layartampilan",
+      "name": "linux.layartampilan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__lyt_isi",
+        "banyak_jalur_tampilan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "masukan",
+      "name": "linux.masukan",
+      "description": "baca mentah dari masukan standar, hasil = banyak byte",
+      "functions": [
+        "baca_masukan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "masukankeluaran",
+      "name": "linux.masukankeluaran",
+      "description": "baca tulis di posisi tertentu tanpa menggeser posisi berkas",
+      "functions": [
+        "baca_di",
+        "tulis_di"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memori",
+      "name": "linux.memori",
+      "description": "bawaan linux.memori: kendali memori langsung ke kernel, tanpa pengaman",
+      "functions": [
+        "petakan",
+        "lepas",
+        "lindungi",
+        "isi_memori",
+        "salin_memori"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memoribersama",
+      "name": "linux.memoribersama",
+      "description": "—",
+      "functions": [
+        "petakan_bersama",
+        "lepas_bersama"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memoribersamaantarproses",
+      "name": "linux.memoribersamaantarproses",
+      "description": "memori bersama lewat berkas memori tanpa nama (memfd); fd bisa diwariskan atau dikirim",
+      "functions": [
+        "bersama_buat",
+        "bersama_pasang",
+        "bersama_lepas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memorifisik",
+      "name": "linux.memorifisik",
+      "description": "—",
+      "functions": [
+        "__info_ram",
+        "ram_total_kb",
+        "ram_bebas_kb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memoriterpetakan",
+      "name": "linux.memoriterpetakan",
+      "description": "simpan perubahan peta berkas ke penyimpanan; 0 = berhasil",
+      "functions": [
+        "sinkron_peta"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "memorivirtual",
+      "name": "linux.memorivirtual",
+      "description": "dari /proc/self/statm, satuannya halaman",
+      "functions": [
+        "__statm",
+        "halaman_virtual",
+        "halaman_di_ram"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "modulinti",
+      "name": "linux.modulinti",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__mdi_hitung",
+        "banyak_modul_inti"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "namajaringan",
+      "name": "linux.namajaringan",
+      "description": "salin nama mesin ke wadah (minimal 65 byte), hasil = panjangnya",
+      "functions": [
+        "salin_nama_mesin"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "nirkabel",
+      "name": "linux.nirkabel",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__nrk_baris",
+        "ada_nirkabel",
+        "keadaan_nirkabel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "numa",
+      "name": "linux.numa",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__nma_isi",
+        "ada_numa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "paket",
+      "name": "linux.paket",
+      "description": "jumlah periksa 16 bit seperti pada kepala IP",
+      "functions": [
+        "jumlah_periksa_internet"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "panggilanlangsung",
+      "name": "linux.panggilanlangsung",
+      "description": "panggilan kernel dengan enam isian",
+      "functions": [
+        "panggil6"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "panggilansistem",
+      "name": "linux.panggilansistem",
+      "description": "memanggil kernel dengan nomor panggilan sendiri; salah nomor bisa merusak",
+      "functions": [
+        "panggil0",
+        "panggil1",
+        "panggil2",
+        "panggil3"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pci",
+      "name": "linux.pci",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pci_isi",
+        "banyak_perangkat_pci"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemantauanproses",
+      "name": "linux.pemantauanproses",
+      "description": "1 kalau proses itu ada dan boleh kita sinyali",
+      "functions": [
+        "ada_proses"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemantauperistiwa",
+      "name": "linux.pemantauperistiwa",
+      "description": "1 kalau fd sudah bisa dibaca dalam batas waktu (milidetik)",
+      "functions": [
+        "siap_dibaca"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemasangan",
+      "name": "linux.pemasangan",
+      "description": "banyaknya titik pasang yang terlihat proses ini",
+      "functions": [
+        "jumlah_pemasangan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pembagianmemori",
+      "name": "linux.pembagianmemori",
+      "description": "berkas yang hanya ada di memori (memfd), bisa dipetakan atau ditulis",
+      "functions": [
+        "berkas_memori"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pembatasan",
+      "name": "linux.pembatasan",
+      "description": "mode seccomp: 0 bebas, 2 disaring (biasa di Android)",
+      "functions": [
+        "mode_pembatasan",
+        "tanpa_hak_baru"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pembebasanmemori",
+      "name": "linux.pembebasanmemori",
+      "description": "kembalikan isi halaman ke kernel; halaman anonim jadi nol lagi",
+      "functions": [
+        "buang_halaman"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemeriksaan",
+      "name": "linux.pemeriksaan",
+      "description": "angka dari baris Nama: di /proc/self/status, -1 kalau tidak ada",
+      "functions": [
+        "status_angka"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemeriksaanhak",
+      "name": "linux.pemeriksaanhak",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__phk_status",
+        "hak_baru_dilarang",
+        "batas_kemampuan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemetaanberkas",
+      "name": "linux.pemetaanberkas",
+      "description": "fd harus sudah dibuka baca tulis; perubahan di memori ikut tersimpan ke berkas",
+      "functions": [
+        "petakan_berkas",
+        "lepas_berkas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemetaanmemori",
+      "name": "linux.pemetaanmemori",
+      "description": "memperbesar petak memori, boleh pindah alamat",
+      "functions": [
+        "perbesar_petak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pemuatanbiner",
+      "name": "linux.pemuatanbiner",
+      "description": "membaca kepala program ELF 64 bit; berguna untuk melihat apa yang akan dimuat",
+      "functions": [
+        "__pmb_kecil",
+        "segmen_berjenis"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penelusur",
+      "name": "linux.penelusur",
+      "description": "nomor proses yang sedang menelusuri (debugger), 0 kalau tidak ada",
+      "functions": [
+        "pid_penelusur"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengaitbiner",
+      "name": "linux.pengaitbiner",
+      "description": "nama penafsir (pemuat pustaka bersama) sebuah ELF; kosong kalau berdiri sendiri",
+      "functions": [
+        "__pkb_kecil",
+        "__penafsir_elf",
+        "penafsir_elf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengalokasihalaman",
+      "name": "linux.pengalokasihalaman",
+      "description": "1 kalau halaman di alamat itu sedang berada di RAM",
+      "functions": [
+        "halaman_ada_di_ram"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengamataninti",
+      "name": "linux.pengamataninti",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pgi_baris",
+        "versi_inti"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengamatjaringan",
+      "name": "linux.pengamatjaringan",
+      "description": "angka dari /proc/net/dev; -1 kalau ditutup sistem atau antarmuka tidak ada",
+      "functions": [
+        "__pgj_cari",
+        "__pgj_baca",
+        "byte_diterima",
+        "byte_terkirim"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengaturwaktu",
+      "name": "linux.pengaturwaktu",
+      "description": "pengatur waktu milik kernel (timerfd); sekali bunyi",
+      "functions": [
+        "alarm_baru",
+        "alarm_setel",
+        "alarm_cek"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penggerak",
+      "name": "linux.penggerak",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pgk_hitung",
+        "baris_penggerak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penghentianproses",
+      "name": "linux.penghentianproses",
+      "description": "mengakhiri seluruh proses sekarang juga",
+      "functions": [
+        "akhiri_semua"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengirimperistiwa",
+      "name": "linux.pengirimperistiwa",
+      "description": "penghitung peristiwa milik kernel (eventfd)",
+      "functions": [
+        "peristiwa_baru",
+        "kirim_peristiwa",
+        "ambil_peristiwa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengolahgrafis",
+      "name": "linux.pengolahgrafis",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "ada_pengolah_grafis_linux"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pengunci",
+      "name": "linux.pengunci",
+      "description": "kunci berkas antar program (fd dari buka_fd atau sistem openat). 0 = berhasil",
+      "functions": [
+        "kunci_berkas",
+        "coba_kunci_berkas",
+        "buka_kunci_berkas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penguncian",
+      "name": "linux.penguncian",
+      "description": "membangunkan yang menunggu di alamat (futex); hasil = banyaknya yang dibangunkan",
+      "functions": [
+        "bangunkan_penunggu"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penguncianmemori",
+      "name": "linux.penguncianmemori",
+      "description": "tahan halaman di RAM supaya tidak dipindah ke swap; alamat kelipatan halaman",
+      "functions": [
+        "kunci_memori",
+        "buka_kunci_memori"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penjadwal",
+      "name": "linux.penjadwal",
+      "description": "beri giliran ke proses lain",
+      "functions": [
+        "beri_giliran",
+        "kebijakan_jadwal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "penyaringpanggilan",
+      "name": "linux.penyaringpanggilan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pyp_status",
+        "mode_penyaring_panggilan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkat",
+      "name": "linux.perangkat",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__prk_isi",
+        "banyak_kelas_perangkat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkatacak",
+      "name": "linux.perangkatacak",
+      "description": "satu byte dari /dev/urandom, -1 kalau gagal",
+      "functions": [
+        "byte_perangkat_acak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkatblok",
+      "name": "linux.perangkatblok",
+      "description": "—",
+      "functions": [
+        "adalah_perangkat_blok"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkatkarakter",
+      "name": "linux.perangkatkarakter",
+      "description": "1 kalau jalur itu perangkat karakter seperti /dev/null",
+      "functions": [
+        "adalah_perangkat_karakter"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkatmanusia",
+      "name": "linux.perangkatmanusia",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pmn_isi",
+        "banyak_hidraw"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perangkatmaya",
+      "name": "linux.perangkatmaya",
+      "description": "/dev/zero dan /dev/null",
+      "functions": [
+        "__buka_dev",
+        "buka_nol",
+        "buka_hampa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "peristiwamasukan",
+      "name": "linux.peristiwamasukan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__prm_isi",
+        "banyak_perangkat_masukan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perlindunganhalaman",
+      "name": "linux.perlindunganhalaman",
+      "description": "alamat kelipatan halaman; 0 = berhasil",
+      "functions": [
+        "jadikan_baca_saja",
+        "jadikan_baca_tulis"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perpindahankonteks",
+      "name": "linux.perpindahankonteks",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pkn_status",
+        "pindah_konteks_sukarela",
+        "pindah_konteks_paksa"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pertukaranmemori",
+      "name": "linux.pertukaranmemori",
+      "description": "—",
+      "functions": [
+        "__info_tukar",
+        "tukar_total_kb",
+        "tukar_bebas_kb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "perutean",
+      "name": "linux.perutean",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__prt_hitung",
+        "baris_rute"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pipa",
+      "name": "linux.pipa",
+      "description": "wadah minimal 8 byte; sesudah berhasil berisi dua nomor berkas",
+      "functions": [
+        "buat_pipa",
+        "ujung_baca",
+        "ujung_tulis"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pipabernama",
+      "name": "linux.pipabernama",
+      "description": "pipa yang punya nama di sistem berkas; 0 = berhasil",
+      "functions": [
+        "buat_pipa_bernama"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "pohonperangkat",
+      "name": "linux.pohonperangkat",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pph_baris",
+        "model_perangkat"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "prioritas",
+      "name": "linux.prioritas",
+      "description": "nilai nice: -20 paling didahulukan, 19 paling santai",
+      "functions": [
+        "prioritas",
+        "atur_prioritas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "proses",
+      "name": "linux.proses",
+      "description": "nomor 0 hanya memeriksa apakah proses ada",
+      "functions": [
+        "id_proses",
+        "id_induk",
+        "id_pengguna",
+        "kirim_sinyal",
+        "keluar"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "prosesor",
+      "name": "linux.prosesor",
+      "description": "jumlah inti yang boleh dipakai program ini",
+      "functions": [
+        "jumlah_prosesor"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "relokasibiner",
+      "name": "linux.relokasibiner",
+      "description": "menambal angka pada program yang sudah ada di memori (cara ARM64)",
+      "functions": [
+        "__rlk_baca32",
+        "__rlk_tulis32",
+        "relokasi_relatif",
+        "relokasi_lompat",
+        "kata_instruksi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ruangalamat",
+      "name": "linux.ruangalamat",
+      "description": "—",
+      "functions": [
+        "jumlah_wilayah_memori"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ruanginti",
+      "name": "linux.ruanginti",
+      "description": "angka pengaturan inti dari /proc/sys/kernel; -1 kalau ditutup sistem",
+      "functions": [
+        "__rgi_angka",
+        "nomor_proses_tertinggi",
+        "utas_terbanyak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ruangnama",
+      "name": "linux.ruangnama",
+      "description": "nomor namespace proses ini, 0 kalau tidak boleh dibaca",
+      "functions": [
+        "__nomor_ruang",
+        "ruang_nama_proses",
+        "ruang_nama_jaringan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ruangpengguna",
+      "name": "linux.ruangpengguna",
+      "description": "—",
+      "functions": [
+        "id_grup",
+        "id_pengguna_efektif",
+        "id_grup_efektif"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "ruangpenyimpanan",
+      "name": "linux.ruangpenyimpanan",
+      "description": "—",
+      "functions": [
+        "__info_penyimpanan",
+        "total_kb",
+        "kosong_kb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "semafor",
+      "name": "linux.semafor",
+      "description": "semafor penghitung: turun gagal (0) kalau sudah habis, tidak menunggu",
+      "functions": [
+        "semafor_baru",
+        "semafor_naik",
+        "semafor_turun"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "simpulberkas",
+      "name": "linux.simpulberkas",
+      "description": "nomor inode dan jumlah tautan sebuah berkas",
+      "functions": [
+        "__stat_simpul",
+        "nomor_simpul",
+        "jumlah_tautan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "singgahanprosesor",
+      "name": "linux.singgahanprosesor",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__sgp_angka",
+        "__sgp_baris",
+        "tingkat_singgahan_nol",
+        "ukuran_singgahan_nol"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "sinyal",
+      "name": "linux.sinyal",
+      "description": "menahan sinyal supaya tidak langsung diantar; bit ke (nomor - 1)",
+      "functions": [
+        "__atur_tahan",
+        "tahan_sinyal",
+        "lepas_sinyal",
+        "sinyal_tertunda"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "sinyalwaktu",
+      "name": "linux.sinyalwaktu",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "pasang_alarm",
+        "sisa_alarm"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "sistemberkas",
+      "name": "linux.sistemberkas",
+      "description": "—",
+      "functions": [
+        "ganti_nama",
+        "pangkas_berkas",
+        "sinkron_semua"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "soket",
+      "name": "linux.soket",
+      "description": "hasil mentah kernel; domain 2 = IPv4, jenis 1 = TCP, 2 = UDP",
+      "functions": [
+        "buat_soket",
+        "ikat_soket",
+        "dengarkan_soket",
+        "terima_soket",
+        "hubungkan_soket",
+        "tutup_soket"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "suara",
+      "name": "linux.suara",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__sra_hitung",
+        "ada_suara_linux",
+        "baris_kartu_suara"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "tabelhalaman",
+      "name": "linux.tabelhalaman",
+      "description": "hitungan alamat untuk halaman 4096 byte",
+      "functions": [
+        "nomor_halaman",
+        "geser_halaman",
+        "indeks_tabel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "tcp",
+      "name": "linux.tcp",
+      "description": "port yang dipakai soket (berguna sesudah mengikat port 0)",
+      "functions": [
+        "__tcp_alamat",
+        "tcp_port",
+        "tcp_dengar",
+        "tcp_sambung",
+        "tcp_terima"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "termal",
+      "name": "linux.termal",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__trm_angka",
+        "__trm_baris",
+        "suhu_zona_nol",
+        "jenis_zona_nol"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "terminal",
+      "name": "linux.terminal",
+      "description": "kirim ESC [ 2 J ESC [ H",
+      "functions": [
+        "__ukuran_layar",
+        "tinggi_terminal",
+        "lebar_terminal",
+        "bersihkan_layar"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "terminalsemu",
+      "name": "linux.terminalsemu",
+      "description": "buka pasangan terminal semu sisi induk; kurang dari 0 kalau tidak diizinkan",
+      "functions": [
+        "buka_terminal_semu"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "titikmasuk",
+      "name": "linux.titikmasuk",
+      "description": "—",
+      "functions": [
+        "__aux_masuk",
+        "alamat_masuk"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "udp",
+      "name": "linux.udp",
+      "description": "port yang dipakai soket (berguna sesudah mengikat port 0)",
+      "functions": [
+        "__udp_alamat",
+        "udp_port",
+        "udp_ikat",
+        "udp_kirim",
+        "udp_terima"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "usb",
+      "name": "linux.usb",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__usl_isi",
+        "banyak_perangkat_usb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "versi",
+      "name": "linux.versi",
+      "description": "—",
+      "functions": [
+        "__angka_versi",
+        "versi_utama",
+        "versi_minor"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "linux",
+      "module": "waktu",
+      "name": "linux.waktu",
+      "description": "jenis jam: 0 jam dunia, 1 jam monoton",
+      "functions": [
+        "jam_kernel",
+        "tidur_nano"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "aarch64",
+      "name": "platform.aarch64",
+      "description": "—",
+      "functions": [
+        "di_aarch64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "abi",
+      "name": "platform.abi",
+      "description": "aturan panggilan AAPCS64",
+      "functions": [
+        "lebar_register",
+        "perataan_tumpukan",
+        "argumen_lewat_register"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "android",
+      "name": "platform.android",
+      "description": "angka pertama versi kernel",
+      "functions": [
+        "di_android",
+        "versi_kernel"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "androidarm64",
+      "name": "platform.androidarm64",
+      "description": "1 kalau Android di mesin aarch64",
+      "functions": [
+        "di_androidarm64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "antarmukabiner",
+      "name": "platform.antarmukabiner",
+      "description": "64 atau 32 untuk berkas ELF, 0 kalau bukan ELF",
+      "functions": [
+        "__baca_abi",
+        "lebar_elf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "arm32",
+      "name": "platform.arm32",
+      "description": "—",
+      "functions": [
+        "di_arm32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "arm64",
+      "name": "platform.arm64",
+      "description": "1 kalau kernel melaporkan mesin \"aarch64\"",
+      "functions": [
+        "di_arm64",
+        "lebar_penunjuk"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "atomik",
+      "name": "platform.atomik",
+      "description": "instruksi atomik LSE, khusus arm64",
+      "functions": [
+        "__aux_atomik",
+        "ada_atomik_lse"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "berkas",
+      "name": "platform.berkas",
+      "description": "—",
+      "functions": [
+        "pemisah_jalur",
+        "panjang_nama_maksimum"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "bluetooth",
+      "name": "platform.bluetooth",
+      "description": "hanya memeriksa pustakanya ada, belum memakai perangkatnya",
+      "functions": [
+        "ada_pustaka_bluetooth"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "elf",
+      "name": "platform.elf",
+      "description": "nomor mesin dari berkas ELF (183 = arm64, 62 = x86-64); 0 kalau bukan ELF",
+      "functions": [
+        "mesin_elf",
+        "berkas_elf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "fituratomik",
+      "name": "platform.fituratomik",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__atm_hwcap",
+        "ada_muatan_berurutan_rcpc",
+        "ada_atomik_tak_selaras"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "fiturcpu",
+      "name": "platform.fiturcpu",
+      "description": "cari kata (misalnya \"aes\" atau \"asimd\") di /proc/cpuinfo",
+      "functions": [
+        "punya_fitur"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "fiturkriptografi",
+      "name": "platform.fiturkriptografi",
+      "description": "instruksi kripto di prosesor, khusus arm64",
+      "functions": [
+        "__aux_kripto",
+        "ada_aes",
+        "ada_sha1",
+        "ada_sha2",
+        "ada_crc32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "formatbiner",
+      "name": "platform.formatbiner",
+      "description": "1 ELF, 2 PE (windows), 3 Mach-O (apple), 4 wasm, 0 tidak dikenal",
+      "functions": [
+        "jenis_biner"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "freebsd",
+      "name": "platform.freebsd",
+      "description": "—",
+      "functions": [
+        "di_freebsd"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "instruksi",
+      "name": "platform.instruksi",
+      "description": "baca satu instruksi dari berkas pada posisi tertentu, -1 kalau gagal",
+      "functions": [
+        "byte_per_instruksi",
+        "baca_instruksi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "izin",
+      "name": "platform.izin",
+      "description": "1 kalau program boleh menulis ke penyimpanan bersama Android",
+      "functions": [
+        "bisa_tulis_penyimpanan_bersama"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "jaringan",
+      "name": "platform.jaringan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "sasaran_punya_wlan",
+        "sasaran_punya_seluler"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "kamera",
+      "name": "platform.kamera",
+      "description": "hanya memeriksa pustaka kamera Android ada, belum memakai kamera",
+      "functions": [
+        "ada_pustaka_kamera"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "keamanan",
+      "name": "platform.keamanan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "sasaran_pakai_selinux",
+        "sasaran_pakai_apparmor"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "keamananperangkat",
+      "name": "platform.keamananperangkat",
+      "description": "autentikasi penunjuk (PAC), khusus arm64",
+      "functions": [
+        "__aux_aman",
+        "ada_autentikasi_penunjuk"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "kesesuaian",
+      "name": "platform.kesesuaian",
+      "description": "1 kalau versi kernel minimal utama.minor",
+      "functions": [
+        "kernel_minimal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "layartampilan",
+      "name": "platform.layartampilan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__plt_baris",
+        "ukuran_layar_bingkai"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "linux",
+      "name": "platform.linux",
+      "description": "—",
+      "functions": [
+        "di_linux"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "linuxarm64",
+      "name": "platform.linuxarm64",
+      "description": "Linux arm64 yang bukan Android",
+      "functions": [
+        "di_linuxarm64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "loongarch64",
+      "name": "platform.loongarch64",
+      "description": "—",
+      "functions": [
+        "di_loongarch64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "macho",
+      "name": "platform.macho",
+      "description": "—",
+      "functions": [
+        "__baca_macho",
+        "berkas_macho"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "macos",
+      "name": "platform.macos",
+      "description": "—",
+      "functions": [
+        "di_macos"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "memori",
+      "name": "platform.memori",
+      "description": "—",
+      "functions": [
+        "__info_memori",
+        "total_memori_mb",
+        "bebas_memori_mb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "mips64",
+      "name": "platform.mips64",
+      "description": "—",
+      "functions": [
+        "di_mips64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "neon",
+      "name": "platform.neon",
+      "description": "dibaca dari kernel (HWCAP), khusus arm64",
+      "functions": [
+        "__aux_neon",
+        "ada_neon"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "netbsd",
+      "name": "platform.netbsd",
+      "description": "—",
+      "functions": [
+        "di_netbsd"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "nfc",
+      "name": "platform.nfc",
+      "description": "hanya memeriksa pustakanya ada, belum memakai perangkatnya",
+      "functions": [
+        "ada_pustaka_nfc"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "objek",
+      "name": "platform.objek",
+      "description": "jenis ELF: 1 objek, 2 program, 3 pustaka bersama / PIE, 0 bukan ELF",
+      "functions": [
+        "jenis_objek"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "openbsd",
+      "name": "platform.openbsd",
+      "description": "—",
+      "functions": [
+        "di_openbsd"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "opengl",
+      "name": "platform.opengl",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "ada_opengl_es"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "opengles",
+      "name": "platform.opengles",
+      "description": "hanya memeriksa berkas pustakanya ada",
+      "functions": [
+        "ada_opengles"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "panggilan",
+      "name": "platform.panggilan",
+      "description": "aturan AAPCS64: register untuk argumen ke-n (mulai 0), -1 berarti lewat tumpukan",
+      "functions": [
+        "register_argumen",
+        "register_hasil",
+        "register_nomor_panggilan_kernel",
+        "register_dijaga"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "panggilansistem",
+      "name": "platform.panggilansistem",
+      "description": "nomor panggilan kernel untuk arm64",
+      "functions": [
+        "nomor_buka",
+        "nomor_tutup",
+        "nomor_baca",
+        "nomor_tulis",
+        "nomor_keluar"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pe",
+      "name": "platform.pe",
+      "description": "cuma memeriksa tanda \"MZ\" di awal berkas",
+      "functions": [
+        "berkas_pe"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pemasangan",
+      "name": "platform.pemasangan",
+      "description": "—",
+      "functions": [
+        "ada_pengelola_paket"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pembongkar",
+      "name": "platform.pembongkar",
+      "description": "kenali jenis instruksi: 1 ret, 2 nop, 3 svc, 4 movz 64, 5 add, 6 sub, 7 lompat b, 8 bl, 0 lain",
+      "functions": [
+        "jenis_instruksi",
+        "register_tujuan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pembongkaran",
+      "name": "platform.pembongkaran",
+      "description": "membaca kepala berkas ELF 64 bit; -1 kalau bukan ELF atau tidak bisa dibuka",
+      "functions": [
+        "__elf_angka",
+        "elf_mesin",
+        "elf_titik_masuk",
+        "elf_banyak_segmen",
+        "elf_banyak_bagian"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pemuat",
+      "name": "platform.pemuat",
+      "description": "banyaknya program header, -1 kalau bukan ELF 64",
+      "functions": [
+        "segmen_elf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pengaturdaya",
+      "name": "platform.pengaturdaya",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__pgd_angka",
+        "__pgd_baris",
+        "frekuensi_kini",
+        "frekuensi_tertinggi",
+        "pengatur_frekuensi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pengaturwaktu",
+      "name": "platform.pengaturwaktu",
+      "description": "lama perangkat menyala",
+      "functions": [
+        "detik_menyala"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pengecualian",
+      "name": "platform.pengecualian",
+      "description": "nomor sinyal untuk kesalahan umum di Linux",
+      "functions": [
+        "sinyal_instruksi_salah",
+        "sinyal_bus",
+        "sinyal_hitung",
+        "sinyal_segmentasi",
+        "kode_keluar_sinyal"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pengelolasumberdaya",
+      "name": "platform.pengelolasumberdaya",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "memori_tersedia_kb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pengolahgrafis",
+      "name": "platform.pengolahgrafis",
+      "description": "1 kalau ada berkas perangkat grafis (Adreno, Mali, atau DRI)",
+      "functions": [
+        "ada_pengolah_grafis"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "penjajaran",
+      "name": "platform.penjajaran",
+      "description": "untuk angka tidak negatif dan kelipatan lebih dari 0",
+      "functions": [
+        "bulat_bawah",
+        "bulat_atas",
+        "sudah_sejajar"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "penyimpanan",
+      "name": "platform.penyimpanan",
+      "description": "—",
+      "functions": [
+        "ukuran_blok"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "perakit",
+      "name": "platform.perakit",
+      "description": "membuat kode mesin arm64 (satu instruksi = angka 32 bit)",
+      "functions": [
+        "rakit_movz",
+        "rakit_add",
+        "rakit_sub",
+        "rakit_ret",
+        "rakit_nop",
+        "rakit_svc"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "perangkatbergerak",
+      "name": "platform.perangkatbergerak",
+      "description": "sekarang baru mengenali Android",
+      "functions": [
+        "di_perangkat_bergerak"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "powerpc64",
+      "name": "platform.powerpc64",
+      "description": "—",
+      "functions": [
+        "di_powerpc64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "proses",
+      "name": "platform.proses",
+      "description": "banyaknya utas proses ini, dari /proc/self/stat",
+      "functions": [
+        "jumlah_utas"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "pustakaasli",
+      "name": "platform.pustakaasli",
+      "description": "cari nama pustaka (misalnya libc.so) di /system/lib64",
+      "functions": [
+        "ada_pustaka_asli"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "register",
+      "name": "platform.register",
+      "description": "nama register umum arm64 ke nomornya",
+      "functions": [
+        "register_penunjuk_bingkai",
+        "register_tautan",
+        "register_tumpukan",
+        "register_sah"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "relokasi",
+      "name": "platform.relokasi",
+      "description": "banyaknya section header (tempat tabel relokasi), -1 kalau bukan ELF",
+      "functions": [
+        "seksi_elf"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "riscv32",
+      "name": "platform.riscv32",
+      "description": "—",
+      "functions": [
+        "di_riscv32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "riscv64",
+      "name": "platform.riscv64",
+      "description": "—",
+      "functions": [
+        "di_riscv64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "s390x",
+      "name": "platform.s390x",
+      "description": "—",
+      "functions": [
+        "di_s390x"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "sensor",
+      "name": "platform.sensor",
+      "description": "hanya memeriksa pustakanya ada, belum memakai perangkatnya",
+      "functions": [
+        "ada_pustaka_sensor"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "sentuhan",
+      "name": "platform.sentuhan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__snt_isi",
+        "mungkin_ada_sentuhan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "simbol",
+      "name": "platform.simbol",
+      "description": "nomor seksi tabel nama, -1 kalau bukan ELF",
+      "functions": [
+        "indeks_nama_seksi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "simd",
+      "name": "platform.simd",
+      "description": "dibaca dari kernel (HWCAP), khusus arm64",
+      "functions": [
+        "__aux_simd",
+        "ada_simd"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "singgahan",
+      "name": "platform.singgahan",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "__sgh_angka",
+        "lebar_baris_singgahan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "suara",
+      "name": "platform.suara",
+      "description": "hanya memeriksa pustaka suara Android ada, belum memutar suara",
+      "functions": [
+        "ada_aaudio"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "susunanmemori",
+      "name": "platform.susunanmemori",
+      "description": "alamat awal tabel segmen program ini",
+      "functions": [
+        "__aux_susunan",
+        "ukuran_halaman_mesin",
+        "alamat_segmen_program"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "sve",
+      "name": "platform.sve",
+      "description": "vektor SVE, khusus arm64",
+      "functions": [
+        "__aux_sve",
+        "ada_sve"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "tataregister",
+      "name": "platform.tataregister",
+      "description": "peran register x0 sampai x30 menurut aturan ARM64. perlu juga: #masukan <standar.teks>",
+      "functions": [
+        "peran_register"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "tautan",
+      "name": "platform.tautan",
+      "description": "ELF 64 bit: 1 tertaut statis, 0 butuh pemuat dinamis, -1 bukan ELF 64",
+      "functions": [
+        "tertaut_statis"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "thumb",
+      "name": "platform.thumb",
+      "description": "panjang instruksi Thumb dari setengah kata pertamanya: 2 atau 4 byte",
+      "functions": [
+        "panjang_thumb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "urutanbytebesar",
+      "name": "platform.urutanbytebesar",
+      "description": "—",
+      "functions": [
+        "baca_besar16",
+        "baca_besar32",
+        "tulis_besar32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "urutanbytekecil",
+      "name": "platform.urutanbytekecil",
+      "description": "—",
+      "functions": [
+        "baca_kecil16",
+        "baca_kecil32",
+        "tulis_kecil32"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "usb",
+      "name": "platform.usb",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "sasaran_punya_usb"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "virtualisasi",
+      "name": "platform.virtualisasi",
+      "description": "hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan",
+      "functions": [
+        "ada_virtualisasi"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "vulkan",
+      "name": "platform.vulkan",
+      "description": "hanya memeriksa berkas pustakanya ada",
+      "functions": [
+        "ada_vulkan"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "wasm32",
+      "name": "platform.wasm32",
+      "description": "—",
+      "functions": [
+        "berkas_wasm"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "wasm64",
+      "name": "platform.wasm64",
+      "description": "—",
+      "functions": [
+        "di_wasm64"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "windows",
+      "name": "platform.windows",
+      "description": "—",
+      "functions": [
+        "di_windows"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "x86",
+      "name": "platform.x86",
+      "description": "—",
+      "functions": [
+        "di_x86"
+      ],
+      "status": "catalogued-pending"
+    },
+    {
+      "namespace": "platform",
+      "module": "x8664",
+      "name": "platform.x8664",
+      "description": "—",
+      "functions": [
+        "di_x8664"
+      ],
+      "status": "catalogued-pending"
+    }
+  ]
+}

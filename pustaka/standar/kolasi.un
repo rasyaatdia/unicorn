@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kolasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bandingkan tanpa membedakan huruf besar kecil
+# API yang terinventarisasi: __kecil_kolasi, urut_tanpa_kotak, sama_tanpa_kotak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

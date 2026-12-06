@@ -1,0 +1,352 @@
+# B28 — writer/reader portable untuk CFIR-1 seed.
+# Artefak .ucfir bersifat seed-only dan tidak kompatibel dengan .uobj produksi.
+# Record instruksi stride 9; descriptor fungsi stride 12.
+
+fungsi ircf_gagal(teks pesan)
+    ubah ircf_galat = pesan
+    ubah ircf_siap = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ircf_record_instruksi(indeks)
+    buat dasar = indeks * 9
+    kembalikan "[" + iw_kutip_json(ir19_instructions[dasar]) + "," + iw_kutip_json(ir19_instructions[dasar + 1]) + "," + angka_ke_teks(ir19_instructions[dasar + 2]) + "," + angka_ke_teks(ir19_instructions[dasar + 3]) + "," + angka_ke_teks(ir19_instructions[dasar + 4]) + "," + angka_ke_teks(ir19_instructions[dasar + 5]) + "," + angka_ke_teks(ir19_instructions[dasar + 6]) + "," + angka_ke_teks(ir19_instructions[dasar + 7]) + "," + angka_ke_teks(ir19_instructions[dasar + 8]) + "]"
+ tutup fungsi
+
+fungsi ircf_record_fungsi(indeks)
+    buat dasar = indeks * ir22_function_stride
+    buat hasil = "[" + iw_kutip_json(ir22_functions[dasar]) + "," + angka_ke_teks(ir22_functions[dasar + 1]) + "," + angka_ke_teks(ir22_functions[dasar + 2]) + "," + angka_ke_teks(ir22_functions[dasar + 3])
+    buat i = 0
+    selama i < 8
+        buat parameter = ""
+        jika i < ir22_functions[dasar + 3]
+            ubah parameter = ir22_functions[dasar + 4 + i]
+        tutup jika
+        ubah hasil = hasil + "," + iw_kutip_json(parameter)
+        ubah i = i + 1
+    tutup selama
+    kembalikan hasil + "]"
+ tutup fungsi
+
+fungsi ircf_serialisasi(teks sumber)
+    ubah ircf_galat = ""
+    ubah ircf_siap = 0
+    jika ir22_stream_aktif bukan 1 atau ir22_siap bukan 1
+        ircf_gagal("CFIR-1 belum siap untuk serialisasi")
+        kembalikan ""
+    tutup jika
+    jika ir22_verifikasi_stream() bukan 1
+        ircf_gagal("CFIR-1 gagal diverifikasi sebelum serialisasi: " + ir22_galat)
+        kembalikan ""
+    tutup jika
+    jika ir25_verifikasi_objek_stream() bukan 1
+        ircf_gagal("metadata objek CFIR-1 tidak sah: " + ir25_galat)
+        kembalikan ""
+    tutup jika
+    jika ir26_verifikasi_array_stream() bukan 1
+        ircf_gagal("metadata larik CFIR-1 tidak sah: " + ir26_galat)
+        kembalikan ""
+    tutup jika
+
+    buat instructions = "["
+    buat i = 0
+    selama i < ir19_instruction_count
+        jika i > 0
+            ubah instructions = instructions + ","
+        tutup jika
+        ubah instructions = instructions + ircf_record_instruksi(i)
+        ubah i = i + 1
+    tutup selama
+    ubah instructions = instructions + "]"
+
+    buat functions = "["
+    ubah i = 0
+    selama i < ir22_function_count
+        jika i > 0
+            ubah functions = functions + ","
+        tutup jika
+        ubah functions = functions + ircf_record_fungsi(i)
+        ubah i = i + 1
+    tutup selama
+    ubah functions = functions + "]"
+
+    ubah ircf_siap = 1
+    kembalikan "{" + "\"format\":\"UNICORN26-SEED-CFIR\"," + "\"version\":\"1.2.0\"," + "\"kind\":\"CFIR-1\"," + "\"host_abi_major\":" + angka_ke_teks(irh_abi_major) + "," + "\"host_abi_minor\":" + angka_ke_teks(irh_abi_minor) + "," + "\"host_result\":\"HostCallResult-1\"," + "\"host_capability_model\":\"bitset-v1\"," + "\"required_host_capabilities\":" + angka_ke_teks(irh_kapabilitas_dibutuhkan()) + "," + "\"instruction_stride\":9," + "\"instruction_count\":" + angka_ke_teks(ir19_instruction_count) + "," + "\"main_instruction_count\":" + angka_ke_teks(ir22_base_count) + "," + "\"function_stride\":12," + "\"function_count\":" + angka_ke_teks(ir22_function_count) + "," + "\"source_bytes\":" + angka_ke_teks(panjang(sumber)) + "," + "\"source_hash_djb2\":" + iw_kutip_json(angka_ke_teks(hash_djb2(sumber))) + "," + "\"target\":\"portable-ir\"," + "\"instructions\":" + instructions + "," + "\"functions\":" + functions + "}\n"
+ tutup fungsi
+
+fungsi ircf_tulis(teks sumber, teks jalur)
+    buat dokumen = ircf_serialisasi(sumber)
+    jika ircf_galat bukan "" atau dokumen sama dengan ""
+        kembalikan 0
+    tutup jika
+    jika standar.berkas.tulis_berkas(jalur, dokumen) bukan 1
+        ircf_gagal("gagal menulis artefak CFIR-1: " + jalur)
+        kembalikan 0
+    tutup jika
+    kembalikan panjang(dokumen)
+ tutup fungsi
+
+fungsi ircf_teks_node(node, nama)
+    jika node kurang dari 0
+        ircf_gagal("bidang teks hilang: " + nama)
+        kembalikan ""
+    tutup jika
+    jika irb_node_jenis[node] bukan "string"
+        ircf_gagal("bidang harus berupa teks: " + nama)
+        kembalikan ""
+    tutup jika
+    kembalikan irb_node_isi[node]
+ tutup fungsi
+
+fungsi ircf_angka_node(node, nama)
+    jika node kurang dari 0
+        ircf_gagal("bidang angka hilang: " + nama)
+        kembalikan -999999999
+    tutup jika
+    jika irb_node_jenis[node] bukan "number"
+        ircf_gagal("bidang harus berupa angka: " + nama)
+        kembalikan -999999999
+    tutup jika
+    buat nilai = teks_ke_angka(irb_node_isi[node])
+    jika angka_ke_teks(nilai) bukan irb_node_isi[node]
+        ircf_gagal("angka tidak kanonik atau di luar rentang: " + nama)
+        kembalikan -999999999
+    tutup jika
+    kembalikan nilai
+ tutup fungsi
+
+fungsi ircf_bidang_teks(teks nama)
+    buat node = irb_bidang(irb_akar, nama)
+    jika irb_galat bukan ""
+        ircf_gagal(irb_galat)
+        kembalikan ""
+    tutup jika
+    kembalikan ircf_teks_node(node, nama)
+ tutup fungsi
+
+fungsi ircf_bidang_angka(teks nama)
+    buat node = irb_bidang(irb_akar, nama)
+    jika irb_galat bukan ""
+        ircf_gagal(irb_galat)
+        kembalikan -999999999
+    tutup jika
+    kembalikan ircf_angka_node(node, nama)
+ tutup fungsi
+
+fungsi ircf_baca_berkas(teks jalur)
+    ubah ircf_galat = ""
+    ubah ircf_siap = 0
+    buat ukuran = standar.berkas.ukuran_berkas(jalur)
+    jika ukuran kurang dari 1 atau ukuran lebih dari 1048576
+        ircf_gagal("ukuran artefak CFIR-1 kosong atau melebihi 1 MiB")
+        kembalikan 0
+    tutup jika
+    buat dokumen = standar.berkas.baca_berkas(jalur)
+    jika irb_parse(dokumen) bukan 1
+        ircf_gagal("JSON CFIR-1 tidak sah: " + irb_galat)
+        kembalikan 0
+    tutup jika
+    jika irb_node_jenis[irb_akar] bukan "object"
+        ircf_gagal("akar artefak CFIR-1 harus berupa objek")
+        kembalikan 0
+    tutup jika
+    jika irb_jumlah_anak(irb_akar) bukan 18
+        ircf_gagal("jumlah bidang root CFIR-1 tidak cocok dengan skema 1.2.0")
+        kembalikan 0
+    tutup jika
+
+    buat format = ircf_bidang_teks("format")
+    buat versi = ircf_bidang_teks("version")
+    buat jenis = ircf_bidang_teks("kind")
+    buat target = ircf_bidang_teks("target")
+    buat host_abi_major = ircf_bidang_angka("host_abi_major")
+    buat host_abi_minor = ircf_bidang_angka("host_abi_minor")
+    buat host_result = ircf_bidang_teks("host_result")
+    buat host_capability_model = ircf_bidang_teks("host_capability_model")
+    buat required_host_capabilities = ircf_bidang_angka("required_host_capabilities")
+    buat source_hash = ircf_bidang_teks("source_hash_djb2")
+    buat stride_instruksi = ircf_bidang_angka("instruction_stride")
+    buat jumlah_instruksi = ircf_bidang_angka("instruction_count")
+    buat jumlah_utama = ircf_bidang_angka("main_instruction_count")
+    buat stride_fungsi = ircf_bidang_angka("function_stride")
+    buat jumlah_fungsi = ircf_bidang_angka("function_count")
+    buat source_bytes = ircf_bidang_angka("source_bytes")
+    jika ircf_galat bukan ""
+        kembalikan 0
+    tutup jika
+    jika format bukan "UNICORN26-SEED-CFIR" atau versi bukan "1.2.0" atau jenis bukan "CFIR-1" atau target bukan "portable-ir"
+        ircf_gagal("identitas format/versi/target artefak tidak didukung")
+        kembalikan 0
+    tutup jika
+    jika host_abi_major bukan irh_abi_major atau host_abi_minor kurang dari 0 atau host_abi_minor lebih dari irh_abi_minor
+        ircf_gagal("Host ABI artefak tidak kompatibel: " + angka_ke_teks(host_abi_major) + "." + angka_ke_teks(host_abi_minor))
+        kembalikan 0
+    tutup jika
+    jika host_result bukan "HostCallResult-1" atau host_capability_model bukan "bitset-v1" atau required_host_capabilities kurang dari 0 atau required_host_capabilities lebih dari 127
+        ircf_gagal("kontrak HostCallResult atau capability metadata tidak didukung")
+        kembalikan 0
+    tutup jika
+    jika source_bytes kurang dari 0 atau source_hash sama dengan ""
+        ircf_gagal("metadata source CFIR-1 tidak sah")
+        kembalikan 0
+    tutup jika
+    jika stride_instruksi bukan 9 atau stride_fungsi bukan 12
+        ircf_gagal("stride instruksi atau descriptor fungsi tidak didukung")
+        kembalikan 0
+    tutup jika
+    jika jumlah_instruksi kurang dari 2 atau jumlah_instruksi lebih dari 65536 atau jumlah_utama kurang dari 2 atau jumlah_utama lebih dari jumlah_instruksi - 2
+        ircf_gagal("jumlah instruksi atau batas program utama di luar rentang")
+        kembalikan 0
+    tutup jika
+    jika jumlah_fungsi kurang dari 1 atau jumlah_fungsi lebih dari 64
+        ircf_gagal("jumlah fungsi CFIR-1 di luar batas 1..64")
+        kembalikan 0
+    tutup jika
+
+    buat node_instruksi = irb_bidang(irb_akar, "instructions")
+    buat node_fungsi = irb_bidang(irb_akar, "functions")
+    jika irb_galat bukan "" atau node_instruksi kurang dari 0 atau node_fungsi kurang dari 0
+        ircf_gagal("array instructions/functions hilang atau duplikat")
+        kembalikan 0
+    tutup jika
+    jika irb_node_jenis[node_instruksi] bukan "array" atau irb_node_jenis[node_fungsi] bukan "array"
+        ircf_gagal("instructions dan functions harus berupa array")
+        kembalikan 0
+    tutup jika
+    jika irb_jumlah_anak(node_instruksi) bukan jumlah_instruksi atau irb_jumlah_anak(node_fungsi) bukan jumlah_fungsi
+        ircf_gagal("jumlah record tidak cocok dengan metadata root")
+        kembalikan 0
+    tutup jika
+
+    buat instruksi_baru = larik(jumlah_instruksi * 9)
+    buat record = -1
+    buat j = 0
+    buat i = 0
+    selama i < jumlah_instruksi
+        buat record = irb_anak(node_instruksi, i)
+        jika record kurang dari 0 atau irb_node_jenis[record] bukan "array" atau irb_jumlah_anak(record) bukan 9
+            ircf_gagal("record instruksi harus berupa array dengan 9 slot pada indeks " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        buat slot0 = irb_anak(record, 0)
+        buat slot1 = irb_anak(record, 1)
+        ubah instruksi_baru[i * 9] = ircf_teks_node(slot0, "opcode")
+        ubah instruksi_baru[i * 9 + 1] = ircf_teks_node(slot1, "operand")
+        jika ircf_galat bukan ""
+            kembalikan 0
+        tutup jika
+        buat j = 2
+        selama j < 9
+            buat slot = irb_anak(record, j)
+            ubah instruksi_baru[i * 9 + j] = ircf_angka_node(slot, "instruction[" + angka_ke_teks(i) + "][" + angka_ke_teks(j) + "]")
+            jika ircf_galat bukan ""
+                kembalikan 0
+            tutup jika
+            ubah j = j + 1
+        tutup selama
+        jika instruksi_baru[i * 9] sama dengan ""
+            ircf_gagal("opcode kosong pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    buat fungsi_baru = larik(jumlah_fungsi * 12)
+    ubah i = 0
+    selama i < jumlah_fungsi
+        ubah record = irb_anak(node_fungsi, i)
+        jika record kurang dari 0 atau irb_node_jenis[record] bukan "array" atau irb_jumlah_anak(record) bukan 12
+            ircf_gagal("descriptor fungsi harus berupa array dengan 12 slot pada indeks " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        buat nama = ircf_teks_node(irb_anak(record, 0), "function.name")
+        buat entry = ircf_angka_node(irb_anak(record, 1), "function.entry")
+        buat akhir = ircf_angka_node(irb_anak(record, 2), "function.end")
+        buat arity = ircf_angka_node(irb_anak(record, 3), "function.arity")
+        jika ircf_galat bukan ""
+            kembalikan 0
+        tutup jika
+        jika nama sama dengan "" atau arity kurang dari 0 atau arity lebih dari 8 atau entry kurang dari jumlah_utama atau akhir kurang dari entry + 1 atau akhir lebih dari jumlah_instruksi - 1
+            ircf_gagal("nama, arity, atau rentang descriptor fungsi tidak sah: " + nama)
+            kembalikan 0
+        tutup jika
+        buat dasar_f = i * 12
+        ubah fungsi_baru[dasar_f] = nama
+        ubah fungsi_baru[dasar_f + 1] = entry
+        ubah fungsi_baru[dasar_f + 2] = akhir
+        ubah fungsi_baru[dasar_f + 3] = arity
+        ubah j = 0
+        selama j < 8
+            buat parameter = ircf_teks_node(irb_anak(record, j + 4), "function.parameter")
+            jika ircf_galat bukan ""
+                kembalikan 0
+            tutup jika
+            jika j < arity dan parameter sama dengan ""
+                ircf_gagal("nama parameter kosong pada fungsi " + nama)
+                kembalikan 0
+            tutup jika
+            ubah fungsi_baru[dasar_f + 4 + j] = parameter
+            ubah j = j + 1
+        tutup selama
+        buat cek = 0
+        selama cek < i
+            jika fungsi_baru[cek * 12] sama dengan nama
+                ircf_gagal("nama fungsi duplikat dalam artefak: " + nama)
+                kembalikan 0
+            tutup jika
+            ubah cek = cek + 1
+        tutup selama
+        ubah i = i + 1
+    tutup selama
+
+    jika ir22_reset() bukan 1
+        ircf_gagal("runtime Function B22 gagal di-reset sebelum memuat artefak")
+        kembalikan 0
+    tutup jika
+    ubah ir19_instructions = instruksi_baru
+    ubah ir19_instruction_count = jumlah_instruksi
+    ubah ir19_instruction_capacity = jumlah_instruksi
+    ubah ir19_selesai = 1
+    ubah ir22_base_count = jumlah_utama
+    ubah ir22_base_capacity = jumlah_utama
+    ubah ir22_base_instructions = larik(jumlah_utama * 9)
+    ubah i = 0
+    selama i < jumlah_utama * 9
+        ubah ir22_base_instructions[i] = ir19_instructions[i]
+        ubah i = i + 1
+    tutup selama
+    ubah ir22_base_instructions[(jumlah_utama - 1) * 9] = "HALT"
+    ubah ir22_function_count = jumlah_fungsi
+    ubah ir22_function_capacity = 64
+    ubah ir22_function_stride = 12
+    ubah ir22_functions = fungsi_baru
+    ubah ir22_function_code_count = jumlah_instruksi - jumlah_utama - 1
+    ubah ir22_final_halt = jumlah_instruksi - 1
+    ubah ir22_stream_aktif = 1
+    ubah ir22_siap = 0
+    jika irh_kapabilitas_dibutuhkan() bukan required_host_capabilities
+        ircf_gagal("required_host_capabilities tidak cocok dengan CALL_BUILTIN di dalam artefak")
+        ir22_pulihkan_stream()
+        kembalikan 0
+    tutup jika
+    jika ir22_verifikasi_stream() bukan 1
+        ubah ircf_galat = "verifikasi CFIR-1 gagal: " + ir22_galat
+        ir22_pulihkan_stream()
+        kembalikan 0
+    tutup jika
+    jika ir25_verifikasi_objek_stream() bukan 1
+        ubah ircf_galat = "verifikasi metadata objek gagal: " + ir25_galat
+        ir22_pulihkan_stream()
+        kembalikan 0
+    tutup jika
+    jika ir26_verifikasi_array_stream() bukan 1
+        ubah ircf_galat = "verifikasi metadata larik gagal: " + ir26_galat
+        ir22_pulihkan_stream()
+        kembalikan 0
+    tutup jika
+    ubah ircf_siap = 1
+    kembalikan 1
+ tutup fungsi
+
+buat ircf_galat = ""
+buat ircf_siap = 0

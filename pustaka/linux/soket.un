@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.soket
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hasil mentah kernel; domain 2 = IPv4, jenis 1 = TCP, 2 = UDP
+# API yang terinventarisasi: buat_soket, ikat_soket, dengarkan_soket, terima_soket, hubungkan_soket, tutup_soket
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

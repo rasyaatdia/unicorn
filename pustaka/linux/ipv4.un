@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.ipv4
+# Pencipta dan pengembang: Rasya
+# Ringkasan: susun alamat soket IPv4 (16 byte) di wadah
+# API yang terinventarisasi: isi_alamat_ipv4, port_alamat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

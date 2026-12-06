@@ -1,0 +1,1076 @@
+# Parser struktur dan Pratt parser tahap-3 yang ditulis dalam VieUnicorn.
+# Parser struktur membangun indeks pernyataan; Pratt membangun AST ekspresi.
+# Slot metadata tambahan menyimpan jumlah parameter fungsi/bakal.
+# VM bootstrap Go masih menjalankan seed dan menyediakan runtime eksekusinya.
+
+fungsi ps_baris()
+    selama ps_pos kurang dari ps_batas dan ps_token[ps_pos] bukan "BARIS" dan ps_token[ps_pos] bukan "AKHIR"
+        ubah ps_pos = ps_pos + 2
+    tutup selama
+    jika ps_token[ps_pos] sama dengan "BARIS"
+        ubah ps_pos = ps_pos + 2
+    tutup jika
+    kembalikan 1
+tutup fungsi
+
+fungsi ps_baris_kosong()
+    selama ps_token[ps_pos] sama dengan "BARIS"
+        ubah ps_pos = ps_pos + 2
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ps_lokasi(teks pesan, token_ke)
+    buat baris = 1
+    buat kolom = 1
+    jika token_ke lebih dari -1 dan token_ke kurang dari panjang(lx_token_baris)
+        ubah baris = lx_token_baris[token_ke]
+        ubah kolom = lx_token_kolom[token_ke]
+    tutup jika
+    kembalikan pesan + " (baris " + angka_ke_teks(baris) + ", kolom " + angka_ke_teks(kolom) + ")"
+ tutup fungsi
+
+fungsi ps_baca_ekspresi()
+    ubah pe_token = ps_token
+    ubah pe_pos = ps_pos
+    buat akar = pe_ekspresi(1)
+    jika akar kurang dari 0
+        ubah ps_galat = pe_galat
+        kembalikan -1
+    tutup jika
+    ubah ps_pos = pe_pos
+    jika ps_token[ps_pos] bukan "BARIS" dan ps_token[ps_pos] bukan "AKHIR"
+        ubah ps_galat = ps_lokasi("token tambahan setelah ekspresi", ps_pos / 2)
+        kembalikan -1
+    tutup jika
+    ubah pe_akar = akar
+    kembalikan akar
+ tutup fungsi
+
+fungsi ps_baca_ekspresi_bebas()
+    ubah pe_token = ps_token
+    ubah pe_pos = ps_pos
+    buat akar = pe_ekspresi(1)
+    jika akar kurang dari 0
+        ubah ps_galat = pe_galat
+        kembalikan -1
+    tutup jika
+    ubah ps_pos = pe_pos
+    ubah pe_akar = akar
+    kembalikan akar
+ tutup fungsi
+
+fungsi ps_henti(teks mode)
+    jika mode sama dengan "PROGRAM"
+        jika ps_token[ps_pos + 1] sama dengan "selesai"
+            kembalikan 1
+        tutup jika
+    lainnya jika mode sama dengan "IF"
+        jika ps_token[ps_pos + 1] sama dengan "lainnya" atau ps_token[ps_pos + 1] sama dengan "tutup"
+            kembalikan 1
+        tutup jika
+    lainnya jika mode sama dengan "TRY"
+        jika ps_token[ps_pos + 1] sama dengan "kalau_gagal" atau ps_token[ps_pos + 1] sama dengan "tutup"
+            kembalikan 1
+        tutup jika
+    lainnya jika mode sama dengan "SWITCH"
+        jika ps_token[ps_pos + 1] sama dengan "kalau" atau ps_token[ps_pos + 1] sama dengan "selain" atau ps_token[ps_pos + 1] sama dengan "tutup"
+            kembalikan 1
+        tutup jika
+    lainnya
+        jika ps_token[ps_pos + 1] sama dengan "tutup"
+            kembalikan 1
+        tutup jika
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi ps_catat(teks jenis, awal, akhir, kedalaman, teks isi)
+    buat dasar = ps_jumlah * 7
+    ubah ps_ast[dasar] = jenis
+    ubah ps_ast[dasar + 1] = awal
+    ubah ps_ast[dasar + 2] = akhir
+    ubah ps_ast[dasar + 3] = kedalaman
+    ubah ps_ast[dasar + 4] = isi
+    ubah ps_ast[dasar + 5] = ps_ekspresi_aktif
+    ubah ps_ast[dasar + 6] = ps_data_aktif
+    ubah ps_ekspresi_aktif = -1
+    ubah ps_data_aktif = -1
+    ubah ps_jumlah = ps_jumlah + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ps_tutup(teks nama)
+    jika ps_token[ps_pos + 1] bukan "tutup"
+        ubah ps_galat = ps_lokasi("diharapkan 'tutup " + nama + "'", ps_pos / 2)
+        kembalikan 0
+    tutup jika
+    ubah ps_pos = ps_pos + 2
+    jika nama bukan ""
+        jika ps_token[ps_pos + 1] bukan nama
+            ubah ps_galat = "penutup blok harus 'tutup " + nama + "'"
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+    tutup jika
+    ps_baris()
+    kembalikan 1
+tutup fungsi
+
+fungsi ps_blok(teks mode, kedalaman)
+    ps_baris_kosong()
+    selama ps_token[ps_pos] bukan "AKHIR" dan ps_henti(mode) sama dengan 0
+        jika ps_pernyataan(kedalaman) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ps_baris_kosong()
+    tutup selama
+    jika ps_henti(mode) sama dengan 1
+        kembalikan 1
+    tutup jika
+    jika mode sama dengan "PROGRAM"
+        kembalikan 1
+    tutup jika
+    ubah ps_galat = ps_lokasi("akhir berkas sebelum blok ditutup: " + mode, ps_pos / 2)
+    kembalikan 0
+tutup fungsi
+
+fungsi ps_baca_header_fungsi()
+    ubah ps_header_nama = ""
+    ubah ps_header_jumlah = 0
+    buat parameter = larik(8)
+
+    jika ps_token[ps_pos] bukan "IDENT"
+        ubah ps_galat = "nama atau tipe fungsi diperlukan"
+        kembalikan 0
+    tutup jika
+
+    jika (ps_token[ps_pos + 1] sama dengan "teks" atau ps_token[ps_pos + 1] sama dengan "desimal") dan ps_token[ps_pos + 2] sama dengan "IDENT" dan ps_token[ps_pos + 4] sama dengan "KURUNG_BUKA"
+        ubah ps_pos = ps_pos + 2
+    tutup jika
+
+    jika ps_token[ps_pos] bukan "IDENT"
+        ubah ps_galat = "nama fungsi diperlukan"
+        kembalikan 0
+    tutup jika
+    ubah ps_header_nama = ps_token[ps_pos + 1]
+    ubah ps_pos = ps_pos + 2
+
+    jika ps_token[ps_pos] bukan "KURUNG_BUKA"
+        ubah ps_galat = "tanda '(' diperlukan setelah nama fungsi " + ps_header_nama
+        kembalikan 0
+    tutup jika
+    ubah ps_pos = ps_pos + 2
+
+    selama ps_token[ps_pos] bukan "KURUNG_TUTUP" dan ps_token[ps_pos] bukan "AKHIR" dan ps_token[ps_pos] bukan "BARIS"
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama parameter diperlukan pada fungsi " + ps_header_nama
+            kembalikan 0
+        tutup jika
+
+        buat nama_parameter = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        jika nama_parameter sama dengan "teks" atau nama_parameter sama dengan "desimal"
+            jika ps_token[ps_pos] bukan "IDENT"
+                ubah ps_galat = "nama parameter diperlukan setelah tipe " + nama_parameter
+                kembalikan 0
+            tutup jika
+            ubah nama_parameter = ps_token[ps_pos + 1]
+            ubah ps_pos = ps_pos + 2
+        tutup jika
+
+        buat cek = 0
+        selama cek kurang dari ps_header_jumlah
+            jika parameter[cek] sama dengan nama_parameter
+                ubah ps_galat = "parameter " + nama_parameter + " didefinisikan lebih dari sekali"
+                kembalikan 0
+            tutup jika
+            ubah cek = cek + 1
+        tutup selama
+
+        jika ps_header_jumlah sama dengan 8
+            ubah ps_galat = "fungsi menerima paling banyak delapan parameter"
+            kembalikan 0
+        tutup jika
+        ubah parameter[ps_header_jumlah] = nama_parameter
+        ubah ps_header_jumlah = ps_header_jumlah + 1
+
+        jika ps_token[ps_pos] sama dengan "KOMA"
+            ubah ps_pos = ps_pos + 2
+        lainnya
+            jika ps_token[ps_pos] bukan "KURUNG_TUTUP"
+                ubah ps_galat = "koma atau ')' diperlukan setelah parameter"
+                kembalikan 0
+            tutup jika
+            berhenti
+        tutup jika
+    tutup selama
+
+    jika ps_token[ps_pos] bukan "KURUNG_TUTUP"
+        ubah ps_galat = "kurung tutup ')' tidak ditemukan pada header fungsi"
+        kembalikan 0
+    tutup jika
+    ubah ps_pos = ps_pos + 2
+    kembalikan 1
+tutup fungsi
+
+fungsi ps_pernyataan(kedalaman)
+    buat awal = ps_pos / 2
+    buat kata = ps_token[ps_pos + 1]
+
+    jika ps_token[ps_pos] sama dengan "BARIS"
+        ubah ps_pos = ps_pos + 2
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "program"
+        ps_baris()
+        ps_catat("program", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "jika"
+        ubah ps_pos = ps_pos + 2
+        buat kondisi = ps_baca_ekspresi()
+        jika kondisi kurang dari 0
+            kembalikan 0
+        tutup jika
+        ps_ekspresi_aktif = -1
+        ps_baris()
+        jika ps_blok("IF", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        selama ps_token[ps_pos + 1] sama dengan "lainnya"
+            buat awal_cabang = ps_pos / 2
+            ubah ps_pos = ps_pos + 2
+            jika ps_token[ps_pos + 1] sama dengan "jika"
+                ubah ps_pos = ps_pos + 2
+                buat kondisi_cadangan = ps_baca_ekspresi()
+                jika kondisi_cadangan kurang dari 0
+                    kembalikan 0
+                tutup jika
+                ps_baris()
+                jika ps_blok("IF", kedalaman + 1) sama dengan 0
+                    kembalikan 0
+                tutup jika
+                ubah ps_ekspresi_aktif = kondisi_cadangan
+                ps_catat("lainnya_jika", awal_cabang, ps_pos / 2, kedalaman, "")
+            lainnya
+                ps_baris()
+                jika ps_blok("TUTUP", kedalaman + 1) sama dengan 0
+                    kembalikan 0
+                tutup jika
+                ps_catat("lainnya", awal_cabang, ps_pos / 2, kedalaman, "")
+                berhenti
+            tutup jika
+        tutup selama
+        jika ps_tutup("jika") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah ps_ekspresi_aktif = kondisi
+        ps_catat("jika", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "selama"
+        ubah ps_pos = ps_pos + 2
+        buat kondisi = ps_baca_ekspresi()
+        jika kondisi kurang dari 0
+            kembalikan 0
+        tutup jika
+        ps_ekspresi_aktif = -1
+        ps_baris()
+        jika ps_blok("TUTUP", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika ps_tutup("selama") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah ps_ekspresi_aktif = kondisi
+        ps_catat("selama", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "ulang"
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama pencacah diperlukan setelah ulang"
+            kembalikan 0
+        tutup jika
+        buat nama_pencacah = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos + 1] bukan "dari"
+            ubah ps_galat = "ulang memerlukan kata 'dari' setelah nama pencacah"
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+        buat batas_awal = ps_baca_ekspresi_bebas()
+        jika batas_awal kurang dari 0
+            kembalikan 0
+        tutup jika
+        jika ps_token[ps_pos + 1] bukan "sampai"
+            ubah ps_galat = "ulang memerlukan kata 'sampai' setelah batas awal"
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+        buat batas_akhir = ps_baca_ekspresi()
+        jika batas_akhir kurang dari 0
+            kembalikan 0
+        tutup jika
+        buat rentang = pe_buat("rentang", nama_pencacah, batas_awal, batas_akhir)
+        ps_ekspresi_aktif = -1
+        ps_baris()
+        jika ps_blok("TUTUP", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika ps_tutup("") sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika ps_token[ps_pos + 1] sama dengan "ulang"
+            ubah ps_pos = ps_pos + 2
+            ps_baris()
+        tutup jika
+        ubah ps_ekspresi_aktif = rentang
+        ps_catat("ulang", awal, ps_pos / 2, kedalaman, nama_pencacah)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "fungsi"
+        ubah ps_pos = ps_pos + 2
+        jika ps_baca_header_fungsi() sama dengan 0
+            kembalikan 0
+        tutup jika
+        buat nama = ps_header_nama
+        ps_baris()
+        jika ps_blok("TUTUP", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika ps_tutup("fungsi") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah ps_data_aktif = ps_header_jumlah
+        ps_catat("fungsi", awal, ps_pos / 2, kedalaman, nama)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "bakal"
+        ubah ps_pos = ps_pos + 2
+        jika ps_baca_header_fungsi() sama dengan 0
+            kembalikan 0
+        tutup jika
+        ps_baris()
+        ubah ps_data_aktif = ps_header_jumlah
+        ps_catat("bakal", awal, ps_pos / 2, kedalaman, ps_header_nama)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "coba"
+        ubah ps_pos = ps_pos + 2
+        ps_baris()
+        jika ps_blok("TRY", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika ps_token[ps_pos + 1] bukan "kalau_gagal"
+            ubah ps_galat = "blok coba memerlukan 'kalau_gagal nama'"
+            kembalikan 0
+        tutup jika
+        buat awal_tangkap = ps_pos / 2
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama variabel kode kegagalan diperlukan setelah kalau_gagal"
+            kembalikan 0
+        tutup jika
+        buat nama_tangkap = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        ps_baris()
+        jika ps_blok("TUTUP", kedalaman + 1) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ps_catat("tangkap", awal_tangkap, ps_pos / 2, kedalaman, nama_tangkap)
+        jika ps_tutup("") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ps_catat("coba", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "pilih"
+        ubah ps_pos = ps_pos + 2
+        ps_baris()
+        selama ps_token[ps_pos] bukan "AKHIR" dan ps_token[ps_pos + 1] bukan "tutup"
+            jika ps_token[ps_pos + 1] sama dengan "kalau" atau ps_token[ps_pos + 1] sama dengan "selain"
+                ps_baris()
+                jika ps_blok("SWITCH", kedalaman + 1) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            lainnya
+                jika ps_pernyataan(kedalaman + 1) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            ps_baris_kosong()
+        tutup selama
+        jika ps_tutup("") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ps_catat("pilih", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "buat" atau kata sama dengan "tetap" atau kata sama dengan "bersama"
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama variabel diperlukan setelah " + kata
+            kembalikan 0
+        tutup jika
+        buat nama = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "SAMA"
+            ubah ps_galat = "tanda '=' diperlukan setelah nama variabel " + nama
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+        buat nilai = ps_baca_ekspresi()
+        jika nilai kurang dari 0
+            kembalikan 0
+        tutup jika
+        buat simpul = pe_buat("deklarasi", nama, -1, nilai)
+        ubah ps_ekspresi_aktif = simpul
+        ps_baris()
+        ps_catat(kata, awal, ps_pos / 2, kedalaman, nama)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "ubah"
+        ubah ps_pos = ps_pos + 2
+        ubah pe_token = ps_token
+        ubah pe_pos = ps_pos
+        buat sasaran = pe_ekspresi(1)
+        jika sasaran kurang dari 0
+            ubah ps_galat = pe_galat
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = pe_pos
+        jika ps_token[ps_pos] bukan "SAMA"
+            ubah ps_galat = "tanda '=' diperlukan pada penugasan"
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+        buat nilai = ps_baca_ekspresi()
+        jika nilai kurang dari 0
+            kembalikan 0
+        tutup jika
+        buat simpul = pe_buat("penugasan", "=", sasaran, nilai)
+        ubah ps_ekspresi_aktif = simpul
+        ps_baris()
+        ps_catat("ubah", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "teks" atau kata sama dengan "desimal"
+        buat tipe = kata
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama variabel diperlukan setelah tipe " + tipe
+            kembalikan 0
+        tutup jika
+        buat nama = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "SAMA"
+            ubah ps_galat = "tanda '=' diperlukan setelah deklarasi bertipe"
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = ps_pos + 2
+        buat nilai = ps_baca_ekspresi()
+        jika nilai kurang dari 0
+            kembalikan 0
+        tutup jika
+        buat simpul = pe_buat("deklarasi_tipe", tipe + ":" + nama, -1, nilai)
+        ubah ps_ekspresi_aktif = simpul
+        ps_baris()
+        ps_catat("deklarasi_tipe", awal, ps_pos / 2, kedalaman, nama)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "cetak" atau kata sama dengan "kembalikan" atau kata sama dengan "gagal"
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] sama dengan "BARIS" atau ps_token[ps_pos] sama dengan "AKHIR"
+            jika kata sama dengan "cetak"
+                ubah ps_galat = "nilai cetak diperlukan"
+                kembalikan 0
+            tutup jika
+            ubah ps_ekspresi_aktif = -1
+        lainnya
+            buat nilai = ps_baca_ekspresi()
+            jika nilai kurang dari 0
+                kembalikan 0
+            tutup jika
+            ubah ps_ekspresi_aktif = nilai
+        tutup jika
+        ps_baris()
+        ps_catat(kata, awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "objek"
+        ubah ps_pos = ps_pos + 2
+        jika ps_token[ps_pos] bukan "IDENT"
+            ubah ps_galat = "nama objek diperlukan"
+            kembalikan 0
+        tutup jika
+        buat nama_objek = ps_token[ps_pos + 1]
+        ubah ps_pos = ps_pos + 2
+        buat simpul_objek = pe_buat("objek", nama_objek, -1, -1)
+        selama ps_token[ps_pos] bukan "BARIS" dan ps_token[ps_pos] bukan "AKHIR"
+            jika ps_token[ps_pos] bukan "IDENT"
+                ubah ps_galat = ps_lokasi("nama properti objek diperlukan", ps_pos / 2)
+                kembalikan 0
+            tutup jika
+            buat nama_properti = ps_token[ps_pos + 1]
+            ubah ps_pos = ps_pos + 2
+            jika ps_token[ps_pos] bukan "SAMA"
+                ubah ps_galat = "tanda '=' diperlukan setelah properti objek " + nama_properti
+                kembalikan 0
+            tutup jika
+            ubah ps_pos = ps_pos + 2
+            buat nilai_properti = ps_baca_ekspresi_bebas()
+            jika nilai_properti kurang dari 0
+                kembalikan 0
+            tutup jika
+            buat simpul_properti = pe_buat("properti", nama_properti, nilai_properti, -1)
+            pe_arg(simpul_objek, simpul_properti)
+            jika ps_token[ps_pos] bukan "BARIS" dan ps_token[ps_pos] bukan "AKHIR" dan (ps_token[ps_pos] bukan "IDENT" atau ps_token[ps_pos + 2] bukan "SAMA")
+                ubah ps_galat = "properti objek berikutnya harus berbentuk nama=nilai"
+                kembalikan 0
+            tutup jika
+        tutup selama
+        jika pe_ast[simpul_objek * 6 + 5] sama dengan 0
+            ubah ps_galat = "objek harus memiliki sedikitnya satu properti"
+            kembalikan 0
+        tutup jika
+        ubah ps_ekspresi_aktif = simpul_objek
+        ps_baris()
+        ps_catat("objek", awal, ps_pos / 2, kedalaman, nama_objek)
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "berhenti" atau kata sama dengan "lanjut"
+        ps_baris()
+        ps_catat(kata, awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika ps_token[ps_pos] sama dengan "IDENT"
+        ubah pe_token = ps_token
+        ubah pe_pos = ps_pos
+        buat ekspresi = pe_ekspresi(1)
+        jika ekspresi kurang dari 0
+            ubah ps_galat = pe_galat
+            kembalikan 0
+        tutup jika
+        ubah ps_pos = pe_pos
+        jika ps_token[ps_pos] sama dengan "SAMA"
+            ubah ps_pos = ps_pos + 2
+            buat nilai = ps_baca_ekspresi()
+            jika nilai kurang dari 0
+                kembalikan 0
+            tutup jika
+            buat penugasan = pe_buat("penugasan", "=", ekspresi, nilai)
+            ubah ps_ekspresi_aktif = penugasan
+            ps_baris()
+            ps_catat("penugasan", awal, ps_pos / 2, kedalaman, "")
+            kembalikan 1
+        tutup jika
+        jika ps_token[ps_pos] bukan "BARIS" dan ps_token[ps_pos] bukan "AKHIR"
+            ubah ps_galat = "token tambahan setelah pernyataan pada token " + angka_ke_teks(ps_pos / 2)
+            kembalikan 0
+        tutup jika
+        buat jenis_ekspresi = pe_ast[ekspresi * 6]
+        jika jenis_ekspresi bukan "panggilan" dan jenis_ekspresi bukan "jalankan"
+            ubah ps_galat = "hanya pemanggilan fungsi boleh berdiri sebagai pernyataan"
+            kembalikan 0
+        tutup jika
+        ubah ps_ekspresi_aktif = ekspresi
+        ps_baris()
+        ps_catat("pernyataan_ekspresi", awal, ps_pos / 2, kedalaman, "")
+        kembalikan 1
+    tutup jika
+
+    jika kata sama dengan "tutup" atau kata sama dengan "lainnya" atau kata sama dengan "kalau_gagal" atau kata sama dengan "selesai"
+        ubah ps_galat = ps_lokasi("penutup atau batas blok tidak memiliki pembuka", awal)
+        kembalikan 0
+    tutup jika
+
+    ps_baris()
+    ps_catat("pernyataan", awal, ps_pos / 2, kedalaman, kata)
+    kembalikan 1
+tutup fungsi
+
+fungsi ps_analisis(sumber)
+    ubah ps_token = lx_analisis(sumber)
+    ubah ps_pos = 0
+    ubah ps_jumlah = 0
+    ubah ps_galat = ""
+    # Token buffer lexer berkapasitas sebesar panjang sumber. Temukan sentinel
+    # AKHIR/GALAT lebih dahulu agar batas parser dan kapasitas AST mengikuti token nyata.
+    ubah ps_batas = 0
+    selama ps_batas kurang dari panjang(ps_token)
+        jika ps_token[ps_batas] sama dengan "AKHIR" atau ps_token[ps_batas] sama dengan "GALAT"
+            ubah ps_batas = ps_batas + 2
+            berhenti
+        tutup jika
+        ubah ps_batas = ps_batas + 2
+    tutup selama
+    ubah ps_token_jumlah = ps_batas / 2
+    ubah ps_ast = larik((ps_token_jumlah + 1) * 7)
+    ubah ps_ekspresi_aktif = -1
+    ubah ps_data_aktif = -1
+    ubah ps_header_nama = ""
+    ubah ps_header_jumlah = 0
+    ubah pe_token = ps_token
+    ubah pe_pos = 0
+    ubah pe_batas = ps_batas
+    ubah pe_jumlah = 0
+    ubah pe_akar = -1
+    ubah pe_galat = ""
+    ubah pe_ast = larik((ps_token_jumlah + 1) * 6)
+    ubah pe_daftar_arg = larik((ps_token_jumlah + 1) * 2)
+    ubah pe_arg_ekor = larik(ps_token_jumlah + 1)
+    ubah pe_arg_jumlah = 0
+
+    buat cek = 0
+    selama cek kurang dari ps_batas
+        jika ps_token[cek] sama dengan "GALAT"
+            ubah ps_galat = ps_lokasi(ps_token[cek + 1], cek / 2)
+            kembalikan 0
+        tutup jika
+        jika ps_token[cek] sama dengan "AKHIR"
+            berhenti
+        tutup jika
+        ubah cek = cek + 2
+    tutup selama
+
+    jika ps_blok("PROGRAM", 0) sama dengan 0
+        kembalikan 0
+    tutup jika
+    jika ps_token[ps_pos + 1] sama dengan "selesai"
+        ubah ps_pos = ps_pos + 2
+        ps_baris()
+    tutup jika
+    jika ps_token[ps_pos + 1] sama dengan "akhir"
+        ubah ps_pos = ps_pos + 2
+        ps_baris()
+    tutup jika
+    jika ps_token[ps_pos] bukan "AKHIR"
+        ubah ps_galat = "teks tambahan setelah akhir program pada token " + angka_ke_teks(ps_pos / 2)
+        kembalikan 0
+    tutup jika
+    kembalikan ps_jumlah
+tutup fungsi
+
+buat ps_token = []
+buat ps_ast = []
+buat ps_pos = 0
+buat ps_jumlah = 0
+buat ps_batas = 0
+buat ps_token_jumlah = 0
+buat ps_galat = ""
+buat ps_ekspresi_aktif = -1
+buat ps_data_aktif = -1
+buat ps_header_nama = ""
+buat ps_header_jumlah = 0
+
+# Pratt parser untuk AST ekspresi.
+# Node ekspresi memakai enam slot: jenis, teks, anak kiri, anak kanan, awal daftar argumen,
+# dan jumlah argumen. Daftar argumen memakai tautan agar larik tidak dibatasi 8.
+fungsi pe_buat(teks jenis, teks isi, kiri, kanan)
+    buat dasar = pe_jumlah * 6
+    ubah pe_ast[dasar] = jenis
+    ubah pe_ast[dasar + 1] = isi
+    ubah pe_ast[dasar + 2] = kiri
+    ubah pe_ast[dasar + 3] = kanan
+    ubah pe_ast[dasar + 4] = -1
+    ubah pe_ast[dasar + 5] = 0
+    ubah pe_arg_ekor[pe_jumlah] = -1
+    ubah pe_jumlah = pe_jumlah + 1
+    kembalikan pe_jumlah - 1
+ tutup fungsi
+
+fungsi pe_arg(tujuan, argumen)
+    buat dasar = tujuan * 6
+    buat jumlah = pe_ast[dasar + 5]
+    buat entri = pe_arg_jumlah
+    ubah pe_daftar_arg[entri * 2] = argumen
+    ubah pe_daftar_arg[entri * 2 + 1] = -1
+    jika jumlah sama dengan 0
+        ubah pe_ast[dasar + 4] = entri
+    lainnya
+        buat ekor = pe_arg_ekor[tujuan]
+        ubah pe_daftar_arg[ekor * 2 + 1] = entri
+    tutup jika
+    ubah pe_arg_ekor[tujuan] = entri
+    ubah pe_ast[dasar + 5] = jumlah + 1
+    ubah pe_arg_jumlah = pe_arg_jumlah + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi pe_arg_n(induk, urutan)
+    buat dasar = induk * 6
+    buat entri = pe_ast[dasar + 4]
+    buat indeks = 0
+    jika entri kurang dari 0
+        kembalikan -1
+    tutup jika
+    selama indeks kurang dari urutan dan entri lebih dari -1
+        ubah entri = pe_daftar_arg[entri * 2 + 1]
+        ubah indeks = indeks + 1
+    tutup selama
+    jika entri kurang dari 0
+        kembalikan -1
+    tutup jika
+    kembalikan pe_daftar_arg[entri * 2]
+ tutup fungsi
+
+fungsi pe_nama(nama)
+    buat dasar = nama * 6
+    jika pe_ast[dasar] sama dengan "nama"
+        kembalikan pe_ast[dasar + 1]
+    tutup jika
+    jika pe_ast[dasar] sama dengan "anggota"
+        buat induk = pe_ast[dasar + 2]
+        buat induk_nama = pe_nama(induk)
+        jika induk_nama bukan ""
+            kembalikan induk_nama + "." + pe_ast[dasar + 1]
+        tutup jika
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi pe_operator()
+    ubah pe_op = ""
+    ubah pe_tingkat = 0
+    ubah pe_lebar = 1
+    buat jenis = pe_token[pe_pos]
+    buat nilai = pe_token[pe_pos + 1]
+    jika jenis sama dengan "IDENT"
+        jika nilai sama dengan "atau"
+            ubah pe_op = "atau"
+            ubah pe_tingkat = 1
+        lainnya jika nilai sama dengan "dan"
+            ubah pe_op = "dan"
+            ubah pe_tingkat = 2
+        lainnya jika nilai sama dengan "lebih" dan pe_token[pe_pos + 3] sama dengan "dari"
+            ubah pe_op = "lebih dari"
+            ubah pe_tingkat = 3
+            ubah pe_lebar = 2
+        lainnya jika nilai sama dengan "kurang" dan pe_token[pe_pos + 3] sama dengan "dari"
+            ubah pe_op = "kurang dari"
+            ubah pe_tingkat = 3
+            ubah pe_lebar = 2
+        lainnya jika nilai sama dengan "sama" dan pe_token[pe_pos + 3] sama dengan "dengan"
+            ubah pe_op = "sama dengan"
+            ubah pe_tingkat = 3
+            ubah pe_lebar = 2
+        lainnya jika nilai sama dengan "bukan"
+            ubah pe_op = "bukan"
+            ubah pe_tingkat = 3
+        lainnya jika nilai sama dengan "serupa" atau nilai sama dengan "hampir" atau nilai sama dengan "persis"
+            ubah pe_op = nilai
+            ubah pe_tingkat = 3
+        lainnya jika nilai sama dengan "bitatau" atau nilai sama dengan "bitxor"
+            ubah pe_op = nilai
+            ubah pe_tingkat = 3
+        lainnya jika nilai sama dengan "bitdan" atau nilai sama dengan "geserkiri" atau nilai sama dengan "geserkanan"
+            ubah pe_op = nilai
+            ubah pe_tingkat = 4
+        tutup jika
+    lainnya jika jenis sama dengan "KURANG_DARI"
+        ubah pe_op = "kurang dari"
+        ubah pe_tingkat = 3
+    lainnya jika jenis sama dengan "LEBIH_DARI"
+        ubah pe_op = "lebih dari"
+        ubah pe_tingkat = 3
+    lainnya jika jenis sama dengan "TAMBAH"
+        ubah pe_op = "+"
+        ubah pe_tingkat = 4
+    lainnya jika jenis sama dengan "KURANG"
+        ubah pe_op = "-"
+        ubah pe_tingkat = 4
+    lainnya jika jenis sama dengan "KALI"
+        ubah pe_op = "*"
+        ubah pe_tingkat = 5
+    lainnya jika jenis sama dengan "BAGI"
+        ubah pe_op = "/"
+        ubah pe_tingkat = 5
+    lainnya jika jenis sama dengan "SISA"
+        ubah pe_op = "%"
+        ubah pe_tingkat = 5
+    tutup jika
+    kembalikan pe_tingkat
+ tutup fungsi
+
+fungsi pe_awal()
+    buat jenis = pe_token[pe_pos]
+    buat nilai = pe_token[pe_pos + 1]
+    jika jenis sama dengan "ANGKA"
+        ubah pe_pos = pe_pos + 2
+        kembalikan pe_buat("angka", nilai, -1, -1)
+    tutup jika
+    jika jenis sama dengan "TEKS"
+        ubah pe_pos = pe_pos + 2
+        kembalikan pe_buat("teks", nilai, -1, -1)
+    tutup jika
+    jika jenis sama dengan "KURANG"
+        ubah pe_pos = pe_pos + 2
+        buat anak = pe_ekspresi(6)
+        jika anak kurang dari 0
+            kembalikan -1
+        tutup jika
+        kembalikan pe_buat("unary", "-", anak, -1)
+    tutup jika
+    jika jenis sama dengan "SERU"
+        ubah pe_pos = pe_pos + 2
+        buat anak = pe_ekspresi(6)
+        jika anak kurang dari 0
+            kembalikan -1
+        tutup jika
+        kembalikan pe_buat("unary", "bukan", anak, -1)
+    tutup jika
+    jika jenis sama dengan "KURUNG_BUKA"
+        ubah pe_pos = pe_pos + 2
+        buat isi = pe_ekspresi(1)
+        jika isi kurang dari 0
+            kembalikan -1
+        tutup jika
+        jika pe_token[pe_pos] bukan "KURUNG_TUTUP"
+            ubah pe_galat = "kurung tutup ')' tidak ditemukan"
+            kembalikan -1
+        tutup jika
+        ubah pe_pos = pe_pos + 2
+        kembalikan isi
+    tutup jika
+    jika jenis sama dengan "KURUNG_SIKU_BUKA"
+        ubah pe_pos = pe_pos + 2
+        buat daftar = pe_buat("larik", "", -1, -1)
+        selama pe_token[pe_pos] bukan "KURUNG_SIKU_TUTUP" dan pe_token[pe_pos] bukan "AKHIR"
+            buat item = pe_ekspresi(1)
+            jika item kurang dari 0
+                kembalikan -1
+            tutup jika
+            jika pe_arg(daftar, item) sama dengan 0
+                kembalikan -1
+            tutup jika
+            jika pe_token[pe_pos] sama dengan "KOMA"
+                ubah pe_pos = pe_pos + 2
+            lainnya
+                berhenti
+            tutup jika
+        tutup selama
+        jika pe_token[pe_pos] bukan "KURUNG_SIKU_TUTUP"
+            ubah pe_galat = "kurung siku tutup ']' tidak ditemukan"
+            kembalikan -1
+        tutup jika
+        ubah pe_pos = pe_pos + 2
+        kembalikan daftar
+    tutup jika
+    jika jenis sama dengan "IDENT"
+        ubah pe_pos = pe_pos + 2
+        jika nilai sama dengan "benar" atau nilai sama dengan "salah"
+            kembalikan pe_buat("boolean", nilai, -1, -1)
+        tutup jika
+        jika nilai sama dengan "bukan"
+            buat anak = pe_ekspresi(6)
+            jika anak kurang dari 0
+                kembalikan -1
+            tutup jika
+            kembalikan pe_buat("unary", "bukan", anak, -1)
+        tutup jika
+        jika nilai sama dengan "ambil_fungsi"
+            jika pe_token[pe_pos] bukan "IDENT"
+                ubah pe_galat = "nama fungsi diperlukan setelah ambil_fungsi"
+                kembalikan -1
+            tutup jika
+            buat nama_fungsi = pe_token[pe_pos + 1]
+            ubah pe_pos = pe_pos + 2
+            buat teks_nama = pe_buat("teks", nama_fungsi, -1, -1)
+            buat panggil = pe_buat("panggilan", "ambil_fungsi", -1, -1)
+            pe_arg(panggil, teks_nama)
+            kembalikan panggil
+        tutup jika
+        jika nilai sama dengan "jalankan"
+            jika pe_token[pe_pos] bukan "IDENT"
+                ubah pe_galat = "nama fungsi diperlukan setelah jalankan"
+                kembalikan -1
+            tutup jika
+            buat nama_fungsi = pe_token[pe_pos + 1]
+            ubah pe_pos = pe_pos + 2
+            buat tujuan = pe_buat("nama", nama_fungsi, -1, -1)
+            buat panggil = pe_buat("jalankan", "", tujuan, -1)
+            jika pe_token[pe_pos] sama dengan "KURUNG_BUKA"
+                pe_baca_argumen(panggil)
+                jika pe_galat bukan ""
+                    kembalikan -1
+                tutup jika
+            tutup jika
+            kembalikan panggil
+        tutup jika
+        kembalikan pe_buat("nama", nilai, -1, -1)
+    tutup jika
+    ubah pe_galat = "ekspresi tidak dimulai dengan nilai yang sah pada token " + angka_ke_teks(pe_pos / 2)
+    kembalikan -1
+ tutup fungsi
+
+fungsi pe_baca_argumen(tujuan)
+    jika pe_token[pe_pos] bukan "KURUNG_BUKA"
+        ubah pe_galat = "kurung buka '(' diharapkan"
+        kembalikan 0
+    tutup jika
+    ubah pe_pos = pe_pos + 2
+    jika pe_token[pe_pos] sama dengan "KURUNG_TUTUP"
+        ubah pe_pos = pe_pos + 2
+        kembalikan 1
+    tutup jika
+    selama pe_token[pe_pos] bukan "AKHIR" dan pe_token[pe_pos] bukan "KURUNG_TUTUP"
+        buat argumen = pe_ekspresi(1)
+        jika argumen kurang dari 0
+            kembalikan 0
+        tutup jika
+        jika pe_arg(tujuan, argumen) sama dengan 0
+            kembalikan 0
+        tutup jika
+        jika pe_token[pe_pos] sama dengan "KOMA"
+            ubah pe_pos = pe_pos + 2
+        lainnya
+            berhenti
+        tutup jika
+    tutup selama
+    jika pe_token[pe_pos] bukan "KURUNG_TUTUP"
+        ubah pe_galat = "kurung tutup ')' tidak ditemukan pada argumen"
+        kembalikan 0
+    tutup jika
+    ubah pe_pos = pe_pos + 2
+    kembalikan 1
+ tutup fungsi
+
+fungsi pe_ekspresi(minimum)
+    buat kiri = pe_awal()
+    jika kiri kurang dari 0
+        kembalikan -1
+    tutup jika
+    selama 1 sama dengan 1
+        buat jenis = pe_token[pe_pos]
+        jika jenis sama dengan "IDENT" dan pe_nama(kiri) sama dengan "standar.layar" dan pe_token[pe_pos + 2] sama dengan "KURUNG_BUKA"
+            buat nama_api = pe_nama(kiri) + "." + pe_token[pe_pos + 1]
+            ubah pe_pos = pe_pos + 2
+            buat target_api = pe_buat("nama", nama_api, -1, -1)
+            buat panggil_api = pe_buat("panggilan", nama_api, target_api, -1)
+            jika pe_baca_argumen(panggil_api) sama dengan 0
+                kembalikan -1
+            tutup jika
+            ubah kiri = panggil_api
+        lainnya jika jenis sama dengan "KURUNG_BUKA"
+            buat nama_panggilan = pe_nama(kiri)
+            jika nama_panggilan sama dengan "" dan pe_ast[kiri * 6] bukan "nama"
+                ubah pe_galat = "nilai ini belum dapat dipanggil langsung"
+                kembalikan -1
+            tutup jika
+            buat panggil = pe_buat("panggilan", nama_panggilan, kiri, -1)
+            jika pe_baca_argumen(panggil) sama dengan 0
+                kembalikan -1
+            tutup jika
+            ubah kiri = panggil
+        lainnya jika jenis sama dengan "KURUNG_SIKU_BUKA"
+            ubah pe_pos = pe_pos + 2
+            buat indeks = pe_ekspresi(1)
+            jika indeks kurang dari 0
+                kembalikan -1
+            tutup jika
+            jika pe_token[pe_pos] bukan "KURUNG_SIKU_TUTUP"
+                ubah pe_galat = "kurung siku tutup ']' tidak ditemukan pada indeks"
+                kembalikan -1
+            tutup jika
+            ubah pe_pos = pe_pos + 2
+            ubah kiri = pe_buat("indeks", "", kiri, indeks)
+        lainnya jika jenis sama dengan "TITIK"
+            ubah pe_pos = pe_pos + 2
+            jika pe_token[pe_pos] bukan "IDENT"
+                ubah pe_galat = "nama sifat diperlukan setelah titik"
+                kembalikan -1
+            tutup jika
+            buat sifat = pe_token[pe_pos + 1]
+            ubah pe_pos = pe_pos + 2
+            ubah kiri = pe_buat("anggota", sifat, kiri, -1)
+        lainnya
+            pe_operator()
+            jika pe_tingkat sama dengan 0 atau pe_tingkat kurang dari minimum
+                berhenti
+            tutup jika
+            buat operasi = pe_op
+            ubah pe_pos = pe_pos + pe_lebar * 2
+            buat kanan = pe_ekspresi(pe_tingkat + 1)
+            jika kanan kurang dari 0
+                kembalikan -1
+            tutup jika
+            ubah kiri = pe_buat("binary", operasi, kiri, kanan)
+        tutup jika
+    tutup selama
+    kembalikan kiri
+ tutup fungsi
+
+fungsi pe_analisis(teks sumber)
+    ubah pe_token = lx_analisis(sumber)
+    ubah pe_pos = 0
+    ubah pe_batas = 0
+    selama pe_batas kurang dari panjang(pe_token)
+        jika pe_token[pe_batas] sama dengan "AKHIR" atau pe_token[pe_batas] sama dengan "GALAT"
+            ubah pe_batas = pe_batas + 2
+            berhenti
+        tutup jika
+        ubah pe_batas = pe_batas + 2
+    tutup selama
+    ubah pe_jumlah = 0
+    ubah pe_galat = ""
+    buat pe_token_jumlah = pe_batas / 2
+    ubah pe_ast = larik((pe_token_jumlah + 1) * 6)
+    ubah pe_daftar_arg = larik((pe_token_jumlah + 1) * 2)
+    ubah pe_arg_ekor = larik(pe_token_jumlah + 1)
+    ubah pe_arg_jumlah = 0
+    buat cek = 0
+    selama cek kurang dari pe_batas
+        jika pe_token[cek] sama dengan "GALAT"
+            ubah pe_galat = ps_lokasi(pe_token[cek + 1], cek / 2)
+            kembalikan 0
+        tutup jika
+        jika pe_token[cek] sama dengan "AKHIR"
+            berhenti
+        tutup jika
+        ubah cek = cek + 2
+    tutup selama
+    ubah pe_akar = pe_ekspresi(1)
+    jika pe_akar kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika pe_token[pe_pos] sama dengan "BARIS"
+        ubah pe_pos = pe_pos + 2
+    tutup jika
+    jika pe_token[pe_pos] bukan "AKHIR"
+        ubah pe_galat = "token tambahan setelah ekspresi pada token " + angka_ke_teks(pe_pos / 2)
+        kembalikan 0
+    tutup jika
+    kembalikan pe_jumlah
+ tutup fungsi
+
+buat pe_token = []
+buat pe_ast = []
+buat pe_pos = 0
+buat pe_batas = 0
+buat pe_jumlah = 0
+buat pe_akar = -1
+buat pe_galat = ""
+buat pe_op = ""
+buat pe_tingkat = 0
+buat pe_lebar = 1
+
+buat pe_daftar_arg = []
+buat pe_arg_jumlah = 0
+buat pe_arg_ekor = []

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penguraianwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: "HH:MM:SS" menjadi detik, -1 kalau salah bentuk
+# API yang terinventarisasi: __angka_tetap, uraikan_jam, uraikan_tanggal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

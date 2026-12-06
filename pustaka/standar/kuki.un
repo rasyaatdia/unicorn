@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kuki
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kepala berbentuk a=1; b=2
+# API yang terinventarisasi: __ambil_kuki_dari, ambil_kuki_dari
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

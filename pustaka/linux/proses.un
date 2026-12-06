@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.proses
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor 0 hanya memeriksa apakah proses ada
+# API yang terinventarisasi: id_proses, id_induk, id_pengguna, kirim_sinyal, keluar
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.perubahanberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: potret ukuran dan waktu ubah, lalu cek apakah sudah berbeda
+# API yang terinventarisasi: __potret, pantau_berkas, berkas_berubah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

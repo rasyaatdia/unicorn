@@ -1,0 +1,10 @@
+fungsi baca_global()
+    kembalikan nilai_global
+tutup fungsi
+
+buat nilai_global = 42
+
+program "B28 Forward Global"
+    cetak baca_global()
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.direktori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan direktori: hasil 1 berhasil, 0 gagal
+# API yang terinventarisasi: buat_direktori, hapus_direktori, pindah_direktori
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

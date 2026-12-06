@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.hasil
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hasil yang bisa sukses atau gagal. h: [sukses][nilai atau kode galat]
+# API yang terinventarisasi: __hasil_buat, hasil_sukses, hasil_gagal, hasil_berhasil, hasil_nilai, hasil_kode
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

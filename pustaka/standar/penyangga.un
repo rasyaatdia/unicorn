@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penyangga
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusun teks panjang sedikit demi sedikit. p: [muat][panjang][isi]
+# API yang terinventarisasi: penyangga_baru, panjang_penyangga, __penyangga_byte, penyangga_tambah, penyangga_tambah_angka, __penyangga_teks, penyangga_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

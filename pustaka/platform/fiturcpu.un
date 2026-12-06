@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.fiturcpu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: cari kata (misalnya "aes" atau "asimd") di /proc/cpuinfo
+# API yang terinventarisasi: punya_fitur
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

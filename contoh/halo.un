@@ -1,0 +1,4 @@
+program "Halo VieUnicorn"
+    cetak "Halo, dunia!"
+selesai
+akhir

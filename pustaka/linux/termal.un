@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.termal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __trm_angka, __trm_baris, suhu_zona_nol, jenis_zona_nol
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

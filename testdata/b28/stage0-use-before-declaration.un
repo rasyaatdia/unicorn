@@ -1,0 +1,5 @@
+program "B28 Declaration Order"
+    cetak nilai_global
+    buat nilai_global = 42
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.berkasinti
+# Pencipta dan pengembang: Rasya
+# Ringkasan: paksa isi berkas ditulis ke penyimpanan; 0 = berhasil
+# API yang terinventarisasi: sinkron_berkas, sinkron_data
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

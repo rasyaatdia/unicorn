@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.arm32
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: di_arm32
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

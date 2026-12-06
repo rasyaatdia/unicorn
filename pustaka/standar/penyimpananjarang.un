@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penyimpananjarang
+# Pencipta dan pengembang: Rasya
+# Ringkasan: larik jarang: indeks boleh sangat besar, hanya yang diisi memakai tempat
+# API yang terinventarisasi: jarang_baru, __letak_jarang, jarang_isi, jarang_ambil, jarang_banyak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.pengecualian
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor sinyal untuk kesalahan umum di Linux
+# API yang terinventarisasi: sinyal_instruksi_salah, sinyal_bus, sinyal_hitung, sinyal_segmentasi, kode_keluar_sinyal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

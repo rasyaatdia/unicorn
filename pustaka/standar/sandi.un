@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.sandi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: sandi geser (Caesar). Hanya untuk permainan, BUKAN pengaman
+# API yang terinventarisasi: __geser_huruf, geser_huruf
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

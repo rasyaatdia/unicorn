@@ -1,0 +1,11 @@
+program "Native Decimal Runner Array"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat nilai = larik_desimal(3)
+    cetak nilai[0]
+    nilai[1] = 2.5
+    cetak nilai[1]
+selesai
+akhir

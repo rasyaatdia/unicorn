@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.perakit
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membuat kode mesin arm64 (satu instruksi = angka 32 bit)
+# API yang terinventarisasi: rakit_movz, rakit_add, rakit_sub, rakit_ret, rakit_nop, rakit_svc
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.refleksi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.refleksi: nanya soal nilai pas program jalan
+# API yang terinventarisasi: refleksi_jumlah_isian, refleksi_bisa_dipanggil, refleksi_panggil, refleksi_panjang_larik
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

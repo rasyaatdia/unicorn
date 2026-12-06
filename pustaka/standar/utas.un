@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.utas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.utas: ngerjain beberapa hal barengan. memorinya dipakai bareng.
+# API yang terinventarisasi: utas_masuk_dalam, utas_baru, utas_jalan, utas_tunggu, utas_giliran, utas_aku
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

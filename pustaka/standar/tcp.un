@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.tcp
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perlu juga: #masukan <standar.soket>
+# API yang terinventarisasi: tcp_dengar_lokal, tcp_hubungi, tcp_jawab
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

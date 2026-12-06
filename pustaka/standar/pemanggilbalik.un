@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pemanggilbalik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: daftar fungsi per nomor peristiwa. t: [n][nomor, fungsi]; fungsinya berisi satu isian
+# API yang terinventarisasi: balik_baru, balik_daftar, balik_picu, balik_lepas
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

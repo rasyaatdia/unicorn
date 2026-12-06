@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.atribut
+# Pencipta dan pengembang: Rasya
+# Ringkasan: keterangan angka yang ditempel pada (benda, kunci). t: [n][benda, kunci, nilai]
+# API yang terinventarisasi: atribut_baru, __atribut_cari, atribut_pasang, atribut_ada, atribut_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

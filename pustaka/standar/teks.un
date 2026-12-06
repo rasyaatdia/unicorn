@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.teks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan teks
+# API yang terinventarisasi: __panjang, __sama, panjang, teks_sama, __gabung, __cetak, __salin, potong, __cari, cari, __tulis_angka, angka_ke_teks, __angka, teks_ke_angka, __baca, baca_teks, __satu_huruf, ganti_baris, kutip, __tulis_bulat, __tulis_desimal, __cetak_desimal
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

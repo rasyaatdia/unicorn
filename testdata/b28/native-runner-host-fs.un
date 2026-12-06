@@ -1,0 +1,11 @@
+program "B28 Native CFIR Runner Host Filesystem"
+    fungsi cadangan(x)
+        kembalikan x
+    tutup fungsi
+
+    buat jalur = argumen_ke(0)
+    buat ditulis = tulis_berkas(jalur, "native-cfir-filesystem-ok")
+    buat isi = baca_berkas(jalur)
+    cetak isi
+selesai
+akhir

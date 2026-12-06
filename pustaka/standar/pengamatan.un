@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengamatan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: penghitung kejadian bernomor 0 sampai 63
+# API yang terinventarisasi: amati_baru, amati, amatan, amatan_total
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

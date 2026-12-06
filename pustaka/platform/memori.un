@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.memori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: __info_memori, total_memori_mb, bebas_memori_mb
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

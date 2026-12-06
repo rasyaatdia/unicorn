@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pemasangan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: banyaknya titik pasang yang terlihat proses ini
+# API yang terinventarisasi: jumlah_pemasangan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

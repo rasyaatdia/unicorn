@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.opsional
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nilai yang boleh kosong. o: [ada][nilai]
+# API yang terinventarisasi: opsi_isi, opsi_kosong, opsi_ada, opsi_atau
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

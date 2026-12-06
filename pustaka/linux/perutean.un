@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.perutean
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __prt_hitung, baris_rute
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

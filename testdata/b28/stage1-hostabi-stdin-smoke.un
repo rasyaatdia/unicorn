@@ -1,0 +1,9 @@
+fungsi stage1_stdin_penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Stage 1 Native Host Stdin Smoke"
+    buat isi = baca_teks()
+    cetak isi
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.arm64
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1 kalau kernel melaporkan mesin "aarch64"
+# API yang terinventarisasi: di_arm64, lebar_penunjuk
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

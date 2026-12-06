@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.panggilansistem
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor panggilan kernel untuk arm64
+# API yang terinventarisasi: nomor_buka, nomor_tutup, nomor_baca, nomor_tulis, nomor_keluar
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

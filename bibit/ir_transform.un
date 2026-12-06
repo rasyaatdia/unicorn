@@ -1,0 +1,543 @@
+# IR Transformation Bootstrap 14.
+# Membuat overlay AST yang tidak merusak tabel asli dari Reader B11/B12.
+# Transformasi awal dibatasi pada constant folding integer, boolean, teks,
+# unary minus, dan operator yang aman. Node yang dikonsumsi ditandai nonaktif.
+# Graph overlay dibangun ulang dan divalidasi; .uir sumber tidak diubah.
+
+fungsi irt_gagal(teks pesan)
+    ubah irt_galat = pesan
+    ubah irt_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi irt_baca_angka(indeks)
+    ubah irt_nilai_valid = 0
+    ubah irt_nilai_angka = 0
+    jika indeks kurang dari 0 atau indeks lebih dari irb_expression_count - 1
+        kembalikan 0
+    tutup jika
+    jika irt_active[indeks] bukan 1 atau irt_expression_kind[indeks] bukan "angka"
+        kembalikan 0
+    tutup jika
+    buat isi = irt_expression_text[indeks]
+    jika cari(isi, ".") lebih dari -1
+        kembalikan 0
+    tutup jika
+    buat nilai = teks_ke_angka(isi)
+    jika angka_ke_teks(nilai) bukan isi
+        kembalikan 0
+    tutup jika
+    ubah irt_nilai_angka = nilai
+    ubah irt_nilai_valid = 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi irt_baca_boolean(indeks)
+    ubah irt_boolean_valid = 0
+    ubah irt_boolean_nilai = 0
+    jika indeks kurang dari 0 atau indeks lebih dari irb_expression_count - 1
+        kembalikan 0
+    tutup jika
+    jika irt_active[indeks] bukan 1 atau irt_expression_kind[indeks] bukan "boolean"
+        kembalikan 0
+    tutup jika
+    jika irt_expression_text[indeks] sama dengan "benar"
+        ubah irt_boolean_nilai = 1
+        ubah irt_boolean_valid = 1
+        kembalikan 1
+    tutup jika
+    jika irt_expression_text[indeks] sama dengan "salah"
+        ubah irt_boolean_nilai = 0
+        ubah irt_boolean_valid = 1
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irt_tulis_lipatan(indeks, teks jenis, teks isi)
+    buat kiri = irt_expression_left[indeks]
+    buat kanan = irt_expression_right[indeks]
+    buat awal_arg = irt_expression_arg_offsets[indeks]
+    buat banyak_arg = irt_expression_arg_counts[indeks]
+
+    ubah irt_expression_kind[indeks] = jenis
+    ubah irt_expression_text[indeks] = isi
+    ubah irt_expression_left[indeks] = -1
+    ubah irt_expression_right[indeks] = -1
+    ubah irt_expression_arg_counts[indeks] = 0
+    ubah irt_folded_count = irt_folded_count + 1
+
+    # Anak yang digabung ke konstanta tidak lagi menjadi node aktif.
+    jika kiri lebih dari -1
+        irt_matikan_subpohon(kiri)
+    tutup jika
+    jika kanan lebih dari -1
+        irt_matikan_subpohon(kanan)
+    tutup jika
+    buat a = 0
+    selama a kurang dari banyak_arg
+        irt_matikan_subpohon(irt_expression_args[awal_arg + a])
+        ubah a = a + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irt_matikan_subpohon(akar)
+    jika akar kurang dari 0 atau akar lebih dari irb_expression_count - 1
+        kembalikan 0
+    tutup jika
+    buat tumpukan = larik(irb_expression_count)
+    buat puncak = 0
+    ubah tumpukan[puncak] = akar
+    selama puncak lebih dari -1
+        buat node = tumpukan[puncak]
+        ubah puncak = puncak - 1
+        jika irt_active[node] sama dengan 1
+            ubah irt_active[node] = 0
+            buat offset = irg_expression_child_offsets[node]
+            buat banyak = irg_expression_child_counts[node]
+            buat a = 0
+            selama a kurang dari banyak
+                buat anak = irg_expression_children[offset + a]
+                jika anak lebih dari -1 dan anak kurang dari irb_expression_count
+                    ubah puncak = puncak + 1
+                    ubah tumpukan[puncak] = anak
+                tutup jika
+                ubah a = a + 1
+            tutup selama
+        tutup jika
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irt_lipat_unary(indeks)
+    buat operasi = irt_expression_text[indeks]
+    buat anak = irt_expression_left[indeks]
+    jika anak kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika operasi sama dengan "-"
+        jika irt_baca_angka(anak) sama dengan 1
+            buat hasil = 0 - irt_nilai_angka
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(hasil))
+            kembalikan 1
+        tutup jika
+    lainnya jika operasi sama dengan "bukan"
+        jika irt_baca_boolean(anak) sama dengan 1
+            jika irt_boolean_nilai sama dengan 1
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            tutup jika
+            kembalikan 1
+        tutup jika
+        jika irt_baca_angka(anak) sama dengan 1
+            jika irt_nilai_angka sama dengan 0
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        tutup jika
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irt_lipat_binary(indeks)
+    buat operasi = irt_expression_text[indeks]
+    buat kiri = irt_expression_left[indeks]
+    buat kanan = irt_expression_right[indeks]
+    jika kiri kurang dari 0 atau kanan kurang dari 0
+        kembalikan 0
+    tutup jika
+
+    # Operasi numerik integer. Desimal sengaja dibiarkan apa adanya.
+    buat kiri_angka = 0
+    buat kanan_angka = 0
+    buat kedua_angka = 0
+    jika irt_baca_angka(kiri) sama dengan 1
+        ubah kiri_angka = irt_nilai_angka
+        jika irt_baca_angka(kanan) sama dengan 1
+            ubah kanan_angka = irt_nilai_angka
+            ubah kedua_angka = 1
+        tutup jika
+    tutup jika
+
+    jika kedua_angka sama dengan 1
+        jika operasi sama dengan "+"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka + kanan_angka))
+            kembalikan 1
+        lainnya jika operasi sama dengan "-"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka - kanan_angka))
+            kembalikan 1
+        lainnya jika operasi sama dengan "*"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka * kanan_angka))
+            kembalikan 1
+        lainnya jika operasi sama dengan "/"
+            jika kanan_angka bukan 0
+                irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka / kanan_angka))
+                kembalikan 1
+            tutup jika
+        lainnya jika operasi sama dengan "%"
+            jika kanan_angka bukan 0
+                irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka % kanan_angka))
+                kembalikan 1
+            tutup jika
+        lainnya jika operasi sama dengan "lebih dari"
+            jika kiri_angka lebih dari kanan_angka
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "kurang dari"
+            jika kiri_angka kurang dari kanan_angka
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "sama dengan"
+            jika kiri_angka sama dengan kanan_angka
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "bukan"
+            jika kiri_angka bukan kanan_angka
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "bitdan"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka bitdan kanan_angka))
+            kembalikan 1
+        lainnya jika operasi sama dengan "bitatau"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka bitatau kanan_angka))
+            kembalikan 1
+        lainnya jika operasi sama dengan "bitxor"
+            irt_tulis_lipatan(indeks, "angka", angka_ke_teks(kiri_angka bitxor kanan_angka))
+            kembalikan 1
+        tutup jika
+    tutup jika
+
+    # Boolean murni dan operasi logika hanya dilipat jika kedua sisi literal.
+    buat kiri_bool = 0
+    buat kanan_bool = 0
+    buat kedua_boolean = 0
+    jika irt_baca_boolean(kiri) sama dengan 1
+        ubah kiri_bool = irt_boolean_nilai
+        jika irt_baca_boolean(kanan) sama dengan 1
+            ubah kanan_bool = irt_boolean_nilai
+            ubah kedua_boolean = 1
+        tutup jika
+    tutup jika
+    jika kedua_boolean sama dengan 1
+        jika operasi sama dengan "dan"
+            jika kiri_bool sama dengan 1 dan kanan_bool sama dengan 1
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "atau"
+            jika kiri_bool sama dengan 1 atau kanan_bool sama dengan 1
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "sama dengan"
+            jika kiri_bool sama dengan kanan_bool
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        lainnya jika operasi sama dengan "bukan"
+            jika kiri_bool bukan kanan_bool
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        tutup jika
+    tutup jika
+
+    # Penggabungan teks literal tidak menjalankan fungsi eksternal.
+    jika operasi sama dengan "+" dan irt_expression_kind[kiri] sama dengan "teks" dan irt_expression_kind[kanan] sama dengan "teks"
+        irt_tulis_lipatan(indeks, "teks", irt_expression_text[kiri] + irt_expression_text[kanan])
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "sama dengan" atau operasi sama dengan "bukan"
+        jika irt_expression_kind[kiri] sama dengan "teks" dan irt_expression_kind[kanan] sama dengan "teks"
+            buat sama = 0
+            jika irt_expression_text[kiri] sama dengan irt_expression_text[kanan]
+                ubah sama = 1
+            tutup jika
+            jika operasi sama dengan "bukan"
+                jika sama sama dengan 1
+                    ubah sama = 0
+                lainnya
+                    ubah sama = 1
+                tutup jika
+            tutup jika
+            jika sama sama dengan 1
+                irt_tulis_lipatan(indeks, "boolean", "benar")
+            lainnya
+                irt_tulis_lipatan(indeks, "boolean", "salah")
+            tutup jika
+            kembalikan 1
+        tutup jika
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irt_lipat_satu(indeks)
+    jika irt_active[indeks] bukan 1
+        kembalikan 0
+    tutup jika
+    jika irt_expression_kind[indeks] sama dengan "unary"
+        kembalikan irt_lipat_unary(indeks)
+    tutup jika
+    jika irt_expression_kind[indeks] sama dengan "binary"
+        kembalikan irt_lipat_binary(indeks)
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irt_bangun_graph_overlay()
+    buat jumlah = irb_expression_count
+    buat total_edge = 0
+    buat i = 0
+    selama i kurang dari jumlah
+        ubah irt_expression_child_counts[i] = 0
+        jika irt_active[i] sama dengan 1
+            jika irt_expression_left[i] lebih dari -1
+                ubah irt_expression_child_counts[i] = irt_expression_child_counts[i] + 1
+            tutup jika
+            jika irt_expression_right[i] lebih dari -1
+                ubah irt_expression_child_counts[i] = irt_expression_child_counts[i] + 1
+            tutup jika
+            ubah irt_expression_child_counts[i] = irt_expression_child_counts[i] + irt_expression_arg_counts[i]
+        tutup jika
+        ubah total_edge = total_edge + irt_expression_child_counts[i]
+        ubah i = i + 1
+    tutup selama
+
+    ubah irt_expression_child_offsets = larik(jumlah)
+    ubah irt_expression_children = larik(total_edge)
+    ubah irt_expression_parent = larik(jumlah)
+    ubah irt_expression_parent_counts = larik(jumlah)
+    ubah irt_expression_root_counts = larik(jumlah)
+    ubah irt_expression_roots = larik(jumlah)
+    ubah irt_expression_root_count = 0
+    ubah i = 0
+    selama i kurang dari jumlah
+        ubah irt_expression_parent[i] = -1
+        ubah irt_expression_parent_counts[i] = 0
+        ubah irt_expression_root_counts[i] = 0
+        ubah i = i + 1
+    tutup selama
+
+    buat offset = 0
+    ubah i = 0
+    selama i kurang dari jumlah
+        ubah irt_expression_child_offsets[i] = offset
+        jika irt_active[i] sama dengan 1
+            buat kiri = irt_expression_left[i]
+            buat kanan = irt_expression_right[i]
+            jika kiri lebih dari -1
+                jika kiri lebih dari jumlah - 1 atau irt_active[kiri] bukan 1
+                    irt_gagal("edge overlay menunjuk node tidak aktif atau di luar rentang")
+                    kembalikan 0
+                tutup jika
+                ubah irt_expression_children[offset] = kiri
+                ubah offset = offset + 1
+                ubah irt_expression_parent_counts[kiri] = irt_expression_parent_counts[kiri] + 1
+                ubah irt_expression_parent[kiri] = i
+            tutup jika
+            jika kanan lebih dari -1
+                jika kanan lebih dari jumlah - 1 atau irt_active[kanan] bukan 1
+                    irt_gagal("edge kanan overlay menunjuk node tidak aktif atau di luar rentang")
+                    kembalikan 0
+                tutup jika
+                ubah irt_expression_children[offset] = kanan
+                ubah offset = offset + 1
+                ubah irt_expression_parent_counts[kanan] = irt_expression_parent_counts[kanan] + 1
+                ubah irt_expression_parent[kanan] = i
+            tutup jika
+            buat awal_arg = irt_expression_arg_offsets[i]
+            buat banyak_arg = irt_expression_arg_counts[i]
+            buat a = 0
+            selama a kurang dari banyak_arg
+                buat anak = irt_expression_args[awal_arg + a]
+                jika anak kurang dari 0 atau anak lebih dari jumlah - 1 atau irt_active[anak] bukan 1
+                    irt_gagal("argumen overlay menunjuk node tidak aktif atau di luar rentang")
+                    kembalikan 0
+                tutup jika
+                ubah irt_expression_children[offset] = anak
+                ubah offset = offset + 1
+                ubah irt_expression_parent_counts[anak] = irt_expression_parent_counts[anak] + 1
+                ubah irt_expression_parent[anak] = i
+                ubah a = a + 1
+            tutup selama
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    # Root dari AST asli harus tetap aktif; folding root hanya mengganti nilainya.
+    buat r = 0
+    selama r kurang dari irg_expression_root_count
+        buat akar = irg_expression_roots[r]
+        jika akar kurang dari 0 atau akar lebih dari jumlah - 1 atau irt_active[akar] bukan 1
+            irt_gagal("root ekspresi hilang setelah transformasi")
+            kembalikan 0
+        tutup jika
+        ubah irt_expression_roots[irt_expression_root_count] = akar
+        ubah irt_expression_root_counts[akar] = irt_expression_root_counts[akar] + 1
+        jika irt_expression_root_counts[akar] lebih dari 1
+            irt_gagal("root overlay dipakai lebih dari satu statement")
+            kembalikan 0
+        tutup jika
+        ubah irt_expression_root_count = irt_expression_root_count + 1
+        ubah r = r + 1
+    tutup selama
+
+    # Setiap node aktif harus menjadi root atau mempunyai satu parent.
+    ubah i = 0
+    selama i kurang dari jumlah
+        jika irt_active[i] sama dengan 1
+            jika irt_expression_parent_counts[i] sama dengan 0
+                jika irt_expression_root_counts[i] bukan 1
+                    irt_gagal("node aktif overlay tidak terhubung ke root")
+                    kembalikan 0
+                tutup jika
+            lainnya
+                jika irt_expression_parent_counts[i] bukan 1 atau irt_expression_root_counts[i] bukan 0
+                    irt_gagal("parent overlay ganda atau node sekaligus root")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        lainnya
+            jika irt_expression_parent_counts[i] bukan 0 atau irt_expression_root_counts[i] bukan 0
+                irt_gagal("node nonaktif masih direferensikan graph overlay")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irt_transformasi()
+    ubah irt_galat = ""
+    ubah irt_selesai = 0
+    ubah irt_folded_count = 0
+    ubah irt_removed_count = 0
+    jika irb_galat bukan "" atau irb_akar kurang dari 0 atau irb_node_jumlah kurang dari 1
+        irt_gagal("Reader belum berhasil memuat dokumen AST")
+        kembalikan 0
+    tutup jika
+    jika irg_bangun() sama dengan 0
+        irt_gagal("graph awal tidak valid: " + irg_galat)
+        kembalikan 0
+    tutup jika
+
+    buat jumlah = irb_expression_count
+    ubah irt_expression_kind = larik(jumlah)
+    ubah irt_expression_text = larik(jumlah)
+    ubah irt_expression_left = larik(jumlah)
+    ubah irt_expression_right = larik(jumlah)
+    ubah irt_expression_arg_offsets = larik(jumlah)
+    ubah irt_expression_arg_counts = larik(jumlah)
+    ubah irt_expression_args = larik(panjang(irb_expression_args))
+    ubah irt_active = larik(jumlah)
+    ubah irt_expression_child_offsets = []
+    ubah irt_expression_child_counts = larik(jumlah)
+    ubah irt_expression_children = []
+    ubah irt_expression_parent = []
+    ubah irt_expression_parent_counts = []
+    ubah irt_expression_root_counts = []
+    ubah irt_expression_roots = []
+    ubah irt_expression_root_count = 0
+
+    buat i = 0
+    selama i kurang dari jumlah
+        buat dasar = i * 5
+        ubah irt_expression_kind[i] = irb_expressions[dasar]
+        ubah irt_expression_text[i] = irb_expressions[dasar + 1]
+        ubah irt_expression_left[i] = irb_expressions[dasar + 2]
+        ubah irt_expression_right[i] = irb_expressions[dasar + 3]
+        ubah irt_expression_arg_offsets[i] = irb_expression_arg_offsets[i]
+        ubah irt_expression_arg_counts[i] = irb_expression_arg_counts[i]
+        ubah irt_active[i] = 1
+        ubah i = i + 1
+    tutup selama
+    ubah i = 0
+    selama i kurang dari panjang(irb_expression_args)
+        ubah irt_expression_args[i] = irb_expression_args[i]
+        ubah i = i + 1
+    tutup selama
+
+    # Repeated passes menangani file IR yang indeks child-nya tidak postorder.
+    buat putaran = 0
+    buat berubah = 1
+    selama putaran kurang dari jumlah + 1 dan berubah sama dengan 1
+        buat jumlah_berubah = 0
+        ubah i = 0
+        selama i kurang dari jumlah
+            jika irt_lipat_satu(i) sama dengan 1
+                ubah jumlah_berubah = jumlah_berubah + 1
+            tutup jika
+            ubah i = i + 1
+        tutup selama
+        jika jumlah_berubah sama dengan 0
+            ubah berubah = 0
+        tutup jika
+        ubah putaran = putaran + 1
+    tutup selama
+
+    buat aktif = 0
+    ubah i = 0
+    selama i kurang dari jumlah
+        jika irt_active[i] sama dengan 1
+            ubah aktif = aktif + 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    ubah irt_removed_count = jumlah - aktif
+
+    jika irt_bangun_graph_overlay() sama dengan 0
+        kembalikan 0
+    tutup jika
+    ubah irt_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat irt_galat = ""
+buat irt_selesai = 0
+buat irt_folded_count = 0
+buat irt_removed_count = 0
+buat irt_nilai_valid = 0
+buat irt_nilai_angka = 0
+buat irt_boolean_valid = 0
+buat irt_boolean_nilai = 0
+buat irt_expression_kind = []
+buat irt_expression_text = []
+buat irt_expression_left = []
+buat irt_expression_right = []
+buat irt_expression_arg_offsets = []
+buat irt_expression_arg_counts = []
+buat irt_expression_args = []
+buat irt_active = []
+buat irt_expression_child_offsets = []
+buat irt_expression_child_counts = []
+buat irt_expression_children = []
+buat irt_expression_parent = []
+buat irt_expression_parent_counts = []
+buat irt_expression_root_counts = []
+buat irt_expression_roots = []
+buat irt_expression_root_count = 0

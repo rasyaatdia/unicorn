@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pencatatan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: catatan ditulis ke saluran galat (stderr)
+# API yang terinventarisasi: __catat, catat_info, catat_awas, catat_salah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

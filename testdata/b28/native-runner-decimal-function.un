@@ -1,0 +1,9 @@
+program "Native Decimal Runner Function"
+    fungsi desimal dua_kali(desimal nilai)
+        kembalikan nilai * 2.0
+    tutup fungsi
+
+    buat hasil = dua_kali(1.25)
+    cetak hasil
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penghitungwaktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: stopwatch milidetik. p: [awal]
+# API yang terinventarisasi: __kini_ms, hitung_mulai, hitung_lama, hitung_ulang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

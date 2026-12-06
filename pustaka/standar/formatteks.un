@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.formatteks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1234567 menjadi 1.234.567
+# API yang terinventarisasi: __rata, __rata_kanan, __rata_kiri, __ulang_teks, __ribuan, rata_kanan, rata_kiri, ulang_teks, ribuan
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

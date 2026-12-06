@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.referensi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kotak berisi satu nilai yang bisa dibagi ke fungsi lain
+# API yang terinventarisasi: referensi_baru, referensi_ambil, referensi_taruh, referensi_lepas
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

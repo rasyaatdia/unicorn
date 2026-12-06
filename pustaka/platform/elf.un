@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.elf
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor mesin dari berkas ELF (183 = arm64, 62 = x86-64); 0 kalau bukan ELF
+# API yang terinventarisasi: mesin_elf, berkas_elf
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.hash
+# Pencipta dan pengembang: Rasya
+# Ringkasan: sidik cepat, BUKAN untuk sandi atau keamanan
+# API yang terinventarisasi: hash_djb2, hash_adler32
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.fituratomik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __atm_hwcap, ada_muatan_berurutan_rcpc, ada_atomik_tak_selaras
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

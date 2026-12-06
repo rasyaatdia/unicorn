@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.perangkatbergerak
+# Pencipta dan pengembang: Rasya
+# Ringkasan: sekarang baru mengenali Android
+# API yang terinventarisasi: di_perangkat_bergerak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

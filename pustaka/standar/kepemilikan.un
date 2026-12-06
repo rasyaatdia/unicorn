@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kepemilikan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: catatan pinjaman saat program jalan (bukan diperiksa kompiler): banyak pembaca ATAU satu pengubah
+# API yang terinventarisasi: milik_baru, pinjam_baca, pinjam_ubah, lepas_baca, lepas_ubah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

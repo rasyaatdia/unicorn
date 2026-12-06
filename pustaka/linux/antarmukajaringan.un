@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.antarmukajaringan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __amj_isi, __amj_angka, banyak_antarmuka, mtu_lokal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

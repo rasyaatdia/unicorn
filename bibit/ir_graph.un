@@ -1,0 +1,345 @@
+# IR Graph Reconstruction Bootstrap 13.
+# Mengubah tabel flat-ast-v1 dari ir_reader.un menjadi relasi parent/child.
+# Modul ini tetap ditulis dalam VieUnicorn; tidak memakai decoder graph Go.
+#
+# Statement: urutkan berdasarkan token awal, lalu susun stack berdasarkan depth
+# dan rentang token. Ini menangani record parent yang ditulis parser setelah blok.
+# Expression: bentuk edge left/right/argument_ids, lalu validasi satu parent
+# per node dan satu statement-root untuk setiap pohon ekspresi.
+
+fungsi irg_gagal(teks pesan)
+    ubah irg_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi irg_tambah_akar_pernyataan(indeks)
+    ubah irg_statement_roots[irg_statement_root_count] = indeks
+    ubah irg_statement_root_count = irg_statement_root_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi irg_tambah_anak_pernyataan(induk, anak)
+    jika irg_statement_first_child[induk] kurang dari 0
+        ubah irg_statement_first_child[induk] = anak
+        ubah irg_statement_last_child[induk] = anak
+    lainnya
+        buat sebelumnya = irg_statement_last_child[induk]
+        jika irb_statements[sebelumnya * 9 + 1] lebih dari irb_statements[anak * 9 + 1]
+            irg_gagal("urutan anak statement tidak monoton menurut token awal")
+            kembalikan 0
+        tutup jika
+        ubah irg_statement_next_sibling[sebelumnya] = anak
+        ubah irg_statement_last_child[induk] = anak
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irg_bangun_statement()
+    buat jumlah = irb_statement_count
+    buat kapasitas = irb_token_count + 1
+    ubah irg_statement_parent = larik(jumlah)
+    ubah irg_statement_first_child = larik(jumlah)
+    ubah irg_statement_last_child = larik(jumlah)
+    ubah irg_statement_next_sibling = larik(jumlah)
+    ubah irg_statement_roots = larik(jumlah)
+    ubah irg_statement_bucket = larik(kapasitas)
+    ubah irg_statement_stack = larik(jumlah)
+    ubah irg_statement_root_count = 0
+
+    buat i = 0
+    selama i kurang dari jumlah
+        ubah irg_statement_parent[i] = -1
+        ubah irg_statement_first_child[i] = -1
+        ubah irg_statement_last_child[i] = -1
+        ubah irg_statement_next_sibling[i] = -1
+        ubah irg_statement_stack[i] = -1
+        ubah i = i + 1
+    tutup selama
+    ubah i = 0
+    selama i kurang dari kapasitas
+        ubah irg_statement_bucket[i] = -1
+        ubah i = i + 1
+    tutup selama
+
+    # Satu statement harus memiliki token awal unik agar urutan graph deterministik.
+    ubah i = 0
+    selama i kurang dari jumlah
+        buat dasar = i * 9
+        buat awal = irb_statements[dasar + 1]
+        jika awal kurang dari 0 atau awal lebih dari irb_token_count
+            irg_gagal("token awal statement berada di luar rentang")
+            kembalikan 0
+        tutup jika
+        jika irg_statement_bucket[awal] lebih dari -1
+            irg_gagal("dua statement memakai token awal yang sama")
+            kembalikan 0
+        tutup jika
+        ubah irg_statement_bucket[awal] = i
+        ubah i = i + 1
+    tutup selama
+
+    # Proses node menurut posisi sumber, bukan nomor record flat.
+    buat puncak = -1
+    buat token = 0
+    selama token kurang dari kapasitas
+        buat indeks = irg_statement_bucket[token]
+        jika indeks lebih dari -1
+            buat dasar = indeks * 9
+            buat kedalaman = irb_statements[dasar + 3]
+            buat akhir = irb_statements[dasar + 2]
+
+            selama puncak lebih dari -1
+                buat atas = irg_statement_stack[puncak]
+                buat dasar_atas = atas * 9
+                buat kedalaman_atas = irb_statements[dasar_atas + 3]
+                buat akhir_atas = irb_statements[dasar_atas + 2]
+                jika kedalaman_atas lebih dari kedalaman - 1 atau akhir_atas kurang dari akhir
+                    ubah puncak = puncak - 1
+                lainnya
+                    berhenti
+                tutup jika
+            tutup selama
+
+            jika kedalaman sama dengan 0
+                irg_tambah_akar_pernyataan(indeks)
+            lainnya
+                jika puncak kurang dari 0
+                    irg_gagal("statement bersarang tidak memiliki parent")
+                    kembalikan 0
+                tutup jika
+                buat induk = irg_statement_stack[puncak]
+                buat dasar_induk = induk * 9
+                jika irb_statements[dasar_induk + 3] bukan kedalaman - 1
+                    irg_gagal("kedalaman statement melompat atau parent tidak cocok")
+                    kembalikan 0
+                tutup jika
+                jika irb_statements[dasar_induk + 1] lebih dari token atau irb_statements[dasar_induk + 2] kurang dari akhir
+                    irg_gagal("rentang parent statement tidak mencakup anak")
+                    kembalikan 0
+                tutup jika
+                ubah irg_statement_parent[indeks] = induk
+                jika irg_tambah_anak_pernyataan(induk, indeks) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+
+            ubah puncak = puncak + 1
+            ubah irg_statement_stack[puncak] = indeks
+        tutup jika
+        ubah token = token + 1
+    tutup selama
+
+    # Semua record harus masuk ke root atau menjadi anak tepat satu parent.
+    ubah i = 0
+    selama i kurang dari jumlah
+        jika irg_statement_parent[i] kurang dari 0
+            buat root_ditemukan = 0
+            buat r = 0
+            selama r kurang dari irg_statement_root_count
+                jika irg_statement_roots[r] sama dengan i
+                    ubah root_ditemukan = 1
+                tutup jika
+                ubah r = r + 1
+            tutup selama
+            jika root_ditemukan sama dengan 0
+                irg_gagal("statement terlepas dari root graph")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irg_bangun_ekspresi()
+    buat jumlah = irb_expression_count
+    buat total_edge = 0
+    buat i = 0
+    selama i kurang dari jumlah
+        buat dasar = i * 5
+        buat banyak = irb_expression_arg_counts[i]
+        jika irb_expressions[dasar + 2] lebih dari -1
+            ubah banyak = banyak + 1
+        tutup jika
+        jika irb_expressions[dasar + 3] lebih dari -1
+            ubah banyak = banyak + 1
+        tutup jika
+        ubah irg_expression_child_counts[i] = banyak
+        ubah total_edge = total_edge + banyak
+        ubah i = i + 1
+    tutup selama
+
+    ubah irg_expression_children = larik(total_edge)
+    ubah irg_expression_parent = larik(jumlah)
+    ubah irg_expression_parent_counts = larik(jumlah)
+    ubah irg_expression_root_counts = larik(jumlah)
+    ubah irg_expression_roots = larik(jumlah)
+    ubah irg_expression_root_count = 0
+    ubah i = 0
+    selama i kurang dari jumlah
+        ubah irg_expression_parent[i] = -1
+        ubah irg_expression_parent_counts[i] = 0
+        ubah irg_expression_root_counts[i] = 0
+        ubah i = i + 1
+    tutup selama
+
+    # Statement menjadi root untuk ekspresi yang melekat pada statement tersebut.
+    buat s = 0
+    selama s kurang dari irb_statement_count
+        buat ekspresi = irb_statements[s * 9 + 5]
+        jika ekspresi lebih dari -1
+            ubah irg_expression_root_counts[ekspresi] = irg_expression_root_counts[ekspresi] + 1
+            jika irg_expression_root_counts[ekspresi] lebih dari 1
+                irg_gagal("satu root ekspresi dipakai oleh lebih dari satu statement")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah s = s + 1
+    tutup selama
+
+    # Materialisasi edge dalam urutan kiri, kanan, lalu argumen.
+    ubah irg_expression_child_offsets = larik(jumlah)
+    buat offset = 0
+    ubah i = 0
+    selama i kurang dari jumlah
+        buat dasar = i * 5
+        ubah irg_expression_child_offsets[i] = offset
+        buat kiri = irb_expressions[dasar + 2]
+        buat kanan = irb_expressions[dasar + 3]
+        jika kiri lebih dari -1
+            ubah irg_expression_children[offset] = kiri
+            ubah offset = offset + 1
+            ubah irg_expression_parent_counts[kiri] = irg_expression_parent_counts[kiri] + 1
+            jika irg_expression_parent_counts[kiri] sama dengan 1
+                ubah irg_expression_parent[kiri] = i
+            lainnya
+                irg_gagal("node ekspresi memiliki lebih dari satu parent")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika kanan lebih dari -1
+            ubah irg_expression_children[offset] = kanan
+            ubah offset = offset + 1
+            ubah irg_expression_parent_counts[kanan] = irg_expression_parent_counts[kanan] + 1
+            jika irg_expression_parent_counts[kanan] sama dengan 1
+                ubah irg_expression_parent[kanan] = i
+            lainnya
+                irg_gagal("node ekspresi memiliki lebih dari satu parent")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        buat arg_offset = irb_expression_arg_offsets[i]
+        buat arg_jumlah = irb_expression_arg_counts[i]
+        buat a = 0
+        selama a kurang dari arg_jumlah
+            buat anak = irb_expression_args[arg_offset + a]
+            ubah irg_expression_children[offset] = anak
+            ubah offset = offset + 1
+            ubah irg_expression_parent_counts[anak] = irg_expression_parent_counts[anak] + 1
+            jika irg_expression_parent_counts[anak] sama dengan 1
+                ubah irg_expression_parent[anak] = i
+            lainnya
+                irg_gagal("node argumen ekspresi memiliki lebih dari satu parent")
+                kembalikan 0
+            tutup jika
+            ubah a = a + 1
+        tutup selama
+        ubah i = i + 1
+    tutup selama
+
+    # Tiap komponen wajib tepat satu root. Parent tunggal + root tunggal
+    # menjamin graph ekspresi berupa forest dan menolak siklus/komponen yatim.
+    ubah i = 0
+    selama i kurang dari jumlah
+        jika irg_expression_parent_counts[i] sama dengan 0
+            jika irg_expression_root_counts[i] bukan 1
+                irg_gagal("komponen ekspresi tidak memiliki tepat satu statement-root")
+                kembalikan 0
+            tutup jika
+            ubah irg_expression_roots[irg_expression_root_count] = i
+            ubah irg_expression_root_count = irg_expression_root_count + 1
+        lainnya
+            jika irg_expression_root_counts[i] bukan 0
+                irg_gagal("node ekspresi tidak boleh sekaligus menjadi root dan anak")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    # Telusuri parent setiap node sampai root. Komponen siklik yang tidak
+    # mempunyai root tidak bisa terdeteksi hanya dari hitungan parent lokal.
+    ubah i = 0
+    selama i kurang dari jumlah
+        buat cursor = i
+        buat langkah = 0
+        selama irg_expression_parent[cursor] lebih dari -1 dan langkah kurang dari jumlah + 1
+            ubah cursor = irg_expression_parent[cursor]
+            ubah langkah = langkah + 1
+        tutup selama
+        jika langkah lebih dari jumlah
+            irg_gagal("siklus ekspresi terdeteksi pada komponen tanpa root")
+            kembalikan 0
+        tutup jika
+        jika irg_expression_parent[cursor] kurang dari 0 dan irg_expression_root_counts[cursor] bukan 1
+            irg_gagal("rantai ekspresi tidak berakhir pada statement-root")
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irg_bangun()
+    ubah irg_galat = ""
+    ubah irg_statement_parent = []
+    ubah irg_statement_first_child = []
+    ubah irg_statement_last_child = []
+    ubah irg_statement_next_sibling = []
+    ubah irg_statement_roots = []
+    ubah irg_statement_root_count = 0
+    ubah irg_statement_bucket = []
+    ubah irg_statement_stack = []
+    ubah irg_expression_child_counts = []
+    ubah irg_expression_child_offsets = []
+    ubah irg_expression_children = []
+    ubah irg_expression_parent = []
+    ubah irg_expression_parent_counts = []
+    ubah irg_expression_root_counts = []
+    ubah irg_expression_roots = []
+    ubah irg_expression_root_count = 0
+    jika irb_galat bukan "" atau irb_akar kurang dari 0 atau irb_node_jumlah kurang dari 1
+        irg_gagal("Reader belum berhasil memuat dokumen AST")
+        kembalikan 0
+    tutup jika
+    jika irb_statement_count kurang dari 0 atau irb_expression_count kurang dari 0
+        irg_gagal("metadata jumlah AST dari Reader tidak sah")
+        kembalikan 0
+    tutup jika
+    ubah irg_expression_child_counts = larik(irb_expression_count)
+    jika irg_bangun_statement() sama dengan 0
+        kembalikan 0
+    tutup jika
+    jika irg_bangun_ekspresi() sama dengan 0
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+buat irg_galat = ""
+buat irg_statement_parent = []
+buat irg_statement_first_child = []
+buat irg_statement_last_child = []
+buat irg_statement_next_sibling = []
+buat irg_statement_roots = []
+buat irg_statement_root_count = 0
+buat irg_statement_bucket = []
+buat irg_statement_stack = []
+buat irg_expression_child_counts = []
+buat irg_expression_child_offsets = []
+buat irg_expression_children = []
+buat irg_expression_parent = []
+buat irg_expression_parent_counts = []
+buat irg_expression_root_counts = []
+buat irg_expression_roots = []
+buat irg_expression_root_count = 0

@@ -1,0 +1,522 @@
+# Control-flow instruction stream dan resolusi jump Bootstrap 19.
+# CFIR-0 adalah stream terpisah; VIR-0 dan CFG-0 tidak dimutasi.
+# Layout CFIR record stride 9:
+# [opcode, operand, immediate, source_block, target_block, target_offset,
+#  source_vir_index, source_token, stack_after].
+# target_offset adalah indeks instruksi CFIR, bukan byte offset final.
+
+fungsi ir19_gagal(teks pesan)
+    ubah ir19_galat = pesan
+    ubah ir19_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir19_marker_statement(indeks, teks opcode)
+    jika indeks kurang dari 0 atau indeks lebih dari irb_statement_count - 1
+        kembalikan -1
+    tutup jika
+    buat awal = irl_statement_instruction_offsets[indeks]
+    buat banyak = irl_statement_instruction_counts[indeks]
+    buat i = 0
+    selama i kurang dari banyak
+        buat instruksi = awal + i
+        jika irl_instructions[instruksi * 7] sama dengan opcode
+            kembalikan instruksi
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir19_jenis_block(block)
+    jika block kurang dari 0 atau block lebih dari ir18_block_count - 1
+        kembalikan ""
+    tutup jika
+    kembalikan ir18_blocks[block * 4 + 3]
+ tutup fungsi
+
+fungsi ir19_emit(teks opcode, teks operand, source_block, target_block, target_offset, source_vir, source_token, stack_after)
+    jika ir19_instruction_count lebih dari ir19_instruction_capacity - 1
+        ir19_gagal("kapasitas CFIR-0 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat dasar = ir19_instruction_count * 9
+    ubah ir19_instructions[dasar] = opcode
+    ubah ir19_instructions[dasar + 1] = operand
+    ubah ir19_instructions[dasar + 2] = ir19_pending_immediate
+    ubah ir19_instructions[dasar + 3] = source_block
+    ubah ir19_instructions[dasar + 4] = target_block
+    ubah ir19_instructions[dasar + 5] = target_offset
+    ubah ir19_instructions[dasar + 6] = source_vir
+    ubah ir19_instructions[dasar + 7] = source_token
+    ubah ir19_instructions[dasar + 8] = stack_after
+    ubah ir19_instruction_count = ir19_instruction_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir19_tambah_reloc(instruksi, target, teks jenis)
+    jika target kurang dari 0 atau target lebih dari ir18_block_count - 1
+        ir19_gagal("target relocation berada di luar CFG")
+        kembalikan 0
+    tutup jika
+    jika ir19_reloc_count lebih dari ir19_reloc_capacity - 1
+        ir19_gagal("kapasitas relocation CFIR-0 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat dasar = ir19_reloc_count * 4
+    ubah ir19_relocations[dasar] = instruksi
+    ubah ir19_relocations[dasar + 1] = target
+    ubah ir19_relocations[dasar + 2] = -1
+    ubah ir19_relocations[dasar + 3] = jenis
+    ubah ir19_reloc_count = ir19_reloc_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir19_emit_jump(teks opcode, source_block, target_block, teks jenis, source_vir, source_token, stack_after)
+    buat indeks = ir19_instruction_count
+    ubah ir19_pending_immediate = 0
+    jika ir19_emit(opcode, jenis, source_block, target_block, -1, source_vir, source_token, stack_after) sama dengan 0
+        kembalikan 0
+    tutup jika
+    kembalikan ir19_tambah_reloc(indeks, target_block, jenis)
+ tutup fungsi
+
+fungsi ir19_emit_plain(source_block, source_vir)
+    buat dasar_sumber = source_vir * 7
+    ubah ir19_pending_immediate = irl_instructions[dasar_sumber + 2]
+    kembalikan ir19_emit(irl_instructions[dasar_sumber], irl_instructions[dasar_sumber + 1], source_block, -1, -1, source_vir, irl_instructions[dasar_sumber + 5], irl_instructions[dasar_sumber + 6])
+ tutup fungsi
+
+fungsi ir19_adalah_marker(teks opcode)
+    jika opcode sama dengan "PROGRAM_BEGIN" atau opcode sama dengan "IF_TEST" atau opcode sama dengan "ELSE_IF_TEST" atau opcode sama dengan "ELSE_MARK" atau opcode sama dengan "WHILE_TEST" atau opcode sama dengan "RANGE_LOOP" atau opcode sama dengan "BREAK" atau opcode sama dengan "CONTINUE" atau opcode sama dengan "HALT"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir19_salin_body(block)
+    buat awal = ir18_blocks[block * 4 + 1]
+    buat banyak = ir18_blocks[block * 4 + 2]
+    buat i = 0
+    selama i kurang dari banyak
+        buat sumber = awal + i
+        buat opcode = irl_instructions[sumber * 7]
+        jika ir19_adalah_marker(opcode) sama dengan 0
+            jika ir19_emit_plain(block, sumber) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir19_emit_pasangan_cabang(block, target_true, target_false, teks opcode_false, teks jenis_false, source_vir, source_token, stack_after)
+    jika target_true kurang dari 0 atau target_false kurang dari 0
+        ir19_gagal("cabang CFG tidak memiliki target true/false")
+        kembalikan 0
+    tutup jika
+    buat jenis_true = "TRUE"
+    jika jenis_false sama dengan "LOOP_FALSE"
+        ubah jenis_true = "LOOP_TRUE"
+    tutup jika
+    jika ir19_emit_jump(opcode_false, block, target_false, jenis_false, source_vir, source_token, stack_after) sama dengan 0
+        kembalikan 0
+    tutup jika
+    kembalikan ir19_emit_jump("JUMP", block, target_true, jenis_true, -1, source_token, stack_after)
+ tutup fungsi
+
+fungsi ir19_emit_terminator(block)
+    buat jenis = ir19_jenis_block(block)
+    buat target = -1
+    buat marker = -1
+    buat token = 0
+    buat stack_after = 0
+    jika block sama dengan ir18_entry_block
+        ubah target = ir18_cari_edge(block, "ENTRY")
+        kembalikan ir19_emit_jump("JUMP", block, target, "ENTRY", -1, token, 0)
+    tutup jika
+    jika block sama dengan ir18_exit_block
+        ubah ir19_pending_immediate = 0
+        kembalikan ir19_emit("HALT", "", block, -1, -1, -1, irb_token_count, 0)
+    tutup jika
+
+    buat awal = ir18_blocks[block * 4 + 1]
+    buat banyak = ir18_blocks[block * 4 + 2]
+    jika banyak lebih dari 0
+        buat akhir = awal + banyak - 1
+        ubah token = irl_instructions[akhir * 7 + 5]
+        ubah stack_after = irl_instructions[akhir * 7 + 6]
+    tutup jika
+
+    jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika"
+        jika jenis sama dengan "jika"
+            ubah marker = ir19_marker_statement(block, "IF_TEST")
+        lainnya
+            ubah marker = ir19_marker_statement(block, "ELSE_IF_TEST")
+        tutup jika
+        jika marker kurang dari 0
+            ir19_gagal("marker kondisi IF tidak ditemukan")
+            kembalikan 0
+        tutup jika
+        ubah token = irl_instructions[marker * 7 + 5]
+        ubah stack_after = irl_instructions[marker * 7 + 6]
+        kembalikan ir19_emit_pasangan_cabang(block, ir18_cari_edge(block, "TRUE"), ir18_cari_edge(block, "FALSE"), "JUMP_IF_FALSE", "FALSE", marker, token, stack_after)
+    tutup jika
+
+    jika jenis sama dengan "selama"
+        ubah marker = ir19_marker_statement(block, "WHILE_TEST")
+        jika marker kurang dari 0
+            ir19_gagal("marker kondisi WHILE tidak ditemukan")
+            kembalikan 0
+        tutup jika
+        ubah token = irl_instructions[marker * 7 + 5]
+        ubah stack_after = irl_instructions[marker * 7 + 6]
+        kembalikan ir19_emit_pasangan_cabang(block, ir18_cari_edge(block, "LOOP_TRUE"), ir18_cari_edge(block, "LOOP_FALSE"), "JUMP_IF_FALSE", "LOOP_FALSE", marker, token, stack_after)
+    tutup jika
+
+    jika jenis sama dengan "ulang"
+        ubah marker = ir19_marker_statement(block, "RANGE_LOOP")
+        jika marker kurang dari 0
+            ir19_gagal("marker RANGE LOOP tidak ditemukan")
+            kembalikan 0
+        tutup jika
+        ubah token = irl_instructions[marker * 7 + 5]
+        ubah stack_after = irl_instructions[marker * 7 + 6]
+        kembalikan ir19_emit_pasangan_cabang(block, ir18_cari_edge(block, "LOOP_TRUE"), ir18_cari_edge(block, "LOOP_FALSE"), "ITER_NEXT", "LOOP_FALSE", marker, token, stack_after)
+    tutup jika
+
+    jika jenis sama dengan "lainnya"
+        ubah target = ir18_cari_edge(block, "ELSE")
+        kembalikan ir19_emit_jump("JUMP", block, target, "ELSE", -1, token, stack_after)
+    tutup jika
+    jika jenis sama dengan "berhenti"
+        ubah target = ir18_cari_edge(block, "BREAK")
+        kembalikan ir19_emit_jump("JUMP", block, target, "BREAK", -1, token, stack_after)
+    tutup jika
+    jika jenis sama dengan "lanjut"
+        ubah target = ir18_cari_edge(block, "CONTINUE")
+        kembalikan ir19_emit_jump("JUMP", block, target, "CONTINUE", -1, token, stack_after)
+    tutup jika
+    jika jenis sama dengan "kembalikan" atau jenis sama dengan "gagal"
+        jika ir18_cari_edge(block, "EXIT") bukan ir18_exit_block
+            ir19_gagal("statement terminal tidak terhubung ke EXIT")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+
+    ubah target = ir18_cari_edge(block, "FALLTHROUGH")
+    kembalikan ir19_emit_jump("JUMP", block, target, "FALLTHROUGH", -1, token, stack_after)
+ tutup fungsi
+
+fungsi ir19_resolve_relocations()
+    buat r = 0
+    selama r kurang dari ir19_reloc_count
+        buat dasar_reloc = r * 4
+        buat indeks = ir19_relocations[dasar_reloc]
+        buat target = ir19_relocations[dasar_reloc + 1]
+        jika target kurang dari 0 atau target lebih dari ir19_block_count - 1
+            ir19_gagal("relocation menunjuk block yang tidak ada")
+            kembalikan 0
+        tutup jika
+        buat offset = ir19_block_offsets[target]
+        jika offset kurang dari 0 atau offset lebih dari ir19_instruction_count - 1
+            ir19_gagal("offset target jump belum tersedia")
+            kembalikan 0
+        tutup jika
+        ubah ir19_relocations[dasar_reloc + 2] = offset
+        ubah ir19_instructions[indeks * 9 + 5] = offset
+        ubah r = r + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir19_verifikasi()
+    jika ir19_block_count bukan ir18_block_count atau ir19_block_count kurang dari 2
+        ir19_gagal("jumlah block CFIR-0 tidak cocok dengan CFG-0")
+        kembalikan 0
+    tutup jika
+    jika ir19_instruction_count kurang dari 2
+        ir19_gagal("CFIR-0 terlalu pendek")
+        kembalikan 0
+    tutup jika
+    jika ir19_block_offsets[ir18_entry_block] bukan 0
+        ir19_gagal("ENTRY harus menjadi block pertama CFIR-0")
+        kembalikan 0
+    tutup jika
+    jika ir19_block_offsets[ir18_exit_block] bukan ir19_instruction_count - 1
+        ir19_gagal("EXIT harus menjadi block terakhir CFIR-0")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[ir19_block_offsets[ir18_entry_block] * 9] bukan "JUMP"
+        ir19_gagal("ENTRY harus diakhiri JUMP")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[ir19_block_offsets[ir18_exit_block] * 9] bukan "HALT"
+        ir19_gagal("EXIT harus berisi HALT")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[ir19_block_offsets[ir18_entry_block] * 9 + 4] bukan ir18_cari_edge(ir18_entry_block, "ENTRY")
+        ir19_gagal("JUMP ENTRY tidak cocok dengan edge CFG")
+        kembalikan 0
+    tutup jika
+
+    buat cursor = 0
+    buat block = ir18_entry_block
+    jika ir19_block_offsets[block] bukan cursor
+        ir19_gagal("offset block ENTRY tidak kontigu")
+        kembalikan 0
+    tutup jika
+    ubah cursor = cursor + ir19_block_instruction_counts[block]
+    buat i = 0
+    selama i kurang dari irb_statement_count
+        jika ir19_block_offsets[i] bukan cursor
+            ir19_gagal("layout statement block tidak kontigu")
+            kembalikan 0
+        tutup jika
+        ubah cursor = cursor + ir19_block_instruction_counts[i]
+        ubah i = i + 1
+    tutup selama
+    jika ir19_block_offsets[ir18_exit_block] bukan cursor
+        ir19_gagal("offset EXIT tidak mengikuti seluruh statement")
+        kembalikan 0
+    tutup jika
+
+    ubah i = 0
+    buat jumlah_halt = 0
+    buat jumlah_branch = 0
+    selama i kurang dari ir19_instruction_count
+        buat dasar = i * 9
+        buat opcode = ir19_instructions[dasar]
+        jika opcode sama dengan ""
+            ir19_gagal("opcode CFIR-0 kosong")
+            kembalikan 0
+        tutup jika
+        jika opcode sama dengan "HALT"
+            ubah jumlah_halt = jumlah_halt + 1
+            jika i bukan ir19_instruction_count - 1
+                ir19_gagal("HALT CFIR-0 harus menjadi instruksi terakhir")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika opcode sama dengan "JUMP" atau opcode sama dengan "JUMP_IF_FALSE" atau opcode sama dengan "ITER_NEXT"
+            ubah jumlah_branch = jumlah_branch + 1
+            buat target = ir19_instructions[dasar + 4]
+            buat offset = ir19_instructions[dasar + 5]
+            jika target kurang dari 0 atau target lebih dari ir19_block_count - 1
+                ir19_gagal("instruksi jump memiliki target block di luar rentang")
+                kembalikan 0
+            tutup jika
+            jika offset bukan ir19_block_offsets[target]
+                ir19_gagal("offset jump tidak cocok dengan target block")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika jumlah_halt bukan 1
+        ir19_gagal("CFIR-0 harus memiliki tepat satu HALT")
+        kembalikan 0
+    tutup jika
+    jika jumlah_branch bukan ir19_reloc_count
+        ir19_gagal("jumlah branch tidak cocok dengan relocation")
+        kembalikan 0
+    tutup jika
+
+    buat r = 0
+    selama r kurang dari ir19_reloc_count
+        buat dasar_reloc = r * 4
+        buat indeks_reloc = ir19_relocations[dasar_reloc]
+        buat target_reloc = ir19_relocations[dasar_reloc + 1]
+        buat offset_reloc = ir19_relocations[dasar_reloc + 2]
+        jika indeks_reloc kurang dari 0 atau indeks_reloc lebih dari ir19_instruction_count - 1
+            ir19_gagal("indeks instruksi relocation di luar rentang")
+            kembalikan 0
+        tutup jika
+        jika target_reloc kurang dari 0 atau target_reloc lebih dari ir19_block_count - 1
+            ir19_gagal("target block relocation di luar rentang")
+            kembalikan 0
+        tutup jika
+        jika offset_reloc bukan ir19_block_offsets[target_reloc] atau ir19_instructions[indeks_reloc * 9 + 5] bukan offset_reloc
+            ir19_gagal("relocation belum terselesaikan secara konsisten")
+            kembalikan 0
+        tutup jika
+        jika ir19_instructions[indeks_reloc * 9] bukan "JUMP" dan ir19_instructions[indeks_reloc * 9] bukan "JUMP_IF_FALSE" dan ir19_instructions[indeks_reloc * 9] bukan "ITER_NEXT"
+            ir19_gagal("relocation tidak menunjuk instruksi branch")
+            kembalikan 0
+        tutup jika
+        buat block_reloc = ir19_instructions[indeks_reloc * 9 + 3]
+        buat jenis_reloc = ir19_relocations[dasar_reloc + 3]
+        jika ir19_instructions[indeks_reloc * 9 + 1] bukan jenis_reloc
+            ir19_gagal("jenis relocation tidak cocok dengan operand branch")
+            kembalikan 0
+        tutup jika
+        jika block_reloc kurang dari 0 atau block_reloc lebih dari ir19_block_count - 1
+            ir19_gagal("sumber relocation berada di luar CFG")
+            kembalikan 0
+        tutup jika
+        jika ir18_cari_edge(block_reloc, jenis_reloc) bukan target_reloc
+            ir19_gagal("relocation tidak cocok dengan edge CFG sumber")
+            kembalikan 0
+        tutup jika
+        ubah r = r + 1
+    tutup selama
+
+    ubah i = 0
+    selama i kurang dari irb_statement_count
+        buat awal = ir19_block_offsets[i]
+        buat banyak = ir19_block_instruction_counts[i]
+        jika banyak kurang dari 1
+            ir19_gagal("statement tidak memiliki terminator CFIR-0")
+            kembalikan 0
+        tutup jika
+        buat akhir = awal + banyak - 1
+        buat jenis = ir19_jenis_block(i)
+        buat opcode_akhir = ir19_instructions[akhir * 9]
+        jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika" atau jenis sama dengan "selama" atau jenis sama dengan "ulang"
+            jika banyak kurang dari 2
+                ir19_gagal("conditional block membutuhkan dua instruksi terminator")
+                kembalikan 0
+            tutup jika
+            jika ir19_instructions[(akhir - 1) * 9] bukan "JUMP_IF_FALSE" dan ir19_instructions[(akhir - 1) * 9] bukan "ITER_NEXT"
+                ir19_gagal("conditional block kehilangan branch bersyarat")
+                kembalikan 0
+            tutup jika
+            jika opcode_akhir bukan "JUMP"
+                ir19_gagal("conditional block kehilangan jump true")
+                kembalikan 0
+            tutup jika
+            buat instruksi_kondisi = akhir - 1
+            buat target_true_block = ir19_instructions[akhir * 9 + 4]
+            buat target_false_block = ir19_instructions[instruksi_kondisi * 9 + 4]
+            jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika"
+                jika ir19_instructions[instruksi_kondisi * 9] bukan "JUMP_IF_FALSE" atau target_false_block bukan ir18_cari_edge(i, "FALSE") atau target_true_block bukan ir18_cari_edge(i, "TRUE")
+                    ir19_gagal("target conditional IF tidak cocok dengan edge CFG")
+                    kembalikan 0
+                tutup jika
+            lainnya jika jenis sama dengan "selama"
+                jika ir19_instructions[instruksi_kondisi * 9] bukan "JUMP_IF_FALSE" atau target_false_block bukan ir18_cari_edge(i, "LOOP_FALSE") atau target_true_block bukan ir18_cari_edge(i, "LOOP_TRUE")
+                    ir19_gagal("target WHILE tidak cocok dengan edge CFG")
+                    kembalikan 0
+                tutup jika
+            lainnya
+                jika ir19_instructions[instruksi_kondisi * 9] bukan "ITER_NEXT" atau target_false_block bukan ir18_cari_edge(i, "LOOP_FALSE") atau target_true_block bukan ir18_cari_edge(i, "LOOP_TRUE")
+                    ir19_gagal("target RANGE LOOP tidak cocok dengan edge CFG")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        lainnya jika jenis bukan "kembalikan" dan jenis bukan "gagal"
+            jika opcode_akhir bukan "JUMP"
+                ir19_gagal("basic block tidak diakhiri JUMP")
+                kembalikan 0
+            tutup jika
+            buat target_sekuensial = -1
+            buat jenis_sekuensial = "FALLTHROUGH"
+            jika jenis sama dengan "lainnya"
+                ubah jenis_sekuensial = "ELSE"
+            tutup jika
+            jika jenis sama dengan "berhenti"
+                ubah jenis_sekuensial = "BREAK"
+            tutup jika
+            jika jenis sama dengan "lanjut"
+                ubah jenis_sekuensial = "CONTINUE"
+            tutup jika
+            ubah target_sekuensial = ir18_cari_edge(i, jenis_sekuensial)
+            jika ir19_instructions[akhir * 9 + 4] bukan target_sekuensial atau ir19_instructions[akhir * 9 + 1] bukan jenis_sekuensial
+                ir19_gagal("target JUMP statement tidak cocok dengan edge CFG")
+                kembalikan 0
+            tutup jika
+        lainnya
+            jika opcode_akhir bukan "RETURN" dan opcode_akhir bukan "RETURN_VOID" dan opcode_akhir bukan "THROW" dan opcode_akhir bukan "THROW_DEFAULT"
+                ir19_gagal("statement terminal kehilangan instruksi return/throw")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir19_bangun()
+    ubah ir19_galat = ""
+    ubah ir19_selesai = 0
+    ubah ir19_instruction_count = 0
+    ubah ir19_reloc_count = 0
+    jika ir18_selesai bukan 1
+        ir19_gagal("CFG-0 belum dibangun oleh Bootstrap 18")
+        kembalikan 0
+    tutup jika
+    jika ir18_verifikasi_cfg() sama dengan 0
+        ir19_gagal("CFG-0 gagal verifikasi: " + ir18_galat)
+        kembalikan 0
+    tutup jika
+    jika irvv_verifikasi() sama dengan 0
+        ir19_gagal("VIR-0 gagal verifikasi: " + irvv_galat)
+        kembalikan 0
+    tutup jika
+
+    ubah ir19_block_count = ir18_block_count
+    ubah ir19_instruction_capacity = irl_instruction_count + ir18_block_count * 2 + 8
+    ubah ir19_reloc_capacity = ir18_edge_count + 8
+    ubah ir19_instructions = larik(ir19_instruction_capacity * 9)
+    ubah ir19_block_offsets = larik(ir19_block_count)
+    ubah ir19_block_instruction_counts = larik(ir19_block_count)
+    ubah ir19_relocations = larik(ir19_reloc_capacity * 4)
+
+    buat i = 0
+    selama i kurang dari ir19_block_count
+        ubah ir19_block_offsets[i] = -1
+        ubah ir19_block_instruction_counts[i] = 0
+        ubah i = i + 1
+    tutup selama
+
+    # Urutan fisik: ENTRY, statement block berdasarkan ID, EXIT.
+    buat urutan = 0
+    selama urutan kurang dari ir19_block_count
+        buat block = urutan - 1
+        jika urutan sama dengan 0
+            ubah block = ir18_entry_block
+        lainnya jika urutan sama dengan ir19_block_count - 1
+            ubah block = ir18_exit_block
+        tutup jika
+        ubah ir19_block_offsets[block] = ir19_instruction_count
+        buat sebelum = ir19_instruction_count
+        jika block sama dengan ir18_entry_block atau block sama dengan ir18_exit_block
+            jika ir19_emit_terminator(block) sama dengan 0
+                kembalikan 0
+            tutup jika
+        lainnya
+            jika ir19_salin_body(block) sama dengan 0
+                kembalikan 0
+            tutup jika
+            jika ir19_emit_terminator(block) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah ir19_block_instruction_counts[block] = ir19_instruction_count - sebelum
+        ubah urutan = urutan + 1
+    tutup selama
+
+    jika ir19_resolve_relocations() sama dengan 0
+        kembalikan 0
+    tutup jika
+    jika ir19_verifikasi() sama dengan 0
+        kembalikan 0
+    tutup jika
+    ubah ir19_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat ir19_galat = ""
+buat ir19_pending_immediate = 0
+buat ir19_selesai = 0
+buat ir19_block_count = 0
+buat ir19_instruction_count = 0
+buat ir19_instruction_capacity = 0
+buat ir19_instructions = []
+buat ir19_block_offsets = []
+buat ir19_block_instruction_counts = []
+buat ir19_reloc_count = 0
+buat ir19_reloc_capacity = 0
+buat ir19_relocations = []

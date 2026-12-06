@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.ukuran
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: byte_per_angka, byte_larik, byte_teks, __ukuran_manusia, ukuran_manusia
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.xml
+# Pencipta dan pengembang: Rasya
+# Ringkasan: isi tag <nama> pertama, belum mendukung atribut atau tag bersarang sama nama
+# API yang terinventarisasi: __letak_tag, ada_tag, __isi_tag, isi_tag
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

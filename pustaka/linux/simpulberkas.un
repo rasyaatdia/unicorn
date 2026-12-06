@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.simpulberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor inode dan jumlah tautan sebuah berkas
+# API yang terinventarisasi: __stat_simpul, nomor_simpul, jumlah_tautan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

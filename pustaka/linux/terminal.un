@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.terminal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kirim ESC [ 2 J ESC [ H
+# API yang terinventarisasi: __ukuran_layar, tinggi_terminal, lebar_terminal, bersihkan_layar
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

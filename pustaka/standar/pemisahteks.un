@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pemisahteks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pemisah berupa kode huruf, misalnya 44 untuk koma
+# API yang terinventarisasi: jumlah_bagian, __bagian_ke, __pangkas_spasi, bagian_ke, pangkas_spasi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

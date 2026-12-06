@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.sve
+# Pencipta dan pengembang: Rasya
+# Ringkasan: vektor SVE, khusus arm64
+# API yang terinventarisasi: __aux_sve, ada_sve
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.pengaturdaya
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
+# API yang terinventarisasi: __pgd_angka, __pgd_baris, frekuensi_kini, frekuensi_tertinggi, pengatur_frekuensi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

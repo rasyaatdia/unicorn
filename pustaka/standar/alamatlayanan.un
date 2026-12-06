@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.alamatlayanan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: port baku layanan yang umum, 0 kalau tidak dikenal
+# API yang terinventarisasi: __sama_layanan, port_layanan, nama_layanan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

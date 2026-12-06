@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.susunanmemori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: alamat awal tabel segmen program ini
+# API yang terinventarisasi: __aux_susunan, ukuran_halaman_mesin, alamat_segmen_program
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

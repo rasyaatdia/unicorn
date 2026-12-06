@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.larik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: a dan b = hasil larik(n)
+# API yang terinventarisasi: isi_larik, salin_larik, larik_sama, tukar_larik
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

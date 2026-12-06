@@ -1,0 +1,497 @@
+# Bootstrap 22: metadata fungsi dan call-frame untuk VM-0.
+# Function body adalah rentang CFIR-0 terpisah setelah stream program utama.
+# Entry/call target tetap berupa indeks instruksi CFIR, bukan alamat byte.
+# CALL_VALUE belum diaktifkan; B22 mendukung CALL_NAME terlebih dahulu.
+
+fungsi ir22_gagal(teks pesan)
+    ubah ir22_galat = pesan
+    ubah ir22_siap = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir22_reset()
+    jika ir22_stream_aktif sama dengan 1
+        ir22_pulihkan_stream()
+    tutup jika
+    ubah ir22_galat = ""
+    ubah ir22_siap = 0
+    ubah ir22_stream_aktif = 0
+    ubah ir22_base_count = 0
+    ubah ir22_base_capacity = 0
+    ubah ir22_base_instructions = []
+    ubah ir22_function_count = 0
+    ubah ir22_function_capacity = 64
+    ubah ir22_function_stride = 12
+    ubah ir22_functions = larik(ir22_function_capacity * ir22_function_stride)
+    ubah ir22_active_function = -1
+    ubah ir22_function_code_count = 0
+    ubah ir22_frame_count = 0
+    ubah ir22_frame_capacity = 128
+    ubah ir22_frame_stride = 5
+    ubah ir22_frames = larik(ir22_frame_capacity * ir22_frame_stride)
+    ubah ir22_call_args = larik(8)
+    ubah ir22_final_halt = -1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_cari_fungsi(teks nama)
+    buat i = 0
+    selama i kurang dari ir22_function_count
+        jika ir22_functions[i * ir22_function_stride] sama dengan nama
+            kembalikan i
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir22_mulai_stream()
+    ubah ir22_galat = ""
+    ubah ir22_siap = 0
+    jika ir19_selesai bukan 1
+        ir22_gagal("CFIR-0 belum dibangun")
+        kembalikan 0
+    tutup jika
+    jika ir19_verifikasi() bukan 1
+        ir22_gagal("CFIR-0 dasar gagal diverifikasi: " + ir19_galat)
+        kembalikan 0
+    tutup jika
+    jika ir19_instruction_count kurang dari 2
+        ir22_gagal("CFIR-0 dasar terlalu pendek untuk Function Runtime")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[(ir19_instruction_count - 1) * 9] bukan "HALT"
+        ir22_gagal("CFIR-0 dasar harus berakhir dengan HALT")
+        kembalikan 0
+    tutup jika
+
+    ubah ir22_base_count = ir19_instruction_count
+    ubah ir22_base_capacity = ir19_instruction_capacity
+    ubah ir22_base_instructions = ir19_instructions
+
+    buat kapasitas_baru = ir22_base_count + 8192
+    ubah ir19_instructions = larik(kapasitas_baru * 9)
+    buat i = 0
+    selama i kurang dari ir22_base_count * 9
+        ubah ir19_instructions[i] = ir22_base_instructions[i]
+        ubah i = i + 1
+    tutup selama
+    ubah ir19_instruction_capacity = kapasitas_baru
+    ubah ir22_function_count = 0
+    ubah ir22_active_function = -1
+    ubah ir22_function_code_count = 0
+    ubah ir22_frame_count = 0
+    ubah ir22_final_halt = -1
+    ubah ir22_stream_aktif = 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_fungsi_mulai(teks nama, jumlah_parameter, teks parameter_serial)
+    ubah ir22_galat = ""
+    jika ir22_stream_aktif bukan 1 atau ir22_siap sama dengan 1
+        ir22_gagal("stream B22 belum dibuka atau sudah disiapkan")
+        kembalikan 0
+    tutup jika
+    jika ir22_active_function bukan -1
+        ir22_gagal("definisi fungsi sebelumnya belum ditutup")
+        kembalikan 0
+    tutup jika
+    jika nama sama dengan "" atau ir22_cari_fungsi(nama) lebih dari -1
+        ir22_gagal("nama fungsi kosong atau duplikat: " + nama)
+        kembalikan 0
+    tutup jika
+    jika jumlah_parameter kurang dari 0 atau jumlah_parameter lebih dari 8
+        ir22_gagal("fungsi B22 menerima paling banyak delapan parameter")
+        kembalikan 0
+    tutup jika
+    jika ir22_function_count lebih dari ir22_function_capacity - 1
+        ir22_gagal("kapasitas tabel fungsi B22 terlampaui")
+        kembalikan 0
+    tutup jika
+
+    buat parameter = larik(8)
+    buat jumlah_parsed = 0
+    buat posisi_parameter = 0
+    buat awal_parameter = 0
+    buat panjang_parameter = panjang(parameter_serial)
+    jika jumlah_parameter lebih dari 0
+        selama posisi_parameter kurang dari panjang_parameter + 1
+            jika posisi_parameter sama dengan panjang_parameter atau potong(parameter_serial, posisi_parameter, 1) sama dengan ","
+                jika jumlah_parsed lebih dari jumlah_parameter - 1
+                    ir22_gagal("jumlah nama parameter tidak cocok dengan metadata")
+                    kembalikan 0
+                tutup jika
+                buat nama_parameter = potong(parameter_serial, awal_parameter, posisi_parameter - awal_parameter)
+                jika nama_parameter sama dengan ""
+                    ir22_gagal("nama parameter fungsi kosong")
+                    kembalikan 0
+                tutup jika
+                buat j = 0
+                selama j kurang dari jumlah_parsed
+                    jika nama_parameter sama dengan parameter[j]
+                        ir22_gagal("nama parameter fungsi duplikat: " + nama_parameter)
+                        kembalikan 0
+                    tutup jika
+                    ubah j = j + 1
+                tutup selama
+                ubah parameter[jumlah_parsed] = nama_parameter
+                ubah jumlah_parsed = jumlah_parsed + 1
+                ubah awal_parameter = posisi_parameter + 1
+            tutup jika
+            ubah posisi_parameter = posisi_parameter + 1
+        tutup selama
+    tutup jika
+    jika jumlah_parsed bukan jumlah_parameter
+        ir22_gagal("jumlah nama parameter tidak cocok dengan metadata")
+        kembalikan 0
+    tutup jika
+
+    buat indeks = ir22_function_count
+    buat dasar = indeks * ir22_function_stride
+    buat i = 0
+    ubah ir22_functions[dasar] = nama
+    ubah ir22_functions[dasar + 1] = ir22_base_count + ir22_function_code_count
+    ubah ir22_functions[dasar + 2] = -1
+    ubah ir22_functions[dasar + 3] = jumlah_parameter
+    ubah i = 0
+    selama i kurang dari 8
+        ubah ir22_functions[dasar + 4 + i] = parameter[i]
+        ubah i = i + 1
+    tutup selama
+    ubah ir22_active_function = indeks
+    ubah ir22_function_count = ir22_function_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_emit_instruksi(teks opcode, teks operand, immediate, target)
+    ubah ir22_galat = ""
+    jika ir22_stream_aktif bukan 1 atau ir22_siap sama dengan 1
+        ir22_gagal("instruksi fungsi hanya dapat ditulis sebelum stream disiapkan")
+        kembalikan 0
+    tutup jika
+    jika ir22_active_function kurang dari 0
+        ir22_gagal("instruksi fungsi berada di luar definisi fungsi")
+        kembalikan 0
+    tutup jika
+    jika opcode sama dengan "HALT" atau opcode sama dengan "FUNCTION_BEGIN" atau opcode sama dengan "FUNCTION_END"
+        ir22_gagal("opcode struktural tidak boleh ditulis sebagai body fungsi: " + opcode)
+        kembalikan 0
+    tutup jika
+    jika ir22_base_count + ir22_function_code_count lebih dari ir19_instruction_capacity - 2
+        ir22_gagal("kapasitas stream fungsi B22 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat indeks = ir22_base_count + ir22_function_code_count
+    buat dasar = indeks * 9
+    ubah ir19_instructions[dasar] = opcode
+    ubah ir19_instructions[dasar + 1] = operand
+    ubah ir19_instructions[dasar + 2] = immediate
+    ubah ir19_instructions[dasar + 3] = -1
+    ubah ir19_instructions[dasar + 4] = -1
+    ubah ir19_instructions[dasar + 5] = target
+    ubah ir19_instructions[dasar + 6] = -1
+    ubah ir19_instructions[dasar + 7] = 0
+    ubah ir19_instructions[dasar + 8] = 0
+    ubah ir22_function_code_count = ir22_function_code_count + 1
+    kembalikan indeks
+ tutup fungsi
+
+fungsi ir22_fungsi_selesai()
+    ubah ir22_galat = ""
+    jika ir22_active_function kurang dari 0
+        ir22_gagal("tidak ada definisi fungsi aktif")
+        kembalikan 0
+    tutup jika
+    jika ir22_function_code_count kurang dari 1
+        ir22_gagal("body fungsi kosong")
+        kembalikan 0
+    tutup jika
+    buat akhir = ir22_base_count + ir22_function_code_count
+    buat opcode_akhir = ir19_instructions[(akhir - 1) * 9]
+    jika opcode_akhir bukan "RETURN" dan opcode_akhir bukan "RETURN_VOID"
+        ir22_gagal("body fungsi harus berakhir dengan RETURN atau RETURN_VOID")
+        kembalikan 0
+    tutup jika
+    ubah ir22_functions[ir22_active_function * ir22_function_stride + 2] = akhir
+    ubah ir22_active_function = -1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_patch_calls()
+    buat i = 0
+    selama i kurang dari ir22_base_count + ir22_function_code_count
+        buat dasar = i * 9
+        jika ir19_instructions[dasar] sama dengan "CALL_NAME"
+            buat nama = ir19_instructions[dasar + 1]
+            buat fungsi_id = ir22_cari_fungsi(nama)
+            jika fungsi_id kurang dari 0
+                ir22_gagal("fungsi belum terdaftar: " + nama)
+                kembalikan 0
+            tutup jika
+            buat dasar_fungsi = fungsi_id * ir22_function_stride
+            buat argumen = ir19_instructions[dasar + 2]
+            jika argumen bukan ir22_functions[dasar_fungsi + 3]
+                ir22_gagal("jumlah argumen fungsi " + nama + " tidak cocok")
+                kembalikan 0
+            tutup jika
+            ubah ir19_instructions[dasar + 5] = ir22_functions[dasar_fungsi + 1]
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_siapkan()
+    ubah ir22_galat = ""
+    jika ir22_stream_aktif bukan 1
+        ir22_gagal("stream B22 belum dimulai")
+        kembalikan 0
+    tutup jika
+    jika ir22_active_function bukan -1
+        ir22_gagal("definisi fungsi belum ditutup")
+        kembalikan 0
+    tutup jika
+    jika ir22_function_count kurang dari 1
+        ir22_gagal("tidak ada fungsi yang didaftarkan")
+        kembalikan 0
+    tutup jika
+    buat final_halt = ir22_base_count + ir22_function_code_count
+    jika final_halt lebih dari ir19_instruction_capacity - 1
+        ir22_gagal("tidak ada ruang untuk HALT akhir")
+        kembalikan 0
+    tutup jika
+    ubah ir22_final_halt = final_halt
+
+    buat dasar_halt = final_halt * 9
+    ubah ir19_instructions[dasar_halt] = "HALT"
+    ubah ir19_instructions[dasar_halt + 1] = ""
+    ubah ir19_instructions[dasar_halt + 2] = 0
+    ubah ir19_instructions[dasar_halt + 3] = -1
+    ubah ir19_instructions[dasar_halt + 4] = -1
+    ubah ir19_instructions[dasar_halt + 5] = -1
+    ubah ir19_instructions[dasar_halt + 6] = -1
+    ubah ir19_instructions[dasar_halt + 7] = 0
+    ubah ir19_instructions[dasar_halt + 8] = 0
+    ubah ir19_instruction_count = final_halt + 1
+
+    # Exit utama berubah menjadi jump ke HALT final agar body fungsi tidak jatuh
+    # ke eksekusi normal program.
+    buat dasar_main_exit = (ir22_base_count - 1) * 9
+    ubah ir19_instructions[dasar_main_exit] = "JUMP"
+    ubah ir19_instructions[dasar_main_exit + 1] = "FUNCTION_EXIT"
+    ubah ir19_instructions[dasar_main_exit + 2] = 0
+    ubah ir19_instructions[dasar_main_exit + 5] = final_halt
+
+    jika ir22_patch_calls() bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir22_verifikasi_stream() bukan 1
+        kembalikan 0
+    tutup jika
+    ubah ir22_siap = 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_verifikasi_stream()
+    jika ir22_stream_aktif bukan 1
+        ir22_gagal("stream B22 tidak aktif")
+        kembalikan 0
+    tutup jika
+    jika ir22_base_instructions[(ir22_base_count - 1) * 9] bukan "HALT"
+        ir22_gagal("snapshot CFIR-0 B19 tidak mempertahankan HALT asli")
+        kembalikan 0
+    tutup jika
+    jika ir19_instruction_count bukan ir22_final_halt + 1
+        ir22_gagal("jumlah instruksi CFIR-1 tidak cocok")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[(ir22_base_count - 1) * 9] bukan "JUMP" atau ir19_instructions[(ir22_base_count - 1) * 9 + 5] bukan ir22_final_halt
+        ir22_gagal("keluar program utama tidak melompati body fungsi")
+        kembalikan 0
+    tutup jika
+    jika ir19_instructions[ir22_final_halt * 9] bukan "HALT"
+        ir22_gagal("HALT harus berada di instruksi terakhir")
+        kembalikan 0
+    tutup jika
+
+    buat i = 0
+    buat halt_count = 0
+    selama i kurang dari ir19_instruction_count
+        buat dasar = i * 9
+        buat opcode = ir19_instructions[dasar]
+        jika opcode sama dengan ""
+            ir22_gagal("opcode kosong dalam CFIR-1")
+            kembalikan 0
+        tutup jika
+        jika ir20_opcode_didukung(opcode) bukan 1
+            ir22_gagal("opcode belum didukung Function Runtime B22: " + opcode)
+            kembalikan 0
+        tutup jika
+        jika opcode sama dengan "HALT"
+            ubah halt_count = halt_count + 1
+            jika i bukan ir22_final_halt
+                ir22_gagal("HALT hanya sah pada akhir CFIR-1")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika opcode sama dengan "CALL_NAME"
+            buat fungsi_id = ir22_cari_fungsi(ir19_instructions[dasar + 1])
+            jika fungsi_id kurang dari 0
+                ir22_gagal("CALL_NAME mengarah ke fungsi yang tidak dikenal")
+                kembalikan 0
+            tutup jika
+            buat dasar_fungsi = fungsi_id * ir22_function_stride
+            jika ir19_instructions[dasar + 2] bukan ir22_functions[dasar_fungsi + 3] atau ir19_instructions[dasar + 5] bukan ir22_functions[dasar_fungsi + 1]
+                ir22_gagal("metadata CALL_NAME tidak cocok dengan tabel fungsi")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika opcode sama dengan "JUMP" atau opcode sama dengan "JUMP_IF_FALSE"
+            buat target = ir19_instructions[dasar + 5]
+            jika target kurang dari 0 atau target lebih dari ir22_final_halt
+                ir22_gagal("target branch CFIR-1 di luar stream")
+                kembalikan 0
+            tutup jika
+            jika i kurang dari ir22_base_count dan target lebih dari ir22_base_count - 1 dan i bukan ir22_base_count - 1
+                ir22_gagal("branch program utama tidak boleh masuk body fungsi")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika halt_count bukan 1
+        ir22_gagal("CFIR-1 harus memiliki satu HALT final")
+        kembalikan 0
+    tutup jika
+
+    buat f = 0
+    buat expected_entry = ir22_base_count
+    selama f kurang dari ir22_function_count
+        buat dasar_fungsi = f * ir22_function_stride
+        buat nama = ir22_functions[dasar_fungsi]
+        buat entry = ir22_functions[dasar_fungsi + 1]
+        buat akhir = ir22_functions[dasar_fungsi + 2]
+        buat jumlah_parameter = ir22_functions[dasar_fungsi + 3]
+        jika nama sama dengan "" atau entry bukan expected_entry atau akhir kurang dari entry + 1 atau akhir lebih dari ir22_final_halt
+            ir22_gagal("rentang fungsi tidak sah, tumpang tindih, atau berlubang: " + nama)
+            kembalikan 0
+        tutup jika
+        jika ir19_instructions[(akhir - 1) * 9] bukan "RETURN" dan ir19_instructions[(akhir - 1) * 9] bukan "RETURN_VOID"
+            ir22_gagal("terminator fungsi tidak sah: " + nama)
+            kembalikan 0
+        tutup jika
+        buat j = 0
+        selama j kurang dari jumlah_parameter
+            buat parameter = ir22_functions[dasar_fungsi + 4 + j]
+            jika parameter sama dengan ""
+                ir22_gagal("parameter kosong pada fungsi " + nama)
+                kembalikan 0
+            tutup jika
+            ubah j = j + 1
+        tutup selama
+        buat pc = entry
+        selama pc kurang dari akhir
+            buat dasar_instruksi = pc * 9
+            buat opcode_instruksi = ir19_instructions[dasar_instruksi]
+            jika opcode_instruksi sama dengan "JUMP" atau opcode_instruksi sama dengan "JUMP_IF_FALSE"
+                buat tujuan = ir19_instructions[dasar_instruksi + 5]
+                jika tujuan kurang dari entry atau tujuan lebih dari akhir - 1
+                    ir22_gagal("jump fungsi keluar dari rentang: " + nama)
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            ubah pc = pc + 1
+        tutup selama
+        ubah expected_entry = akhir
+        ubah f = f + 1
+    tutup selama
+    jika expected_entry bukan ir22_final_halt
+        ir22_gagal("instruksi CFIR-1 tidak dimiliki oleh rentang fungsi mana pun")
+        kembalikan 0
+    tutup jika
+    ubah ir22_siap = 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_dorong_frame(fungsi_id, return_pc, stack_base, variable_base, scope_base)
+    jika fungsi_id kurang dari 0 atau fungsi_id lebih dari ir22_function_count - 1
+        ir22_gagal("ID fungsi untuk call-frame tidak sah")
+        kembalikan 0
+    tutup jika
+    jika ir22_frame_count lebih dari ir22_frame_capacity - 1
+        ir22_gagal("batas kedalaman call-frame 128 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat dasar = ir22_frame_count * ir22_frame_stride
+    ubah ir22_frames[dasar] = fungsi_id
+    ubah ir22_frames[dasar + 1] = return_pc
+    ubah ir22_frames[dasar + 2] = stack_base
+    ubah ir22_frames[dasar + 3] = variable_base
+    ubah ir22_frames[dasar + 4] = scope_base
+    ubah ir22_frame_count = ir22_frame_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_frame_field(offset)
+    jika ir22_frame_count kurang dari 1 atau offset kurang dari 0 atau offset lebih dari ir22_frame_stride - 1
+        ir22_gagal("call-frame tidak tersedia")
+        kembalikan -1
+    tutup jika
+    kembalikan ir22_frames[(ir22_frame_count - 1) * ir22_frame_stride + offset]
+ tutup fungsi
+
+fungsi ir22_pop_frame()
+    jika ir22_frame_count kurang dari 1
+        ir22_gagal("call-frame underflow")
+        kembalikan 0
+    tutup jika
+    ubah ir22_frame_count = ir22_frame_count - 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_pulihkan_stream()
+    jika ir22_stream_aktif sama dengan 1
+        ubah ir19_instructions = ir22_base_instructions
+        ubah ir19_instruction_count = ir22_base_count
+        ubah ir19_instruction_capacity = ir22_base_capacity
+    tutup jika
+    ubah ir22_stream_aktif = 0
+    ubah ir22_siap = 0
+    ubah ir22_active_function = -1
+    ubah ir22_frame_count = 0
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir22_jalankan()
+    jika ir22_siap bukan 1
+        jika ir22_siapkan() bukan 1
+            kembalikan 0
+        tutup jika
+    tutup jika
+    jika ir20_jalankan() bukan 1
+        ubah ir22_galat = ir20_galat
+        ir22_pulihkan_stream()
+        kembalikan 0
+    tutup jika
+    ir22_pulihkan_stream()
+    kembalikan 1
+ tutup fungsi
+
+buat ir22_galat = ""
+buat ir22_siap = 0
+buat ir22_stream_aktif = 0
+buat ir22_base_count = 0
+buat ir22_base_capacity = 0
+buat ir22_base_instructions = []
+buat ir22_function_count = 0
+buat ir22_function_capacity = 64
+buat ir22_function_stride = 12
+buat ir22_functions = []
+buat ir22_active_function = -1
+buat ir22_function_code_count = 0
+buat ir22_frame_count = 0
+buat ir22_frame_capacity = 128
+buat ir22_frame_stride = 5
+buat ir22_frames = []
+buat ir22_call_args = []
+buat ir22_final_halt = -1

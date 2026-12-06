@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.kapabilitasproses
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bit kapabilitas efektif dari /proc/self/status, 0 untuk aplikasi biasa
+# API yang terinventarisasi: kapabilitas_efektif
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

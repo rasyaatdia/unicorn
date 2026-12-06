@@ -1,0 +1,8 @@
+program "Native Array Runner Non Array"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = 42
+    cetak angka[0]
+selesai
+akhir

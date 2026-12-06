@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengujian
+# Pencipta dan pengembang: Rasya
+# Ringkasan: u: [lulus][gagal]
+# API yang terinventarisasi: uji_baru, uji_sama, uji_lulus, uji_gagal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

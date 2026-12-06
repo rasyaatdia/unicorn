@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pemetaan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: mengubah setiap isi larik. tujuan boleh sama dengan asal
+# API yang terinventarisasi: __olah_tiap, tiap_tambah, tiap_kali, tiap_kuadrat, tiap_mutlak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

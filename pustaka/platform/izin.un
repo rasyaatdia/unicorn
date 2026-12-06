@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.izin
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1 kalau program boleh menulis ke penyimpanan bersama Android
+# API yang terinventarisasi: bisa_tulis_penyimpanan_bersama
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.matematika
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan matematika
+# API yang terinventarisasi: mutlak, terkecil, terbesar, akar, sinus, kosinus, acak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

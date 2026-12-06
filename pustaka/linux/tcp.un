@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.tcp
+# Pencipta dan pengembang: Rasya
+# Ringkasan: port yang dipakai soket (berguna sesudah mengikat port 0)
+# API yang terinventarisasi: __tcp_alamat, tcp_port, tcp_dengar, tcp_sambung, tcp_terima
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

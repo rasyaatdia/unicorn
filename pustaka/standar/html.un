@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.html
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan html
+# API yang terinventarisasi: judul, subjudul, paragraf, kartu, tautan, tombol, gambar, halaman
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

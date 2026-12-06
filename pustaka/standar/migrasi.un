@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.migrasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nomor versi data disimpan di berkas; naik satu tingkat tiap kali
+# API yang terinventarisasi: versi_skema, naikkan_skema
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

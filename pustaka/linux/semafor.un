@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.semafor
+# Pencipta dan pengembang: Rasya
+# Ringkasan: semafor penghitung: turun gagal (0) kalau sudah habis, tidak menunggu
+# API yang terinventarisasi: semafor_baru, semafor_naik, semafor_turun
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

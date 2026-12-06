@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.panggilan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: aturan AAPCS64: register untuk argumen ke-n (mulai 0), -1 berarti lewat tumpukan
+# API yang terinventarisasi: register_argumen, register_hasil, register_nomor_panggilan_kernel, register_dijaga
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

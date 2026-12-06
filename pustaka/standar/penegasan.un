@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penegasan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: berhenti dengan pesan kalau syaratnya tidak terpenuhi
+# API yang terinventarisasi: tegaskan, tegaskan_sama
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

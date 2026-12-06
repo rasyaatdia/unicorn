@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.udp
+# Pencipta dan pengembang: Rasya
+# Ringkasan: perlu juga: #masukan <standar.soket>
+# API yang terinventarisasi: udp_buka_lokal, udp_kirim_lokal, udp_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

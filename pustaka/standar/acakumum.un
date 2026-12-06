@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.acakumum
+# Pencipta dan pengembang: Rasya
+# Ringkasan: acak berbenih: benih sama menghasilkan urutan sama (bukan untuk rahasia)
+# API yang terinventarisasi: acak_benih, acak_lanjut, acak_dalam
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

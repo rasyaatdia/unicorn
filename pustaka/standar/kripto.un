@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kripto
+# Pencipta dan pengembang: Rasya
+# Ringkasan: segel = enkripsi lalu tanda HMAC (32 byte di belakang). kunci 64 byte: 32 enkripsi, 32 tanda
+# API yang terinventarisasi: __kr_tanda, segel, buka_segel
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

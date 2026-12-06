@@ -1,0 +1,21 @@
+program "Native Decimal Runner Basic"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat jumlah = 1.5 + 2.25
+    buat selisih = 3.0 - 0.5
+    buat hasil_kali = 1.25 * 4.0
+    buat hasil_bagi = 7.5 / 2.5
+    buat sisa = 7.5 % 2.0
+    buat negatif = -0.25
+
+    cetak jumlah
+    cetak selisih
+    cetak hasil_kali
+    cetak hasil_bagi
+    cetak sisa
+    cetak negatif
+    cetak "nilai=" + 0.1
+selesai
+akhir

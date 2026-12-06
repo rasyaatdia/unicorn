@@ -1,0 +1,13 @@
+fungsi stage1_penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Stage 1 Native Runtime Smoke"
+    buat benar = 1 sama dengan 1 atau 2 sama dengan 3
+    jika benar
+        cetak "stage1-native-runtime-ok"
+    lainnya
+        cetak "stage1-native-runtime-failed"
+    tutup jika
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.dns
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusun kueri DNS jenis A; wadah minimal panjang nama + 18. hasil = panjang paket
+# API yang terinventarisasi: susun_kueri_dns, __di_hosts, cari_di_hosts
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

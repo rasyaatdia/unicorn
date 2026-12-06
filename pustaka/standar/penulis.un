@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penulis
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menulis berkas baris demi baris. hasil buka = nomor berkas, kurang dari 0 kalau gagal
+# API yang terinventarisasi: tulis_buka, tulis_baris, tulis_tutup
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pengamatjaringan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka dari /proc/net/dev; -1 kalau ditutup sistem atau antarmuka tidak ada
+# API yang terinventarisasi: __pgj_cari, __pgj_baca, byte_diterima, byte_terkirim
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

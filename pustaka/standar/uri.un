@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.uri
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bentuk skema://tuan:port/jalur?kueri
+# API yang terinventarisasi: __uri_awal_tuan, __uri_henti, __uri_potong, __skema_uri, __tuan_uri, __jalur_uri, __kueri_uri, port_uri, skema_uri, tuan_uri, jalur_uri, kueri_uri
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

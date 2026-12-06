@@ -1,0 +1,12 @@
+program "Native Array Runner Constructor"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat angka = larik(4)
+    cetak panjang(angka)
+    cetak angka[0]
+    angka[3] = 42
+    cetak angka[3]
+selesai
+akhir

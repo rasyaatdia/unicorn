@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.suratelektronik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya menyusun teksnya, belum mengirim
+# API yang terinventarisasi: __di_at, __se_potong, __se_tempel, __se_baris, __susun_surel, nama_surel, domain_surel, susun_surel
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

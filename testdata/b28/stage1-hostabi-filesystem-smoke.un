@@ -1,0 +1,18 @@
+fungsi stage1_fs_penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Stage 1 Native Host Filesystem Smoke"
+    buat jalur = argumen_ke(0)
+    buat status_tulis = tulis_berkas(jalur, "A")
+    buat status_tambah = tambah_berkas(jalur, "B")
+    buat ukuran = ukuran_berkas(jalur)
+    buat isi = baca_berkas(jalur)
+    buat mutlak = ubah_jalur(jalur)
+    buat status_hapus = hapus_berkas(jalur)
+    cetak ukuran
+    cetak isi
+    cetak mutlak
+    cetak status_hapus
+selesai
+akhir

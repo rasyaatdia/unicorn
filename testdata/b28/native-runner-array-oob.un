@@ -1,0 +1,8 @@
+program "Native Array Runner Out Of Range"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = [1, 2]
+    cetak angka[2]
+selesai
+akhir

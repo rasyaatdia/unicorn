@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.android
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka pertama versi kernel
+# API yang terinventarisasi: di_android, versi_kernel
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

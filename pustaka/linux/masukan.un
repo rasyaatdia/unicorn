@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.masukan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baca mentah dari masukan standar, hasil = banyak byte
+# API yang terinventarisasi: baca_masukan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

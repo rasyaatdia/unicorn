@@ -1,0 +1,164 @@
+# B28: pemuat sumber seed untuk arahan #masukan file.un.
+# Resolusi path relatif, deduplikasi impor, dan batas kedalaman/ukuran.
+# Impor pustaka native #masukan <standar.*> tetap disediakan host Stage 0.
+
+fungsi irsl_gagal(teks pesan)
+    ubah irsl_galat = pesan
+    kembalikan ""
+ tutup fungsi
+
+fungsi irsl_direktori(teks jalur)
+    buat posisi_terakhir = -1
+    buat i = 0
+    selama i < panjang(jalur)
+        jika potong(jalur, i, 1) sama dengan "/"
+            ubah posisi_terakhir = i
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika posisi_terakhir < 0
+        kembalikan ""
+    tutup jika
+    jika posisi_terakhir sama dengan 0
+        kembalikan "/"
+    tutup jika
+    kembalikan potong(jalur, 0, posisi_terakhir)
+ tutup fungsi
+
+fungsi irsl_sudah_dimuat(teks jalur)
+    buat i = 0
+    selama i < irsl_file_count
+        jika irsl_file_paths[i] sama dengan jalur
+            kembalikan 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 0
+ tutup fungsi
+
+fungsi irsl_bersihkan(teks baris)
+    buat awal = 0
+    buat akhir = panjang(baris)
+    selama awal < akhir
+        buat c = potong(baris, awal, 1)
+        jika c sama dengan " " atau c sama dengan "\t" atau c sama dengan "\r"
+            ubah awal = awal + 1
+        lainnya
+            berhenti
+        tutup jika
+    tutup selama
+    selama akhir > awal
+        buat c = potong(baris, akhir - 1, 1)
+        jika c sama dengan " " atau c sama dengan "\t" atau c sama dengan "\r"
+            ubah akhir = akhir - 1
+        lainnya
+            berhenti
+        tutup jika
+    tutup selama
+    kembalikan potong(baris, awal, akhir - awal)
+ tutup fungsi
+
+fungsi irsl_ekspansi(teks jalur, kedalaman)
+    jika kedalaman > 32
+        irsl_gagal("kedalaman #masukan melebihi 32: " + jalur)
+        kembalikan ""
+    tutup jika
+    jika irsl_sudah_dimuat(jalur) sama dengan 1
+        kembalikan ""
+    tutup jika
+    jika irsl_file_count > 255
+        irsl_gagal("jumlah file sumber melampaui 256")
+        kembalikan ""
+    tutup jika
+    buat ukuran = standar.berkas.ukuran_berkas(jalur)
+    jika ukuran < 0 atau ukuran > 4194304
+        irsl_gagal("file sumber tidak ditemukan atau melebihi 4 MiB: " + jalur)
+        kembalikan ""
+    tutup jika
+    jika irsl_total_bytes + ukuran > 16777216
+        irsl_gagal("total source setelah batas 16 MiB")
+        kembalikan ""
+    tutup jika
+    ubah irsl_file_paths[irsl_file_count] = jalur
+    ubah irsl_file_count = irsl_file_count + 1
+    ubah irsl_total_bytes = irsl_total_bytes + ukuran
+    buat sumber = standar.berkas.baca_berkas(jalur)
+    jika panjang(sumber) bukan ukuran
+        irsl_gagal("ukuran hasil baca tidak cocok dengan metadata file: " + jalur)
+        kembalikan ""
+    tutup jika
+
+    buat hasil = ""
+    buat awal = 0
+    buat ukuran_sumber = panjang(sumber)
+    selama awal < ukuran_sumber
+        buat sisa = potong(sumber, awal, ukuran_sumber - awal)
+        buat akhir_baris = cari(sisa, "\n")
+        buat baris = ""
+        jika akhir_baris < 0
+            ubah baris = sisa
+            ubah awal = ukuran_sumber
+        lainnya
+            ubah baris = potong(sisa, 0, akhir_baris)
+            ubah awal = awal + akhir_baris + 1
+        tutup jika
+        buat bersih = irsl_bersihkan(baris)
+        jika panjang(bersih) > 8 dan potong(bersih, 0, 8) sama dengan "#masukan"
+            buat posisi_kutip = cari(bersih, "\"")
+            buat tanda_kutip = "\""
+            jika posisi_kutip < 0
+                ubah posisi_kutip = cari(bersih, "'")
+                ubah tanda_kutip = "'"
+            tutup jika
+            jika posisi_kutip > -1
+                buat sisa_impor = potong(bersih, posisi_kutip + 1, panjang(bersih) - posisi_kutip - 1)
+                buat akhir_kutip = cari(sisa_impor, tanda_kutip)
+                jika akhir_kutip < 1
+                    irsl_gagal("arahan #masukan file tidak ditutup dengan tanda kutip: " + jalur)
+                    kembalikan ""
+                tutup jika
+                buat nama_impor = potong(sisa_impor, 0, akhir_kutip)
+                buat ekor_impor = irsl_bersihkan(potong(sisa_impor, akhir_kutip + 1, panjang(sisa_impor) - akhir_kutip - 1))
+                jika nama_impor sama dengan "" atau ekor_impor bukan ""
+                    irsl_gagal("arahan #masukan file tidak sah: " + jalur)
+                    kembalikan ""
+                tutup jika
+                buat folder = irsl_direktori(jalur)
+                buat jalur_anak = nama_impor
+                jika potong(nama_impor, 0, 1) bukan "/"
+                    jika folder sama dengan "/"
+                        ubah jalur_anak = "/" + nama_impor
+                    lainnya jika folder bukan ""
+                        ubah jalur_anak = folder + "/" + nama_impor
+                    tutup jika
+                tutup jika
+                buat isi_anak = irsl_ekspansi(jalur_anak, kedalaman + 1)
+                jika irsl_galat bukan ""
+                    kembalikan ""
+                tutup jika
+                ubah hasil = hasil + isi_anak
+            tutup jika
+            # #masukan <standar.*> adalah impor native, bukan file source.
+        lainnya
+            ubah hasil = hasil + baris + "\n"
+        tutup jika
+    tutup selama
+    kembalikan hasil
+ tutup fungsi
+
+fungsi irsl_baca_sumber(teks jalur)
+    ubah irsl_galat = ""
+    ubah irsl_file_count = 0
+    ubah irsl_total_bytes = 0
+    ubah irsl_file_paths = larik(256)
+    buat hasil = irsl_ekspansi(jalur, 0)
+    jika irsl_galat bukan ""
+        kembalikan ""
+    tutup jika
+    kembalikan hasil
+ tutup fungsi
+
+buat irsl_galat = ""
+buat irsl_file_count = 0
+buat irsl_total_bytes = 0
+buat irsl_file_paths = []

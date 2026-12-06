@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengurai
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kalkulator teks: + - * / dan kurung, angka bulat. p: [alamat teks][posisi][galat]
+# API yang terinventarisasi: __u_lihat, __u_maju, __u_faktor, __u_kali, __u_jumlah, __u_jalankan, hitung_ungkapan, ungkapan_sah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

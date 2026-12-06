@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.bilanganinterval
+# Pencipta dan pengembang: Rasya
+# Ringkasan: selang tertutup [bawah, atas]
+# API yang terinventarisasi: selang_baru, selang_berisi, selang_tumpang, selang_panjang, selang_tambah, selang_bawah, selang_atas
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

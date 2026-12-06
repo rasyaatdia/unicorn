@@ -1,0 +1,261 @@
+# Lexer tahap-1 yang ditulis dalam VieUnicorn.
+# Kontrak sementara: token disimpan sebagai pasangan [jenis, nilai].
+# Lexer memakai potongan byte agar byte UTF-8 dapat disambung kembali tanpa rusak.
+
+fungsi lx_spasi(teks c)
+    jika c sama dengan " " atau c sama dengan "\t"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi lx_baris(teks c)
+    jika c sama dengan "\n" atau c sama dengan "\r"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi lx_digit(teks c)
+    jika c sama dengan "0" atau c sama dengan "1" atau c sama dengan "2" atau c sama dengan "3" atau c sama dengan "4" atau c sama dengan "5" atau c sama dengan "6" atau c sama dengan "7" atau c sama dengan "8" atau c sama dengan "9"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi lx_tanda(teks c)
+    jika c sama dengan "(" atau c sama dengan ")" atau c sama dengan "[" atau c sama dengan "]" atau c sama dengan "," atau c sama dengan "." atau c sama dengan "=" atau c sama dengan "+" atau c sama dengan "-" atau c sama dengan "*" atau c sama dengan "/" atau c sama dengan "%" atau c sama dengan "!" atau c sama dengan "<" atau c sama dengan ">"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi lx_jenis_tanda(teks c)
+    jika c sama dengan "("
+        kembalikan "KURUNG_BUKA"
+    tutup jika
+    jika c sama dengan ")"
+        kembalikan "KURUNG_TUTUP"
+    tutup jika
+    jika c sama dengan "["
+        kembalikan "KURUNG_SIKU_BUKA"
+    tutup jika
+    jika c sama dengan "]"
+        kembalikan "KURUNG_SIKU_TUTUP"
+    tutup jika
+    jika c sama dengan ","
+        kembalikan "KOMA"
+    tutup jika
+    jika c sama dengan "."
+        kembalikan "TITIK"
+    tutup jika
+    jika c sama dengan "="
+        kembalikan "SAMA"
+    tutup jika
+    jika c sama dengan "+"
+        kembalikan "TAMBAH"
+    tutup jika
+    jika c sama dengan "-"
+        kembalikan "KURANG"
+    tutup jika
+    jika c sama dengan "*"
+        kembalikan "KALI"
+    tutup jika
+    jika c sama dengan "/"
+        kembalikan "BAGI"
+    tutup jika
+    jika c sama dengan "%"
+        kembalikan "SISA"
+    tutup jika
+    jika c sama dengan "!"
+        kembalikan "SERU"
+    tutup jika
+    jika c sama dengan "<"
+        kembalikan "KURANG_DARI"
+    tutup jika
+    jika c sama dengan ">"
+        kembalikan "LEBIH_DARI"
+    tutup jika
+    kembalikan "GALAT"
+tutup fungsi
+
+fungsi lx_hitung_lokasi(teks sumber, batas)
+    buat lokasi = larik(2)
+    buat ukuran = panjang(sumber)
+    jika batas lebih dari ukuran
+        ubah batas = ukuran
+    tutup jika
+    jika batas kurang dari lx_lokasi_offset
+        ubah lx_lokasi_offset = 0
+        ubah lx_lokasi_baris_aktif = 1
+        ubah lx_lokasi_kolom_aktif = 1
+    tutup jika
+    selama lx_lokasi_offset kurang dari batas
+        buat c = potong(sumber, lx_lokasi_offset, 1)
+        jika c sama dengan "\r"
+            ubah lx_lokasi_baris_aktif = lx_lokasi_baris_aktif + 1
+            ubah lx_lokasi_kolom_aktif = 1
+            ubah lx_lokasi_offset = lx_lokasi_offset + 1
+            jika lx_lokasi_offset kurang dari batas dan potong(sumber, lx_lokasi_offset, 1) sama dengan "\n"
+                ubah lx_lokasi_offset = lx_lokasi_offset + 1
+            tutup jika
+        lainnya jika c sama dengan "\n"
+            ubah lx_lokasi_baris_aktif = lx_lokasi_baris_aktif + 1
+            ubah lx_lokasi_kolom_aktif = 1
+            ubah lx_lokasi_offset = lx_lokasi_offset + 1
+        lainnya
+            ubah lx_lokasi_kolom_aktif = lx_lokasi_kolom_aktif + 1
+            ubah lx_lokasi_offset = lx_lokasi_offset + 1
+        tutup jika
+    tutup selama
+    ubah lokasi[0] = lx_lokasi_baris_aktif
+    ubah lokasi[1] = lx_lokasi_kolom_aktif
+    kembalikan lokasi
+ tutup fungsi
+
+fungsi lx_tambah(token, posisi, teks jenis, teks nilai, teks sumber, offset)
+    ubah token[posisi] = jenis
+    ubah token[posisi + 1] = nilai
+    buat lokasi = lx_hitung_lokasi(sumber, offset)
+    ubah lx_token_baris[posisi / 2] = lokasi[0]
+    ubah lx_token_kolom[posisi / 2] = lokasi[1]
+    kembalikan posisi + 2
+ tutup fungsi
+
+fungsi lx_akhir(teks c)
+    jika lx_spasi(c) sama dengan 1 atau lx_baris(c) sama dengan 1 atau c sama dengan "#" atau c sama dengan "\"" atau c sama dengan "'" atau lx_tanda(c) sama dengan 1
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+tutup fungsi
+
+fungsi lx_analisis(teks sumber)
+    buat ukuran = panjang(sumber)
+    buat token = larik((ukuran + 1) * 2)
+    ubah lx_token_baris = larik(ukuran + 1)
+    ubah lx_token_kolom = larik(ukuran + 1)
+    ubah lx_lokasi_offset = 0
+    ubah lx_lokasi_baris_aktif = 1
+    ubah lx_lokasi_kolom_aktif = 1
+    buat jumlah = 0
+    buat posisi = 0
+
+    selama posisi kurang dari ukuran
+        buat awal_token = posisi
+        buat c = potong(sumber, posisi, 1)
+
+        jika lx_baris(c) sama dengan 1
+            ubah posisi = posisi + 1
+            jika c sama dengan "\r" dan posisi kurang dari ukuran
+                jika potong(sumber, posisi, 1) sama dengan "\n"
+                    ubah posisi = posisi + 1
+                tutup jika
+            tutup jika
+            ubah jumlah = lx_tambah(token, jumlah, "BARIS", "\n", sumber, awal_token)
+        lainnya jika lx_spasi(c) sama dengan 1
+            ubah posisi = posisi + 1
+        lainnya jika c sama dengan "#"
+            selama posisi kurang dari ukuran dan lx_baris(potong(sumber, posisi, 1)) sama dengan 0
+                ubah posisi = posisi + 1
+            tutup selama
+        lainnya jika lx_digit(c) sama dengan 1
+            buat awal = posisi
+            selama posisi kurang dari ukuran dan lx_digit(potong(sumber, posisi, 1)) sama dengan 1
+                ubah posisi = posisi + 1
+            tutup selama
+            jika posisi kurang dari ukuran dan potong(sumber, posisi, 1) sama dengan "." dan posisi + 1 kurang dari ukuran
+                jika lx_digit(potong(sumber, posisi + 1, 1)) sama dengan 1
+                    ubah posisi = posisi + 1
+                    selama posisi kurang dari ukuran dan lx_digit(potong(sumber, posisi, 1)) sama dengan 1
+                        ubah posisi = posisi + 1
+                    tutup selama
+                tutup jika
+            tutup jika
+            ubah jumlah = lx_tambah(token, jumlah, "ANGKA", potong(sumber, awal, posisi - awal), sumber, awal_token)
+        lainnya jika c sama dengan "\"" atau c sama dengan "'"
+            buat kutip = c
+            buat isi = ""
+            buat tertutup = 0
+            ubah posisi = posisi + 1
+            selama posisi kurang dari ukuran dan tertutup sama dengan 0
+                buat bagian = potong(sumber, posisi, 1)
+                jika bagian sama dengan kutip
+                    ubah tertutup = 1
+                    ubah posisi = posisi + 1
+                lainnya jika lx_baris(bagian) sama dengan 1
+                    ubah jumlah = lx_tambah(token, jumlah, "GALAT", "teks belum ditutup", sumber, awal_token)
+                    kembalikan token
+                lainnya jika bagian sama dengan "\\"
+                    ubah posisi = posisi + 1
+                    jika posisi kurang dari ukuran
+                        buat lepas = potong(sumber, posisi, 1)
+                        jika lepas sama dengan "n"
+                            ubah isi = isi + "\n"
+                        lainnya jika lepas sama dengan "r"
+                            ubah isi = isi + "\r"
+                        lainnya jika lepas sama dengan "t"
+                            ubah isi = isi + "\t"
+                        lainnya jika lepas sama dengan "\\"
+                            ubah isi = isi + "\\"
+                        lainnya jika lepas sama dengan "\""
+                            ubah isi = isi + "\""
+                        lainnya jika lepas sama dengan "'"
+                            ubah isi = isi + "'"
+                        lainnya jika lepas sama dengan "0"
+                            ubah isi = isi + "\0"
+                        lainnya
+                            ubah jumlah = lx_tambah(token, jumlah, "GALAT", "escape tidak dikenal: " + lepas, sumber, awal_token)
+                            kembalikan token
+                        tutup jika
+                        ubah posisi = posisi + 1
+                    tutup jika
+                lainnya
+                    ubah isi = isi + bagian
+                    ubah posisi = posisi + 1
+                tutup jika
+            tutup selama
+            jika tertutup sama dengan 0
+                ubah jumlah = lx_tambah(token, jumlah, "GALAT", "teks belum ditutup", sumber, awal_token)
+                kembalikan token
+            tutup jika
+            ubah jumlah = lx_tambah(token, jumlah, "TEKS", isi, sumber, awal_token)
+        lainnya jika lx_tanda(c) sama dengan 1
+            ubah jumlah = lx_tambah(token, jumlah, lx_jenis_tanda(c), c, sumber, awal_token)
+            ubah posisi = posisi + 1
+        lainnya jika c sama dengan ":" atau c sama dengan ";" atau c sama dengan "@" atau c sama dengan "$" atau c sama dengan "?"
+            ubah jumlah = lx_tambah(token, jumlah, "GALAT", "karakter tidak didukung: " + c, sumber, awal_token)
+            kembalikan token
+        lainnya
+            buat awal = posisi
+            selama posisi kurang dari ukuran dan lx_akhir(potong(sumber, posisi, 1)) sama dengan 0
+                ubah posisi = posisi + 1
+            tutup selama
+            jika posisi sama dengan awal
+                ubah jumlah = lx_tambah(token, jumlah, "GALAT", "karakter tidak dikenal: " + c, sumber, awal_token)
+                kembalikan token
+            tutup jika
+            ubah jumlah = lx_tambah(token, jumlah, "IDENT", potong(sumber, awal, posisi - awal), sumber, awal_token)
+        tutup jika
+    tutup selama
+
+    ubah jumlah = lx_tambah(token, jumlah, "AKHIR", "", sumber, ukuran)
+    kembalikan token
+tutup fungsi
+
+fungsi lx_jumlah(teks sumber)
+    buat token = lx_analisis(sumber)
+    buat posisi = 0
+    buat jumlah = 0
+    selama token[posisi] bukan "AKHIR" dan token[posisi] bukan "GALAT"
+        ubah jumlah = jumlah + 1
+        ubah posisi = posisi + 2
+    tutup selama
+    kembalikan jumlah
+tutup fungsi
+
+
+buat lx_token_baris = []
+buat lx_token_kolom = []
+buat lx_lokasi_offset = 0
+buat lx_lokasi_baris_aktif = 1
+buat lx_lokasi_kolom_aktif = 1

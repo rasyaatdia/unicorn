@@ -1,0 +1,10 @@
+program "B28 Stage 0 Smoke"
+    fungsi tambah(a, b)
+        kembalikan a + b
+    tutup fungsi
+
+    buat hasil = larik(3)
+    hasil[1] = tambah(20, 22)
+    cetak hasil[1]
+selesai
+akhir

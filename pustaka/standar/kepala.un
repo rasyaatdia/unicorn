@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kepala
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baris berbentuk Nama: nilai, nama tidak membedakan huruf besar kecil
+# API yang terinventarisasi: __kecil_kepala, __ambil_kepala, ambil_kepala
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

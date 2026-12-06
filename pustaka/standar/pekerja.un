@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pekerja
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.pekerja: beberapa utas tetap yang ngerjain antrean kiriman
+# API yang terinventarisasi: pekerja_putar_dalam, pekerja_baru, pekerja_kasih, pekerja_sudah, pekerja_selesai
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.aljabar
+# Pencipta dan pengembang: Rasya
+# Ringkasan: ax + b = 0, hasil dibulatkan ke arah nol
+# API yang terinventarisasi: selesaikan_linear, diskriminan, nilai_polinom
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

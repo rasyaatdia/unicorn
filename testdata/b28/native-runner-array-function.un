@@ -1,0 +1,12 @@
+program "Native Array Runner Function"
+    fungsi ubah_elemen(nilai)
+        nilai[1] = 55
+        kembalikan nilai
+    tutup fungsi
+
+    buat asli = [4, 5]
+    buat hasil = ubah_elemen(asli)
+    cetak hasil[1]
+    cetak asli[1]
+selesai
+akhir

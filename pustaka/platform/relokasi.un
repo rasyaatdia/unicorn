@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.relokasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: banyaknya section header (tempat tabel relokasi), -1 kalau bukan ELF
+# API yang terinventarisasi: seksi_elf
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

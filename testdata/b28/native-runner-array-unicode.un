@@ -1,0 +1,7 @@
+program "Native Array Runner Unicode Length"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    cetak panjang("Vie世界")
+selesai
+akhir

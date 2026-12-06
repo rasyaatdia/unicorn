@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.skema
+# Pencipta dan pengembang: Rasya
+# Ringkasan: memastikan isi kunci=nilai punya kunci yang wajib
+# API yang terinventarisasi: punya_kunci, kunci_hilang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

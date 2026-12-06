@@ -1,0 +1,13 @@
+program "B28 Native CFIR Runner Branch"
+    fungsi cadangan(x)
+        kembalikan x
+    tutup fungsi
+
+    buat nilai = 42
+    jika nilai lebih dari 40
+        cetak "branch-true"
+    lainnya
+        cetak "branch-false"
+    tutup jika
+selesai
+akhir

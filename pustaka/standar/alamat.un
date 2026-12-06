@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.alamat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bentuk tuan:port
+# API yang terinventarisasi: __al_potong, __titik_dua, __tuan_alamat, port_alamat_teks, tuan_alamat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

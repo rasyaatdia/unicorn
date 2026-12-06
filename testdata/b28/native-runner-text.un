@@ -1,0 +1,9 @@
+program "B28 Native CFIR Runner Text"
+    fungsi cadangan(x)
+        kembalikan x
+    tutup fungsi
+
+    buat label = "VieUnicorn — 世界"
+    cetak label + " native siap"
+selesai
+akhir

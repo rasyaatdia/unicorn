@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.durasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: d = lama dalam detik
+# API yang terinventarisasi: durasi_jam, durasi_menit, durasi_detik, __dua_durasi, __durasi_teks, durasi_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

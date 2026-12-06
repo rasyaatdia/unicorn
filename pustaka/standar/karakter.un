@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.karakter
+# Pencipta dan pengembang: Rasya
+# Ringkasan: c = kode huruf
+# API yang terinventarisasi: kode_di, adalah_angka, adalah_huruf, adalah_spasi, __ganti_kotak, __huruf_besar, __huruf_kecil, huruf_besar, huruf_kecil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

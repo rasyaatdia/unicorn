@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.metadata
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.metadata: nempelin keterangan ke sebuah sasaran (angka apa saja: larik, nilai fungsi, nomor)
+# API yang terinventarisasi: metadata_baru, metadata_letak_dalam, metadata_pasang, metadata_ada, metadata_ambil, metadata_hapus, metadata_banyak, metadata_buang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

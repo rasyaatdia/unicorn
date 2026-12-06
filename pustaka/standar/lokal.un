@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.lokal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: format Indonesia: Rp1.500.000
+# API yang terinventarisasi: __rupiah, rupiah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

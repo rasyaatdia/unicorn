@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.thumb
+# Pencipta dan pengembang: Rasya
+# Ringkasan: panjang instruksi Thumb dari setengah kata pertamanya: 2 atau 4 byte
+# API yang terinventarisasi: panjang_thumb
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.diagnostik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: keadaan program saat ini
+# API yang terinventarisasi: nomor_proses_ini, memori_dipakai_kb, berkas_terbuka_sah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

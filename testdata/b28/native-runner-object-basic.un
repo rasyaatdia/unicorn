@@ -1,0 +1,50 @@
+program "Native Object Runner v4"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    objek Anak label="anak" kode=7
+    objek Induk child=Anak label="induk"
+    objek A jenis="komunikasi" pesan="ya"
+    objek B pesan="ya" jenis="komunikasi"
+    objek C jenis="komunikasi" pesan="ya" bayar="ya"
+
+    cetak Induk.child.label
+    cetak Induk
+
+    buat alias = A
+    jika alias sama dengan A
+        cetak "identity-yes"
+    lainnya
+        cetak "identity-no"
+    tutup jika
+
+    buat campuran = [A, Induk]
+    cetak campuran[0].jenis
+    cetak identitas(campuran[1]).child.label
+
+    jika A serupa B
+        cetak "similar-yes"
+    lainnya
+        cetak "similar-no"
+    tutup jika
+
+    jika A hampir B
+        cetak "near-yes"
+    lainnya
+        cetak "near-no"
+    tutup jika
+
+    jika A persis B
+        cetak "exact-yes"
+    lainnya
+        cetak "exact-no"
+    tutup jika
+
+    jika A persis C
+        cetak "extra-exact-yes"
+    lainnya
+        cetak "extra-exact-no"
+    tutup jika
+selesai
+akhir

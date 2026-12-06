@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.gaya
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan gaya: dipakai bareng standar.html
+# API yang terinventarisasi: warna, latar, ukuran_huruf, jarak, tengah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

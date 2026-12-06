@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.pustakaasli
+# Pencipta dan pengembang: Rasya
+# Ringkasan: cari nama pustaka (misalnya libc.so) di /system/lib64
+# API yang terinventarisasi: ada_pustaka_asli
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

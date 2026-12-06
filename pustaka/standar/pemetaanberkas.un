@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pemetaanberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: melihat isi berkas langsung sebagai memori (hanya baca)
+# API yang terinventarisasi: lihat_ukuran, lihat_berkas, lihat_byte, lihat_tutup
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

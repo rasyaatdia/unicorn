@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.izinakses
+# Pencipta dan pengembang: Rasya
+# Ringkasan: izin angka: 384 = hanya pemilik baca tulis, 420 = 644, 493 = 755
+# API yang terinventarisasi: boleh_baca, boleh_tulis, boleh_jalan, ubah_izin
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

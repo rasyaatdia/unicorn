@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.aliran
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membaca berkas byte demi byte
+# API yang terinventarisasi: aliran_buka, aliran_byte, aliran_lompat, aliran_tutup
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

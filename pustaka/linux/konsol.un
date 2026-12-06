@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.konsol
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1 kalau fd (0 masukan, 1 keluaran) tersambung ke terminal
+# API yang terinventarisasi: adalah_terminal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

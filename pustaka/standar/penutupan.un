@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penutupan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: fungsi yang membawa bekal. fungsinya ditulis dengan isian pertama = bekal
+# API yang terinventarisasi: tutupan_baru, tutupan_panggil, tutupan_panggil2, tutupan_bekal, tutupan_ganti_bekal, tutupan_buang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,422 @@
+# IR Verifier & Canonical Fingerprint Bootstrap 15.
+# Memvalidasi kontrak node seed setelah Reader + Graph, lalu membangun
+# fingerprint struktural kanonis tanpa memutasi AST atau artefak .uir.
+# Fingerprint memakai hash_djb2 atas encoding berpanjang eksplisit dan urutan
+# edge yang dipertahankan. Ini bukan hash kriptografis dan bukan format .uobj.
+
+fungsi irv_gagal(teks pesan)
+    ubah irv_galat = pesan
+    ubah irv_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi irv_tanpa_anak(indeks)
+    jika irb_expressions[indeks * 5 + 2] bukan -1
+        kembalikan 0
+    tutup jika
+    jika irb_expressions[indeks * 5 + 3] bukan -1
+        kembalikan 0
+    tutup jika
+    jika irb_expression_arg_counts[indeks] bukan 0
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irv_operator_binary(teks operasi)
+    jika operasi sama dengan "+" atau operasi sama dengan "-" atau operasi sama dengan "*" atau operasi sama dengan "/" atau operasi sama dengan "%"
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "lebih dari" atau operasi sama dengan "kurang dari" atau operasi sama dengan "sama dengan" atau operasi sama dengan "bukan"
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "serupa" atau operasi sama dengan "hampir" atau operasi sama dengan "persis"
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "dan" atau operasi sama dengan "atau"
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "bitdan" atau operasi sama dengan "bitatau" atau operasi sama dengan "bitxor" atau operasi sama dengan "geserkiri" atau operasi sama dengan "geserkanan"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irv_validasi_ekspresi(indeks)
+    buat dasar = indeks * 5
+    buat jenis = irb_expressions[dasar]
+    buat isi = irb_expressions[dasar + 1]
+    buat kiri = irb_expressions[dasar + 2]
+    buat kanan = irb_expressions[dasar + 3]
+    buat banyak_arg = irb_expression_arg_counts[indeks]
+
+    jika jenis sama dengan "angka"
+        jika irv_tanpa_anak(indeks) sama dengan 0 atau isi sama dengan ""
+            irv_gagal("literal angka memiliki slot anak atau teks kosong pada node " + angka_ke_teks(indeks))
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "teks"
+        jika irv_tanpa_anak(indeks) sama dengan 0
+            irv_gagal("literal teks tidak boleh memiliki anak pada node " + angka_ke_teks(indeks))
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "boolean"
+        jika irv_tanpa_anak(indeks) sama dengan 0 atau (isi bukan "benar" dan isi bukan "salah")
+            irv_gagal("literal boolean tidak sah pada node " + angka_ke_teks(indeks))
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "nama"
+        jika irv_tanpa_anak(indeks) sama dengan 0 atau isi sama dengan ""
+            irv_gagal("node nama harus berupa leaf dengan nama tidak kosong")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "unary"
+        jika kiri kurang dari 0 atau kanan bukan -1 atau banyak_arg bukan 0
+            irv_gagal("node unary harus memiliki tepat satu anak kiri")
+            kembalikan 0
+        tutup jika
+        jika isi bukan "-" dan isi bukan "bukan"
+            irv_gagal("operator unary tidak dikenal: " + isi)
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "binary"
+        jika kiri kurang dari 0 atau kanan kurang dari 0 atau banyak_arg bukan 0
+            irv_gagal("node binary harus memiliki anak kiri dan kanan tanpa argumen")
+            kembalikan 0
+        tutup jika
+        jika irv_operator_binary(isi) sama dengan 0
+            irv_gagal("operator binary tidak dikenal: " + isi)
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "panggilan"
+        jika kanan bukan -1
+            irv_gagal("node panggilan tidak boleh memakai slot kanan")
+            kembalikan 0
+        tutup jika
+        jika kiri kurang dari 0 dan isi sama dengan "" 
+            irv_gagal("panggilan khusus harus memiliki nama atau target kiri")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "jalankan"
+        jika kiri kurang dari 0 atau kanan bukan -1
+            irv_gagal("node jalankan harus memiliki target kiri dan tanpa slot kanan")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "indeks"
+        jika kiri kurang dari 0 atau kanan kurang dari 0 atau banyak_arg bukan 0
+            irv_gagal("node indeks harus memiliki target dan indeks")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "anggota"
+        jika kiri kurang dari 0 atau kanan bukan -1 atau banyak_arg bukan 0 atau isi sama dengan ""
+            irv_gagal("node anggota harus memiliki induk dan nama properti")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "larik"
+        jika kiri bukan -1 atau kanan bukan -1
+            irv_gagal("node larik hanya boleh menyimpan item pada argument_ids")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "rentang"
+        jika kiri kurang dari 0 atau kanan kurang dari 0 atau banyak_arg bukan 0
+            irv_gagal("node rentang harus memiliki batas awal dan akhir")
+            kembalikan 0
+        tutup jika
+        jika isi sama dengan ""
+            irv_gagal("node rentang harus memiliki nama iterator")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "deklarasi"
+        jika kiri bukan -1 atau kanan kurang dari 0 atau banyak_arg bukan 0 atau isi sama dengan ""
+            irv_gagal("node deklarasi harus memiliki nama dan nilai kanan")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "penugasan"
+        jika kiri kurang dari 0 atau kanan kurang dari 0 atau banyak_arg bukan 0
+            irv_gagal("node penugasan harus memiliki target dan nilai")
+            kembalikan 0
+        tutup jika
+        jika isi bukan "="
+            irv_gagal("operator node penugasan harus '='")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "deklarasi_tipe"
+        jika kiri bukan -1 atau kanan kurang dari 0 atau banyak_arg bukan 0
+            irv_gagal("node deklarasi_tipe harus memiliki nilai kanan")
+            kembalikan 0
+        tutup jika
+        jika cari(isi, ":") kurang dari 1
+            irv_gagal("node deklarasi_tipe harus menyimpan tipe:nama")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "objek"
+        jika kiri bukan -1 atau kanan bukan -1 atau banyak_arg kurang dari 1 atau isi sama dengan ""
+            irv_gagal("node objek harus memiliki nama dan minimal satu properti")
+            kembalikan 0
+        tutup jika
+        buat awal = irb_expression_arg_offsets[indeks]
+        buat a = 0
+        selama a kurang dari banyak_arg
+            buat anak = irb_expression_args[awal + a]
+            jika irb_expressions[anak * 5] bukan "properti"
+                irv_gagal("setiap anak objek harus berupa node properti")
+                kembalikan 0
+            tutup jika
+            ubah a = a + 1
+        tutup selama
+        kembalikan 1
+    tutup jika
+    jika jenis sama dengan "properti"
+        jika kiri kurang dari 0 atau kanan bukan -1 atau banyak_arg bukan 0 atau isi sama dengan ""
+            irv_gagal("node properti harus memiliki nama dan nilai kiri")
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+
+    irv_gagal("jenis node ekspresi tidak dikenal: " + jenis)
+    kembalikan 0
+ tutup fungsi
+
+fungsi irv_validasi_pernyataan(indeks)
+    buat dasar = indeks * 9
+    buat jenis = irb_statements[dasar]
+    buat isi = irb_statements[dasar + 4]
+    buat ekspresi = irb_statements[dasar + 5]
+    buat metadata = irb_statements[dasar + 6]
+
+    jika jenis bukan "program" dan jenis bukan "jika" dan jenis bukan "lainnya_jika" dan jenis bukan "lainnya" dan jenis bukan "selama" dan jenis bukan "ulang" dan jenis bukan "fungsi" dan jenis bukan "bakal" dan jenis bukan "coba" dan jenis bukan "tangkap" dan jenis bukan "pilih" dan jenis bukan "buat" dan jenis bukan "tetap" dan jenis bukan "bersama" dan jenis bukan "ubah" dan jenis bukan "deklarasi_tipe" dan jenis bukan "cetak" dan jenis bukan "kembalikan" dan jenis bukan "gagal" dan jenis bukan "objek" dan jenis bukan "berhenti" dan jenis bukan "lanjut" dan jenis bukan "penugasan" dan jenis bukan "pernyataan_ekspresi" dan jenis bukan "pernyataan"
+        irv_gagal("jenis statement tidak dikenal: " + jenis)
+        kembalikan 0
+    tutup jika
+    jika metadata kurang dari -1
+        irv_gagal("metadata statement berada di bawah sentinel -1")
+        kembalikan 0
+    tutup jika
+
+    jika jenis sama dengan "buat" atau jenis sama dengan "tetap" atau jenis sama dengan "bersama"
+        jika ekspresi kurang dari 0 atau irb_expressions[ekspresi * 5] bukan "deklarasi"
+            irv_gagal("statement deklarasi harus menunjuk node deklarasi")
+            kembalikan 0
+        tutup jika
+        jika irb_expressions[ekspresi * 5 + 1] bukan isi
+            irv_gagal("nama statement deklarasi tidak cocok dengan node deklarasi")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "ubah" atau jenis sama dengan "penugasan"
+        jika ekspresi kurang dari 0 atau irb_expressions[ekspresi * 5] bukan "penugasan"
+            irv_gagal("statement assignment harus menunjuk node penugasan")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "deklarasi_tipe"
+        jika ekspresi kurang dari 0 atau irb_expressions[ekspresi * 5] bukan "deklarasi_tipe"
+            irv_gagal("statement deklarasi bertipe harus menunjuk node deklarasi_tipe")
+            kembalikan 0
+        tutup jika
+        buat payload_tipe = irb_expressions[ekspresi * 5 + 1]
+        buat pisah_tipe = cari(payload_tipe, ":")
+        jika pisah_tipe kurang dari 1 atau potong(payload_tipe, pisah_tipe + 1, panjang(payload_tipe) - pisah_tipe - 1) bukan isi
+            irv_gagal("nama statement deklarasi bertipe tidak cocok dengan node deklarasi_tipe")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "ulang"
+        jika ekspresi kurang dari 0 atau irb_expressions[ekspresi * 5] bukan "rentang"
+            irv_gagal("statement ulang harus menunjuk node rentang")
+            kembalikan 0
+        tutup jika
+        jika irb_expressions[ekspresi * 5 + 1] bukan isi
+            irv_gagal("nama iterator statement ulang tidak cocok dengan node rentang")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "objek"
+        jika ekspresi kurang dari 0 atau irb_expressions[ekspresi * 5] bukan "objek"
+            irv_gagal("statement objek harus menunjuk node objek")
+            kembalikan 0
+        tutup jika
+        jika irb_expressions[ekspresi * 5 + 1] bukan isi
+            irv_gagal("nama statement objek tidak cocok dengan node objek")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "pernyataan_ekspresi"
+        jika ekspresi kurang dari 0
+            irv_gagal("statement ekspresi harus memiliki root ekspresi")
+            kembalikan 0
+        tutup jika
+        jika irb_expressions[ekspresi * 5] bukan "panggilan" dan irb_expressions[ekspresi * 5] bukan "jalankan"
+            irv_gagal("statement ekspresi hanya boleh berupa panggilan atau jalankan")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "cetak" atau jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika" atau jenis sama dengan "selama"
+        jika ekspresi kurang dari 0
+            irv_gagal("statement " + jenis + " wajib memiliki ekspresi")
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "fungsi" atau jenis sama dengan "bakal"
+        jika isi sama dengan "" atau metadata kurang dari 0
+            irv_gagal("statement fungsi harus memiliki nama dan jumlah parameter")
+            kembalikan 0
+        tutup jika
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irv_fingerprint_semua()
+    buat jumlah = irb_expression_count
+    ubah irv_expression_fingerprints = larik(jumlah)
+    ubah irv_expression_state = larik(jumlah)
+    ubah irv_stack_node = larik(jumlah + 1)
+    ubah irv_stack_phase = larik(jumlah + 1)
+    buat i = 0
+    selama i kurang dari jumlah
+        ubah irv_expression_state[i] = 0
+        ubah i = i + 1
+    tutup selama
+
+    # DFS iteratif postorder menghindari rekursi bahasa dan tidak bergantung
+    # pada urutan indeks node yang ditulis Reader.
+    buat r = 0
+    selama r kurang dari irg_expression_root_count
+        buat akar = irg_expression_roots[r]
+        buat puncak = 0
+        ubah irv_stack_node[puncak] = akar
+        ubah irv_stack_phase[puncak] = 0
+        selama puncak lebih dari -1
+            buat node = irv_stack_node[puncak]
+            jika irv_stack_phase[puncak] sama dengan 0
+                jika irv_expression_state[node] sama dengan 2
+                    ubah puncak = puncak - 1
+                lainnya
+                    jika irv_expression_state[node] sama dengan 1
+                        irv_gagal("siklus ditemukan saat membuat fingerprint kanonis")
+                        kembalikan 0
+                    tutup jika
+                    ubah irv_expression_state[node] = 1
+                    ubah irv_stack_phase[puncak] = 1
+                    buat offset = irg_expression_child_offsets[node]
+                    buat banyak = irg_expression_child_counts[node]
+                    buat c = banyak - 1
+                    selama c lebih dari -1
+                        buat anak = irg_expression_children[offset + c]
+                        jika irv_expression_state[anak] sama dengan 0
+                            ubah puncak = puncak + 1
+                            ubah irv_stack_node[puncak] = anak
+                            ubah irv_stack_phase[puncak] = 0
+                        lainnya jika irv_expression_state[anak] sama dengan 1
+                            irv_gagal("siklus ditemukan pada edge fingerprint")
+                            kembalikan 0
+                        tutup jika
+                        ubah c = c - 1
+                    tutup selama
+                tutup jika
+            lainnya
+                buat dasar = node * 5
+                buat jenis = irb_expressions[dasar]
+                buat isi = irb_expressions[dasar + 1]
+                buat offset = irg_expression_child_offsets[node]
+                buat banyak = irg_expression_child_counts[node]
+                buat bahan = "K" + angka_ke_teks(panjang(jenis)) + ":" + jenis
+                ubah bahan = bahan + "T" + angka_ke_teks(panjang(isi)) + ":" + isi
+                ubah bahan = bahan + "E" + angka_ke_teks(banyak) + ":"
+                buat c = 0
+                selama c kurang dari banyak
+                    buat anak = irg_expression_children[offset + c]
+                    buat sidik = irv_expression_fingerprints[anak]
+                    ubah bahan = bahan + "C" + angka_ke_teks(panjang(sidik)) + ":" + sidik
+                    ubah c = c + 1
+                tutup selama
+                ubah irv_expression_fingerprints[node] = angka_ke_teks(hash_djb2(bahan))
+                ubah irv_expression_state[node] = 2
+                ubah irv_fingerprint_count = irv_fingerprint_count + 1
+                ubah puncak = puncak - 1
+            tutup jika
+        tutup selama
+        ubah r = r + 1
+    tutup selama
+
+    jika irv_fingerprint_count bukan jumlah
+        irv_gagal("tidak semua node ekspresi memperoleh fingerprint")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irv_verifikasi()
+    ubah irv_galat = ""
+    ubah irv_selesai = 0
+    ubah irv_statement_validated = 0
+    ubah irv_expression_validated = 0
+    ubah irv_fingerprint_count = 0
+    ubah irv_expression_fingerprints = []
+    jika irb_galat bukan "" atau irb_akar kurang dari 0 atau irb_node_jumlah kurang dari 1
+        irv_gagal("Reader belum berhasil memuat dokumen AST")
+        kembalikan 0
+    tutup jika
+    jika irg_bangun() sama dengan 0
+        irv_gagal("graph tidak valid: " + irg_galat)
+        kembalikan 0
+    tutup jika
+
+    buat i = 0
+    selama i kurang dari irb_expression_count
+        jika irv_validasi_ekspresi(i) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah irv_expression_validated = irv_expression_validated + 1
+        ubah i = i + 1
+    tutup selama
+
+    ubah i = 0
+    selama i kurang dari irb_statement_count
+        jika irv_validasi_pernyataan(i) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah irv_statement_validated = irv_statement_validated + 1
+        ubah i = i + 1
+    tutup selama
+
+    jika irv_fingerprint_semua() sama dengan 0
+        kembalikan 0
+    tutup jika
+    ubah irv_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat irv_galat = ""
+buat irv_selesai = 0
+buat irv_statement_validated = 0
+buat irv_expression_validated = 0
+buat irv_fingerprint_count = 0
+buat irv_expression_fingerprints = []
+buat irv_expression_state = []
+buat irv_stack_node = []
+buat irv_stack_phase = []

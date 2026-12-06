@@ -1,0 +1,12 @@
+/dist/*.tmp
+/build/
+*.uobj.tmp
+*.ucfir
+*.b28-stage0.uir
+
+# Editor and operating-system metadata
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/

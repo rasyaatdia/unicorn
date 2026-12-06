@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.paket
+# Pencipta dan pengembang: Rasya
+# Ringkasan: jumlah periksa 16 bit seperti pada kepala IP
+# API yang terinventarisasi: jumlah_periksa_internet
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

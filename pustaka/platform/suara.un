@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.suara
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya memeriksa pustaka suara Android ada, belum memutar suara
+# API yang terinventarisasi: ada_aaudio
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

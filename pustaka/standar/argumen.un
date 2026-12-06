@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.argumen
+# Pencipta dan pengembang: Rasya
+# Ringkasan: argumen saat program dijalankan; nomor 0 = nama program
+# API yang terinventarisasi: __baca_argumen, jumlah_argumen, __argumen_ke, argumen_ke
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

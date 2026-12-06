@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.toml
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pembaca sederhana: kunci = nilai di awal baris, belum mengenal [bagian]
+# API yang terinventarisasi: __toml_ambil, toml_ambil
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

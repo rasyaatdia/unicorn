@@ -1,0 +1,306 @@
+# VIR-0 structural verifier — Bootstrap 17.
+# Memverifikasi instruction stream hasil Bootstrap 16 sebelum CFG/VM dibangun.
+# Layout instruksi tetap tujuh slot; verifier tidak memutasi stream sumber.
+
+fungsi irvv_gagal(teks pesan)
+    ubah irvv_galat = pesan
+    ubah irvv_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi irvv_opcode_dikenal(teks kode)
+    jika kode sama dengan "PUSH_NUMBER" atau kode sama dengan "PUSH_TEXT" atau kode sama dengan "PUSH_BOOL" atau kode sama dengan "LOAD_NAME"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "NEGATE" atau kode sama dengan "BOOL_NOT" atau kode sama dengan "ADD" atau kode sama dengan "SUB" atau kode sama dengan "MUL" atau kode sama dengan "DIV" atau kode sama dengan "MOD"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "CMP_GT" atau kode sama dengan "CMP_LT" atau kode sama dengan "CMP_EQ" atau kode sama dengan "CMP_NE" atau kode sama dengan "CMP_SIMILAR" atau kode sama dengan "CMP_NEAR" atau kode sama dengan "CMP_EXACT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "AND" atau kode sama dengan "OR" atau kode sama dengan "BIT_AND" atau kode sama dengan "BIT_OR" atau kode sama dengan "BIT_XOR" atau kode sama dengan "SHIFT_LEFT" atau kode sama dengan "SHIFT_RIGHT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "INDEX_GET" atau kode sama dengan "INDEX_SET" atau kode sama dengan "MEMBER_GET" atau kode sama dengan "MAKE_ARRAY" atau kode sama dengan "MAKE_RANGE"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "CALL_NAME" atau kode sama dengan "CALL_BUILTIN" atau kode sama dengan "CALL_VALUE"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "DECLARE_VAR" atau kode sama dengan "DECLARE_CONST" atau kode sama dengan "DECLARE_SHARED" atau kode sama dengan "DECLARE_TYPED" atau kode sama dengan "STORE_NAME"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "OBJECT_BEGIN" atau kode sama dengan "OBJECT_FIELD" atau kode sama dengan "OBJECT_END" atau kode sama dengan "DEFINE_OBJECT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "PROGRAM_BEGIN" atau kode sama dengan "PRINT" atau kode sama dengan "POP" atau kode sama dengan "RETURN" atau kode sama dengan "RETURN_VOID"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "THROW" atau kode sama dengan "THROW_DEFAULT" atau kode sama dengan "BREAK" atau kode sama dengan "CONTINUE" atau kode sama dengan "NOP" atau kode sama dengan "HALT"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "IF_TEST" atau kode sama dengan "ELSE_IF_TEST" atau kode sama dengan "ELSE_MARK" atau kode sama dengan "WHILE_TEST" atau kode sama dengan "RANGE_LOOP"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "FUNCTION_BEGIN" atau kode sama dengan "FUNCTION_DECLARE" atau kode sama dengan "TRY_BEGIN" atau kode sama dengan "CATCH_BEGIN" atau kode sama dengan "SWITCH_BEGIN"
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irvv_delta(teks kode, immediate)
+    jika kode sama dengan "PUSH_NUMBER" atau kode sama dengan "PUSH_TEXT" atau kode sama dengan "PUSH_BOOL" atau kode sama dengan "LOAD_NAME"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "NEGATE" atau kode sama dengan "BOOL_NOT" atau kode sama dengan "MEMBER_GET" atau kode sama dengan "OBJECT_BEGIN"
+        kembalikan 0
+    tutup jika
+    jika kode sama dengan "ADD" atau kode sama dengan "SUB" atau kode sama dengan "MUL" atau kode sama dengan "DIV" atau kode sama dengan "MOD" atau kode sama dengan "CMP_GT" atau kode sama dengan "CMP_LT" atau kode sama dengan "CMP_EQ" atau kode sama dengan "CMP_NE" atau kode sama dengan "CMP_SIMILAR" atau kode sama dengan "CMP_NEAR" atau kode sama dengan "CMP_EXACT"
+        kembalikan -1
+    tutup jika
+    jika kode sama dengan "AND" atau kode sama dengan "OR" atau kode sama dengan "BIT_AND" atau kode sama dengan "BIT_OR" atau kode sama dengan "BIT_XOR" atau kode sama dengan "SHIFT_LEFT" atau kode sama dengan "SHIFT_RIGHT"
+        kembalikan -1
+    tutup jika
+    jika kode sama dengan "INDEX_SET"
+        kembalikan -3
+    tutup jika
+    jika kode sama dengan "INDEX_GET" atau kode sama dengan "MAKE_RANGE" atau kode sama dengan "OBJECT_FIELD" atau kode sama dengan "DEFINE_OBJECT" atau kode sama dengan "DECLARE_VAR" atau kode sama dengan "DECLARE_CONST" atau kode sama dengan "DECLARE_SHARED" atau kode sama dengan "DECLARE_TYPED" atau kode sama dengan "STORE_NAME" atau kode sama dengan "PRINT" atau kode sama dengan "POP" atau kode sama dengan "RETURN" atau kode sama dengan "THROW" atau kode sama dengan "IF_TEST" atau kode sama dengan "ELSE_IF_TEST" atau kode sama dengan "WHILE_TEST" atau kode sama dengan "RANGE_LOOP"
+        kembalikan -1
+    tutup jika
+    jika kode sama dengan "CALL_NAME" atau kode sama dengan "CALL_BUILTIN"
+        kembalikan 1 - immediate
+    tutup jika
+    jika kode sama dengan "CALL_VALUE"
+        kembalikan 0 - immediate
+    tutup jika
+    jika kode sama dengan "MAKE_ARRAY"
+        kembalikan 1 - immediate
+    tutup jika
+    jika kode sama dengan "OBJECT_END"
+        kembalikan 1
+    tutup jika
+    jika kode sama dengan "PROGRAM_BEGIN" atau kode sama dengan "RETURN_VOID" atau kode sama dengan "THROW_DEFAULT" atau kode sama dengan "BREAK" atau kode sama dengan "CONTINUE" atau kode sama dengan "NOP" atau kode sama dengan "ELSE_MARK" atau kode sama dengan "FUNCTION_BEGIN" atau kode sama dengan "FUNCTION_DECLARE" atau kode sama dengan "TRY_BEGIN" atau kode sama dengan "CATCH_BEGIN" atau kode sama dengan "SWITCH_BEGIN" atau kode sama dengan "HALT"
+        kembalikan 0
+    tutup jika
+    kembalikan -999
+ tutup fungsi
+
+fungsi irvv_verifikasi()
+    ubah irvv_galat = ""
+    ubah irvv_selesai = 0
+    ubah irvv_instruction_checked = 0
+    ubah irvv_statement_checked = 0
+    ubah irvv_opcode_checked = 0
+    ubah irvv_max_stack_checked = 0
+
+    jika irl_selesai bukan 1
+        irvv_gagal("VIR-0 belum dihasilkan oleh lowerer")
+        kembalikan 0
+    tutup jika
+    jika irb_galat bukan "" atau irb_akar kurang dari 0
+        irvv_gagal("Reader tidak berada pada keadaan berhasil")
+        kembalikan 0
+    tutup jika
+    jika irl_instruction_count kurang dari 1 atau irl_instruction_count lebih dari irl_instruction_capacity
+        irvv_gagal("jumlah instruksi berada di luar kapasitas")
+        kembalikan 0
+    tutup jika
+    jika irb_statement_count kurang dari 1 atau irb_expression_count kurang dari 0
+        irvv_gagal("jumlah node AST tidak sah")
+        kembalikan 0
+    tutup jika
+
+    ubah irvv_observed_first = larik(irb_statement_count)
+    ubah irvv_observed_count = larik(irb_statement_count)
+    buat s = 0
+    selama s kurang dari irb_statement_count
+        ubah irvv_observed_first[s] = -1
+        ubah irvv_observed_count[s] = 0
+        ubah s = s + 1
+    tutup selama
+
+    buat halt_count = 0
+    buat stack_now = 0
+    buat previous_statement = -2
+    buat previous_closed = larik(irb_statement_count)
+    ubah s = 0
+    selama s kurang dari irb_statement_count
+        ubah previous_closed[s] = 0
+        ubah s = s + 1
+    tutup selama
+
+    buat i = 0
+    selama i kurang dari irl_instruction_count
+        buat dasar = i * 7
+        buat kode = irl_instructions[dasar]
+        buat operand = irl_instructions[dasar + 1]
+        buat immediate = irl_instructions[dasar + 2]
+        buat statement = irl_instructions[dasar + 3]
+        buat expression = irl_instructions[dasar + 4]
+        buat token = irl_instructions[dasar + 5]
+        buat stack_after = irl_instructions[dasar + 6]
+
+        jika irvv_opcode_dikenal(kode) bukan 1
+            irvv_gagal("opcode VIR-0 tidak dikenal pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        ubah irvv_opcode_checked = irvv_opcode_checked + 1
+        jika immediate kurang dari 0
+            irvv_gagal("immediate negatif pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        jika expression kurang dari -1 atau expression lebih dari irb_expression_count - 1
+            irvv_gagal("referensi expression di luar rentang pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        jika expression lebih dari -1
+            jika irl_expression_state[expression] bukan 1 dan irl_expression_state[expression] bukan 2
+                irvv_gagal("referensi expression tidak tercakup dalam lowering")
+                kembalikan 0
+            tutup jika
+        tutup jika
+
+        jika kode sama dengan "HALT"
+            ubah halt_count = halt_count + 1
+            jika i bukan irl_instruction_count - 1
+                irvv_gagal("HALT harus menjadi instruksi terakhir")
+                kembalikan 0
+            tutup jika
+            jika statement bukan -1 atau expression bukan -1
+                irvv_gagal("HALT tidak boleh merujuk statement atau expression")
+                kembalikan 0
+            tutup jika
+            jika token bukan irb_token_count
+                irvv_gagal("source token HALT tidak cocok dengan batas modul")
+                kembalikan 0
+            tutup jika
+        lainnya
+            jika statement kurang dari 0 atau statement lebih dari irb_statement_count - 1
+                irvv_gagal("referensi statement di luar rentang pada instruksi " + angka_ke_teks(i))
+                kembalikan 0
+            tutup jika
+            jika token bukan irb_statements[statement * 9 + 1]
+                irvv_gagal("source token tidak cocok dengan statement pemilik")
+                kembalikan 0
+            tutup jika
+            jika previous_statement bukan statement
+                jika previous_statement lebih dari -1
+                    jika stack_now bukan 0
+                        irvv_gagal("stack tidak kosong pada batas statement VIR-0")
+                        kembalikan 0
+                    tutup jika
+                    ubah previous_closed[previous_statement] = 1
+                tutup jika
+                jika previous_closed[statement] sama dengan 1
+                    irvv_gagal("instruksi statement tidak tersusun dalam satu rentang")
+                    kembalikan 0
+                tutup jika
+                ubah previous_statement = statement
+                ubah stack_now = 0
+            tutup jika
+            jika irvv_observed_first[statement] kurang dari 0
+                ubah irvv_observed_first[statement] = i
+            tutup jika
+            ubah irvv_observed_count[statement] = irvv_observed_count[statement] + 1
+
+            jika kode sama dengan "LOAD_NAME" atau kode sama dengan "STORE_NAME" atau kode sama dengan "CALL_NAME" atau kode sama dengan "CALL_BUILTIN" atau kode sama dengan "DECLARE_VAR" atau kode sama dengan "DECLARE_CONST" atau kode sama dengan "DECLARE_SHARED" atau kode sama dengan "DECLARE_TYPED" atau kode sama dengan "OBJECT_FIELD" atau kode sama dengan "MEMBER_GET"
+                jika operand sama dengan ""
+                    irvv_gagal("operand nama tidak boleh kosong pada instruksi " + angka_ke_teks(i))
+                    kembalikan 0
+                tutup jika
+            tutup jika
+
+            jika kode sama dengan "CALL_NAME" atau kode sama dengan "CALL_BUILTIN" atau kode sama dengan "CALL_VALUE" atau kode sama dengan "MAKE_ARRAY"
+                jika immediate lebih dari irb_expression_count + irb_statement_count
+                    irvv_gagal("jumlah operand/immediate tidak masuk akal")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            jika kode sama dengan "INDEX_SET"
+                jika operand bukan "" atau immediate bukan 0
+                    irvv_gagal("metadata INDEX_SET tidak sah")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+
+        buat delta = irvv_delta(kode, immediate)
+        jika delta sama dengan -999
+            irvv_gagal("opcode tidak memiliki kontrak stack")
+            kembalikan 0
+        tutup jika
+        buat expected_stack = stack_now + delta
+        jika expected_stack kurang dari 0
+            irvv_gagal("stack underflow menurut kontrak opcode pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        jika stack_after bukan expected_stack
+            irvv_gagal("metadata stack tidak cocok pada instruksi " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        jika kode sama dengan "HALT" dan expected_stack bukan 0
+            irvv_gagal("stack harus kosong sebelum HALT")
+            kembalikan 0
+        tutup jika
+        ubah stack_now = expected_stack
+        jika stack_now lebih dari irvv_max_stack_checked
+            ubah irvv_max_stack_checked = stack_now
+        tutup jika
+
+        ubah irvv_instruction_checked = irvv_instruction_checked + 1
+        ubah i = i + 1
+    tutup selama
+
+    jika halt_count bukan 1
+        irvv_gagal("stream harus memiliki tepat satu HALT")
+        kembalikan 0
+    tutup jika
+    jika stack_now bukan 0 atau irl_stack_height bukan 0
+        irvv_gagal("stack akhir VIR-0 tidak kosong")
+        kembalikan 0
+    tutup jika
+    jika irvv_max_stack_checked bukan irl_max_stack
+        irvv_gagal("max stack lowerer tidak cocok dengan hasil verifikasi")
+        kembalikan 0
+    tutup jika
+
+    ubah s = 0
+    selama s kurang dari irb_statement_count
+        buat offset = irl_statement_instruction_offsets[s]
+        buat banyak = irl_statement_instruction_counts[s]
+        jika offset kurang dari 0 atau banyak kurang dari 1
+            irvv_gagal("statement tidak mempunyai rentang instruksi yang sah")
+            kembalikan 0
+        tutup jika
+        jika offset + banyak lebih dari irl_instruction_count - 1
+            irvv_gagal("rentang statement melewati batas instruction stream")
+            kembalikan 0
+        tutup jika
+        jika irvv_observed_first[s] bukan offset atau irvv_observed_count[s] bukan banyak
+            irvv_gagal("rentang statement tidak cocok dengan instruction stream")
+            kembalikan 0
+        tutup jika
+        buat j = offset
+        selama j kurang dari offset + banyak
+            jika irl_instructions[j * 7 + 3] bukan s
+                irvv_gagal("rentang statement memuat instruksi milik statement lain")
+                kembalikan 0
+            tutup jika
+            ubah j = j + 1
+        tutup selama
+        ubah irvv_statement_checked = irvv_statement_checked + 1
+        ubah s = s + 1
+    tutup selama
+
+    ubah irvv_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat irvv_galat = ""
+buat irvv_selesai = 0
+buat irvv_instruction_checked = 0
+buat irvv_statement_checked = 0
+buat irvv_opcode_checked = 0
+buat irvv_max_stack_checked = 0
+buat irvv_observed_first = []
+buat irvv_observed_count = []

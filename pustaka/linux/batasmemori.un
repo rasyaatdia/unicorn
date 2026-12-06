@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.batasmemori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: batas lunak; -1 berarti tidak dibatasi
+# API yang terinventarisasi: __batas, batas_ruang_alamat, batas_tumpukan_memori, batas_berkas_terbuka
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

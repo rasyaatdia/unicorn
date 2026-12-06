@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.bit
+# Pencipta dan pengembang: Rasya
+# Ringkasan: untuk angka 0 ke atas
+# API yang terinventarisasi: geser_kiri, geser_kanan, bit_ke, __gabung_bit, bit_dan, bit_atau, bit_beda, hitung_bit_satu
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

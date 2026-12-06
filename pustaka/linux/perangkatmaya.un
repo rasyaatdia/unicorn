@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.perangkatmaya
+# Pencipta dan pengembang: Rasya
+# Ringkasan: /dev/zero dan /dev/null
+# API yang terinventarisasi: __buka_dev, buka_nol, buka_hampa
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

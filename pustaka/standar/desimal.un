@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.desimal
+# Pencipta dan pengembang: Rasya
+# Ringkasan: desimal titik tetap dua angka di belakang koma: 1234 berarti 12.34
+# API yang terinventarisasi: desimal_dari_teks, desimal_kali, desimal_bagi, __d_angka, __desimal_teks, desimal_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,478 @@
+# Control Flow Graph Bootstrap 18.
+# Memetakan setiap rentang statement VIR-0 menjadi basic block, lalu
+# menyelesaikan edge entry/fallthrough/true/false/backedge/break/continue.
+# Target edge adalah ID basic block; bukan byte offset atau bytecode VM.
+
+fungsi ir18_gagal(teks pesan)
+    ubah ir18_galat = pesan
+    ubah ir18_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir18_jenis(indeks)
+    jika indeks kurang dari 0 atau indeks lebih dari irb_statement_count - 1
+        kembalikan ""
+    tutup jika
+    kembalikan irb_statements[indeks * 9]
+ tutup fungsi
+
+fungsi ir18_induk(indeks)
+    jika indeks kurang dari 0 atau indeks lebih dari irb_statement_count - 1
+        kembalikan -2
+    tutup jika
+    kembalikan irg_statement_parent[indeks]
+ tutup fungsi
+
+fungsi ir18_pertama_dalam(induk)
+    jika induk kurang dari 0
+        jika irg_statement_root_count kurang dari 1
+            kembalikan -1
+        tutup jika
+        kembalikan irg_statement_roots[0]
+    tutup jika
+    kembalikan irg_statement_first_child[induk]
+ tutup fungsi
+
+fungsi ir18_saudara_berikut(indeks)
+    jika indeks kurang dari 0 atau indeks lebih dari irb_statement_count - 1
+        kembalikan -1
+    tutup jika
+    buat induk = irg_statement_parent[indeks]
+    jika induk lebih dari -1
+        kembalikan irg_statement_next_sibling[indeks]
+    tutup jika
+    buat i = 0
+    selama i kurang dari irg_statement_root_count
+        jika irg_statement_roots[i] sama dengan indeks
+            jika i lebih dari irg_statement_root_count - 2
+                kembalikan -1
+            tutup jika
+            kembalikan irg_statement_roots[i + 1]
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir18_setelah_wadah(wadah)
+    jika wadah kurang dari 0
+        kembalikan ir18_exit_block
+    tutup jika
+    buat jenis = ir18_jenis(wadah)
+    jika jenis sama dengan "selama" atau jenis sama dengan "ulang"
+        kembalikan wadah
+    tutup jika
+    jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika" atau jenis sama dengan "lainnya"
+        kembalikan ir18_setelah_rantai_cabang(wadah)
+    tutup jika
+    jika jenis sama dengan "program"
+        buat berikut = ir18_saudara_berikut(wadah)
+        jika berikut lebih dari -1
+            kembalikan berikut
+        tutup jika
+        kembalikan ir18_exit_block
+    tutup jika
+    ir18_gagal("wadah CFG belum didukung: " + jenis)
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir18_setelah_statement(indeks)
+    buat berikut = ir18_saudara_berikut(indeks)
+    jika berikut lebih dari -1
+        kembalikan berikut
+    tutup jika
+    buat induk = ir18_induk(indeks)
+    jika induk sama dengan -2
+        ir18_gagal("statement CFG berada di luar rentang")
+        kembalikan -1
+    tutup jika
+    kembalikan ir18_setelah_wadah(induk)
+ tutup fungsi
+
+fungsi ir18_setelah_rantai_cabang(cabang)
+    buat induk = ir18_induk(cabang)
+    jika induk sama dengan -2
+        ir18_gagal("cabang CFG berada di luar rentang")
+        kembalikan -1
+    tutup jika
+    buat cursor = ir18_pertama_dalam(induk)
+    buat aktif = 0
+    buat ditemukan = 0
+    buat akhir_rantai = -1
+    selama cursor lebih dari -1
+        buat jenis = ir18_jenis(cursor)
+        jika jenis sama dengan "jika"
+            jika ditemukan sama dengan 1
+                kembalikan cursor
+            tutup jika
+            ubah aktif = 1
+            ubah akhir_rantai = cursor
+            jika cursor sama dengan cabang
+                ubah ditemukan = 1
+            tutup jika
+        lainnya jika aktif sama dengan 1 dan (jenis sama dengan "lainnya_jika" atau jenis sama dengan "lainnya")
+            ubah akhir_rantai = cursor
+            jika cursor sama dengan cabang
+                ubah ditemukan = 1
+            tutup jika
+        lainnya
+            jika ditemukan sama dengan 1
+                kembalikan cursor
+            tutup jika
+            ubah aktif = 0
+            ubah akhir_rantai = -1
+        tutup jika
+        ubah cursor = ir18_saudara_berikut(cursor)
+    tutup selama
+    jika ditemukan bukan 1
+        ir18_gagal("cabang tidak ditemukan pada rantai saudara CFG")
+        kembalikan -1
+    tutup jika
+    buat setelah = ir18_saudara_berikut(akhir_rantai)
+    jika setelah lebih dari -1
+        kembalikan setelah
+    tutup jika
+    kembalikan ir18_setelah_wadah(induk)
+ tutup fungsi
+
+fungsi ir18_cabang_false(indeks)
+    buat berikut = ir18_saudara_berikut(indeks)
+    jika berikut lebih dari -1
+        buat jenis = ir18_jenis(berikut)
+        jika jenis sama dengan "lainnya_jika" atau jenis sama dengan "lainnya"
+            kembalikan berikut
+        tutup jika
+    tutup jika
+    kembalikan ir18_setelah_rantai_cabang(indeks)
+ tutup fungsi
+
+fungsi ir18_loop_terdekat(indeks)
+    buat cursor = ir18_induk(indeks)
+    buat langkah = 0
+    selama cursor lebih dari -1 dan langkah kurang dari irb_statement_count + 1
+        buat jenis = ir18_jenis(cursor)
+        jika jenis sama dengan "selama" atau jenis sama dengan "ulang"
+            kembalikan cursor
+        tutup jika
+        ubah cursor = ir18_induk(cursor)
+        ubah langkah = langkah + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir18_tambah_edge(dari, ke, teks jenis)
+    jika dari kurang dari 0 atau dari lebih dari ir18_block_count - 1
+        ir18_gagal("sumber edge berada di luar rentang basic block")
+        kembalikan 0
+    tutup jika
+    jika ke kurang dari 0 atau ke lebih dari ir18_block_count - 1
+        ir18_gagal("target edge belum terselesaikan atau di luar rentang")
+        kembalikan 0
+    tutup jika
+    jika ir18_edge_count lebih dari ir18_edge_capacity - 1
+        ir18_gagal("kapasitas edge CFG terlampaui")
+        kembalikan 0
+    tutup jika
+    buat dasar = ir18_edge_count * 3
+    ubah ir18_edges[dasar] = dari
+    ubah ir18_edges[dasar + 1] = ke
+    ubah ir18_edges[dasar + 2] = jenis
+    jika ir18_block_edge_counts[dari] sama dengan 0
+        ubah ir18_block_first_edges[dari] = ir18_edge_count
+    tutup jika
+    ubah ir18_block_edge_counts[dari] = ir18_block_edge_counts[dari] + 1
+    ubah ir18_edge_count = ir18_edge_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir18_validasi_konstruk()
+    buat i = 0
+    selama i kurang dari irb_statement_count
+        buat jenis = ir18_jenis(i)
+        jika jenis sama dengan "fungsi" atau jenis sama dengan "bakal" atau jenis sama dengan "coba" atau jenis sama dengan "tangkap" atau jenis sama dengan "pilih"
+            ir18_gagal("konstruk kontrol belum didukung CFG-0: " + jenis)
+            kembalikan 0
+        tutup jika
+        jika jenis sama dengan "berhenti" atau jenis sama dengan "lanjut"
+            jika ir18_loop_terdekat(i) kurang dari 0
+                ir18_gagal("break/continue tidak memiliki loop induk")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika" atau jenis sama dengan "lainnya"
+            buat induk = ir18_induk(i)
+            buat ditemukan = 0
+            buat cursor = ir18_pertama_dalam(induk)
+            selama cursor lebih dari -1
+                jika cursor sama dengan i
+                    ubah ditemukan = 1
+                tutup jika
+                ubah cursor = ir18_saudara_berikut(cursor)
+            tutup selama
+            jika ditemukan bukan 1
+                ir18_gagal("rantai cabang tidak konsisten dengan graph statement")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir18_bangun_edge_statement(indeks)
+    buat jenis = ir18_jenis(indeks)
+    buat anak = irg_statement_first_child[indeks]
+    buat tujuan = -1
+    jika jenis sama dengan "program"
+        buat berikut = ir18_saudara_berikut(indeks)
+        jika berikut kurang dari 0
+            ubah berikut = ir18_exit_block
+        tutup jika
+        kembalikan ir18_tambah_edge(indeks, berikut, "FALLTHROUGH")
+    tutup jika
+    jika jenis sama dengan "jika" atau jenis sama dengan "lainnya_jika"
+        jika anak kurang dari 0
+            ubah tujuan = ir18_setelah_rantai_cabang(indeks)
+        lainnya
+            ubah tujuan = anak
+        tutup jika
+        jika ir18_tambah_edge(indeks, tujuan, "TRUE") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah tujuan = ir18_cabang_false(indeks)
+        kembalikan ir18_tambah_edge(indeks, tujuan, "FALSE")
+    tutup jika
+    jika jenis sama dengan "lainnya"
+        jika anak kurang dari 0
+            ubah tujuan = ir18_setelah_rantai_cabang(indeks)
+        lainnya
+            ubah tujuan = anak
+        tutup jika
+        kembalikan ir18_tambah_edge(indeks, tujuan, "ELSE")
+    tutup jika
+    jika jenis sama dengan "selama" atau jenis sama dengan "ulang"
+        jika anak kurang dari 0
+            ubah tujuan = indeks
+        lainnya
+            ubah tujuan = anak
+        tutup jika
+        jika ir18_tambah_edge(indeks, tujuan, "LOOP_TRUE") sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah tujuan = ir18_setelah_statement(indeks)
+        kembalikan ir18_tambah_edge(indeks, tujuan, "LOOP_FALSE")
+    tutup jika
+    jika jenis sama dengan "berhenti"
+        buat loop = ir18_loop_terdekat(indeks)
+        jika loop kurang dari 0
+            ir18_gagal("break tidak memiliki loop induk")
+            kembalikan 0
+        tutup jika
+        ubah tujuan = ir18_setelah_statement(loop)
+        kembalikan ir18_tambah_edge(indeks, tujuan, "BREAK")
+    tutup jika
+    jika jenis sama dengan "lanjut"
+        buat loop = ir18_loop_terdekat(indeks)
+        jika loop kurang dari 0
+            ir18_gagal("continue tidak memiliki loop induk")
+            kembalikan 0
+        tutup jika
+        kembalikan ir18_tambah_edge(indeks, loop, "CONTINUE")
+    tutup jika
+    jika jenis sama dengan "kembalikan" atau jenis sama dengan "gagal"
+        kembalikan ir18_tambah_edge(indeks, ir18_exit_block, "EXIT")
+    tutup jika
+    buat berikut = ir18_setelah_statement(indeks)
+    kembalikan ir18_tambah_edge(indeks, berikut, "FALLTHROUGH")
+ tutup fungsi
+
+fungsi ir18_verifikasi_cfg()
+    jika ir18_block_count bukan irb_statement_count + 2
+        ir18_gagal("jumlah basic block tidak cocok dengan jumlah statement")
+        kembalikan 0
+    tutup jika
+    jika ir18_entry_block bukan irb_statement_count atau ir18_exit_block bukan irb_statement_count + 1
+        ir18_gagal("ID entry/exit basic block tidak kanonis")
+        kembalikan 0
+    tutup jika
+    buat i = 0
+    selama i kurang dari irb_statement_count
+        buat dasar = i * 4
+        jika ir18_blocks[dasar] bukan i
+            ir18_gagal("pemetaan statement ke basic block tidak satu-ke-satu")
+            kembalikan 0
+        tutup jika
+        jika ir18_blocks[dasar + 1] bukan irl_statement_instruction_offsets[i] atau ir18_blocks[dasar + 2] bukan irl_statement_instruction_counts[i]
+            ir18_gagal("rentang instruksi basic block tidak cocok dengan VIR-0")
+            kembalikan 0
+        tutup jika
+        jika ir18_blocks[dasar + 1] kurang dari 0 atau ir18_blocks[dasar + 2] kurang dari 1
+            ir18_gagal("basic block memiliki rentang instruksi kosong atau negatif")
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    buat e = 0
+    selama e kurang dari ir18_edge_count
+        buat dasar = e * 3
+        jika ir18_edges[dasar] kurang dari 0 atau ir18_edges[dasar] lebih dari ir18_block_count - 1
+            ir18_gagal("edge memiliki sumber di luar CFG")
+            kembalikan 0
+        tutup jika
+        jika ir18_edges[dasar + 1] kurang dari 0 atau ir18_edges[dasar + 1] lebih dari ir18_block_count - 1
+            ir18_gagal("edge memiliki target di luar CFG")
+            kembalikan 0
+        tutup jika
+        ubah e = e + 1
+    tutup selama
+
+    # Semua statement harus dapat dicapai dari ENTRY melalui edge CFG.
+    ubah ir18_reachable = larik(ir18_block_count)
+    ubah ir18_queue = larik(ir18_block_count)
+    buat r = 0
+    selama r kurang dari ir18_block_count
+        ubah ir18_reachable[r] = 0
+        ubah r = r + 1
+    tutup selama
+    buat head = 0
+    buat tail = 1
+    ubah ir18_queue[0] = ir18_entry_block
+    ubah ir18_reachable[ir18_entry_block] = 1
+    selama head kurang dari tail
+        buat dari = ir18_queue[head]
+        buat edge = 0
+        selama edge kurang dari ir18_edge_count
+            buat dasar_edge = edge * 3
+            jika ir18_edges[dasar_edge] sama dengan dari
+                buat ke = ir18_edges[dasar_edge + 1]
+                jika ir18_reachable[ke] sama dengan 0
+                    ubah ir18_reachable[ke] = 1
+                    ubah ir18_queue[tail] = ke
+                    ubah tail = tail + 1
+                tutup jika
+            tutup jika
+            ubah edge = edge + 1
+        tutup selama
+        ubah head = head + 1
+    tutup selama
+    buat reachable_index = 0
+    selama reachable_index kurang dari irb_statement_count
+        jika ir18_reachable[reachable_index] bukan 1
+            ir18_gagal("basic block statement tidak dapat dicapai dari ENTRY")
+            kembalikan 0
+        tutup jika
+        ubah reachable_index = reachable_index + 1
+    tutup selama
+    jika ir18_reachable[ir18_exit_block] bukan 1
+        ir18_gagal("EXIT tidak dapat dicapai dari ENTRY")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir18_bangun()
+    ubah ir18_galat = ""
+    ubah ir18_selesai = 0
+    ubah ir18_edge_count = 0
+    ubah ir18_block_count = 0
+    ubah ir18_entry_block = -1
+    ubah ir18_exit_block = -1
+    jika irl_selesai bukan 1
+        ir18_gagal("VIR-0 belum dihasilkan oleh lowerer")
+        kembalikan 0
+    tutup jika
+    jika irvv_verifikasi() sama dengan 0
+        ir18_gagal("VIR-0 gagal verifikasi B17: " + irvv_galat)
+        kembalikan 0
+    tutup jika
+    jika irg_bangun() sama dengan 0
+        ir18_gagal("statement graph tidak valid: " + irg_galat)
+        kembalikan 0
+    tutup jika
+    jika irg_statement_root_count kurang dari 1
+        ir18_gagal("CFG membutuhkan sedikitnya satu statement root")
+        kembalikan 0
+    tutup jika
+    jika ir18_validasi_konstruk() sama dengan 0
+        kembalikan 0
+    tutup jika
+
+    ubah ir18_block_count = irb_statement_count + 2
+    ubah ir18_entry_block = irb_statement_count
+    ubah ir18_exit_block = irb_statement_count + 1
+    ubah ir18_blocks = larik(ir18_block_count * 4)
+    ubah ir18_block_first_edges = larik(ir18_block_count)
+    ubah ir18_block_edge_counts = larik(ir18_block_count)
+    ubah ir18_edge_capacity = ir18_block_count * 3 + 8
+    ubah ir18_edges = larik(ir18_edge_capacity * 3)
+
+    buat i = 0
+    selama i kurang dari ir18_block_count
+        ubah ir18_block_first_edges[i] = -1
+        ubah ir18_block_edge_counts[i] = 0
+        ubah i = i + 1
+    tutup selama
+
+    ubah i = 0
+    selama i kurang dari irb_statement_count
+        buat dasar = i * 4
+        ubah ir18_blocks[dasar] = i
+        ubah ir18_blocks[dasar + 1] = irl_statement_instruction_offsets[i]
+        ubah ir18_blocks[dasar + 2] = irl_statement_instruction_counts[i]
+        ubah ir18_blocks[dasar + 3] = ir18_jenis(i)
+        ubah i = i + 1
+    tutup selama
+    buat dasar_entry = ir18_entry_block * 4
+    ubah ir18_blocks[dasar_entry] = -1
+    ubah ir18_blocks[dasar_entry + 1] = -1
+    ubah ir18_blocks[dasar_entry + 2] = 0
+    ubah ir18_blocks[dasar_entry + 3] = "ENTRY"
+    buat dasar_exit = ir18_exit_block * 4
+    ubah ir18_blocks[dasar_exit] = -1
+    ubah ir18_blocks[dasar_exit + 1] = -1
+    ubah ir18_blocks[dasar_exit + 2] = 0
+    ubah ir18_blocks[dasar_exit + 3] = "EXIT"
+
+    jika ir18_tambah_edge(ir18_entry_block, irg_statement_roots[0], "ENTRY") sama dengan 0
+        kembalikan 0
+    tutup jika
+    ubah i = 0
+    selama i kurang dari irb_statement_count
+        jika ir18_bangun_edge_statement(i) sama dengan 0
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika ir18_verifikasi_cfg() sama dengan 0
+        kembalikan 0
+    tutup jika
+    ubah ir18_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir18_cari_edge(dari, teks jenis)
+    buat e = 0
+    selama e kurang dari ir18_edge_count
+        buat dasar = e * 3
+        jika ir18_edges[dasar] sama dengan dari dan ir18_edges[dasar + 2] sama dengan jenis
+            kembalikan ir18_edges[dasar + 1]
+        tutup jika
+        ubah e = e + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+buat ir18_galat = ""
+buat ir18_selesai = 0
+buat ir18_block_count = 0
+buat ir18_block_capacity = 0
+buat ir18_blocks = []
+buat ir18_entry_block = -1
+buat ir18_exit_block = -1
+buat ir18_block_first_edges = []
+buat ir18_block_edge_counts = []
+buat ir18_edge_count = 0
+buat ir18_edge_capacity = 0
+buat ir18_edges = []
+buat ir18_reachable = []
+buat ir18_queue = []

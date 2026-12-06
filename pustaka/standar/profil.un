@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.profil
+# Pencipta dan pengembang: Rasya
+# Ringkasan: mengukur beberapa bagian program (nomor 0 sampai 31). p: [awal, hitungan, total]
+# API yang terinventarisasi: __mikro, profil_baru, profil_mulai, profil_selesai, profil_hitungan, profil_mikrodetik
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.sistemberkas
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: ganti_nama, pangkas_berkas, sinkron_semua
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

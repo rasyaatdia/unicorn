@@ -1,0 +1,8 @@
+program "Native Runner Function Void"
+    fungsi sapa()
+        cetak "halo-dari-fungsi"
+    tutup fungsi
+
+    sapa()
+selesai
+akhir

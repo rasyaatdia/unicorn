@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.waktu
+# Pencipta dan pengembang: Rasya
+# Ringkasan: jenis jam: 0 jam dunia, 1 jam monoton
+# API yang terinventarisasi: jam_kernel, tidur_nano
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

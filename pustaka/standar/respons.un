@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.respons
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusun jawaban HTTP lengkap
+# API yang terinventarisasi: __r_teks, __r_angka, __r_baris, __susun_respons, status_respons, susun_respons
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

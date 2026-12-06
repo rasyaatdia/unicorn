@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.instruksi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: baca satu instruksi dari berkas pada posisi tertentu, -1 kalau gagal
+# API yang terinventarisasi: byte_per_instruksi, baca_instruksi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.templat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: h = 0 berarti hanya menghitung panjang hasil
+# API yang terinventarisasi: __cocok_di, __ganti_isi, ganti_semua, isi_templat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

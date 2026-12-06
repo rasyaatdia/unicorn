@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pipa
+# Pencipta dan pengembang: Rasya
+# Ringkasan: wadah minimal 8 byte; sesudah berhasil berisi dua nomor berkas
+# API yang terinventarisasi: buat_pipa, ujung_baca, ujung_tulis
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

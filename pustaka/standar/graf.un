@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.graf
+# Pencipta dan pengembang: Rasya
+# Ringkasan: graf tak berarah, simpul bernomor 0 sampai n-1. g: [n][matriks]
+# API yang terinventarisasi: graf_baru, graf_sambung, graf_tersambung, graf_derajat, graf_jarak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

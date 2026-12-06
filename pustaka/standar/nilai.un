@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.nilai
+# Pencipta dan pengembang: Rasya
+# Ringkasan: memindahkan: asal jadi nol
+# API yang terinventarisasi: tukar_nilai, salin_nilai, nilai_sama, pindah_nilai
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

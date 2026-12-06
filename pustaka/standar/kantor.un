@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kantor
+# Pencipta dan pengembang: Rasya
+# Ringkasan: kantor: AI belajar dari nol, bergaya perusahaan. karyawan = neuron lapisan pertama, CEO = keputusan akhir.
+# API yang terinventarisasi: kb_tambah, kb_kurang, kb_kali, kb_bagi, kb_dari_bulat, kb_ke_bulat, kb_pecahan, kb_kurang_dari, kb_mutlak, kantor_aktif, kantor_turunan, kantor_loker, kantor_undi, kantor_buka, kantor_laju, kantor_bekukan, kantor_kerja, kantor_evaluasi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

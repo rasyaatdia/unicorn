@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.kamera
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hanya memeriksa pustaka kamera Android ada, belum memakai kamera
+# API yang terinventarisasi: ada_pustaka_kamera
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

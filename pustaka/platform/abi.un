@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.abi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: aturan panggilan AAPCS64
+# API yang terinventarisasi: lebar_register, perataan_tumpukan, argumen_lewat_register
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

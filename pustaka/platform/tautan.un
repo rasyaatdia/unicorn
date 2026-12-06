@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.tautan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: ELF 64 bit: 1 tertaut statis, 0 butuh pemuat dinamis, -1 bukan ELF 64
+# API yang terinventarisasi: tertaut_statis
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

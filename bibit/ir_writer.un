@@ -1,0 +1,171 @@
+# IR Writer seed Bootstrap 10.
+# Format keluaran UNICORN26-SEED-IR 0.1.0 adalah format perantara datar (.uir),
+# BUKAN .uobj produksi. Node pernyataan merujuk ke AST ekspresi melalui indeks.
+# Semua string JSON di-quote oleh builtin kutip; urutan node deterministik.
+
+# Kode-kode karakter diproses per byte; byte UTF-8 non-ASCII diteruskan apa adanya.
+# Byte kontrol JSON ditulis sebagai \u00XX, sehingga tidak memakai escape Go \xNN.
+fungsi iw_kutip_json(teks nilai)
+    buat hasil = "\""
+    buat indeks = 0
+    buat digit_heksa = "0123456789ABCDEF"
+    selama indeks kurang dari panjang(nilai)
+        buat c = potong(nilai, indeks, 1)
+        jika c sama dengan "\""
+            ubah hasil = hasil + "\\\""
+        lainnya jika c sama dengan "\\"
+            ubah hasil = hasil + "\\\\"
+        lainnya
+            buat kode = kode_huruf(c)
+            jika kode lebih dari -1 dan kode kurang dari 32
+                ubah hasil = hasil + "\\u00" + potong(digit_heksa, kode / 16, 1) + potong(digit_heksa, kode % 16, 1)
+            lainnya
+                ubah hasil = hasil + c
+            tutup jika
+        tutup jika
+        ubah indeks = indeks + 1
+    tutup selama
+    kembalikan hasil + "\""
+ tutup fungsi
+
+fungsi iw_nilai_indeks(indeks)
+    jika indeks kurang dari 0
+        kembalikan "null"
+    tutup jika
+    kembalikan angka_ke_teks(indeks)
+tutup fungsi
+
+fungsi iw_record_ekspresi(indeks)
+    jika indeks kurang dari 0 atau indeks lebih dari pe_jumlah - 1
+        kembalikan "null"
+    tutup jika
+
+    buat dasar = indeks * 6
+    buat jenis = pe_ast[dasar]
+    buat isi = pe_ast[dasar + 1]
+    buat kiri = pe_ast[dasar + 2]
+    buat kanan = pe_ast[dasar + 3]
+    buat entri = pe_ast[dasar + 4]
+    buat jumlah_argumen = pe_ast[dasar + 5]
+    buat argumen = "["
+    buat urutan = 0
+
+    selama urutan kurang dari jumlah_argumen
+        jika urutan lebih dari 0
+            ubah argumen = argumen + ","
+        tutup jika
+        jika entri kurang dari 0
+            kembalikan "null"
+        tutup jika
+        buat anak = pe_daftar_arg[entri * 2]
+        ubah argumen = argumen + iw_nilai_indeks(anak)
+        ubah entri = pe_daftar_arg[entri * 2 + 1]
+        ubah urutan = urutan + 1
+    tutup selama
+    ubah argumen = argumen + "]"
+
+    kembalikan "[" + iw_kutip_json(jenis) + "," + iw_kutip_json(isi) + "," + iw_nilai_indeks(kiri) + "," + iw_nilai_indeks(kanan) + "," + argumen + "]"
+tutup fungsi
+
+fungsi iw_record_pernyataan(indeks)
+    jika indeks kurang dari 0 atau indeks lebih dari ps_jumlah - 1
+        kembalikan "null"
+    tutup jika
+
+    buat dasar = indeks * 7
+    buat jenis = ps_ast[dasar]
+    buat awal = ps_ast[dasar + 1]
+    buat akhir = ps_ast[dasar + 2]
+    buat kedalaman = ps_ast[dasar + 3]
+    buat label = ps_ast[dasar + 4]
+    buat ekspresi = ps_ast[dasar + 5]
+    buat data = ps_ast[dasar + 6]
+    buat baris = 0
+    buat kolom = 0
+
+    jika awal lebih dari -1 dan awal kurang dari ps_token_jumlah
+        ubah baris = lx_token_baris[awal]
+        ubah kolom = lx_token_kolom[awal]
+    tutup jika
+
+    kembalikan "[" + iw_kutip_json(jenis) + "," + angka_ke_teks(awal) + "," + angka_ke_teks(akhir) + "," + angka_ke_teks(kedalaman) + "," + iw_kutip_json(label) + "," + iw_nilai_indeks(ekspresi) + "," + angka_ke_teks(data) + "," + angka_ke_teks(baris) + "," + angka_ke_teks(kolom) + "]"
+tutup fungsi
+
+fungsi iw_serialisasi(teks sumber, teks target)
+    buat hasil = "{"
+    buat token_lokasi = "["
+    buat indeks = 0
+
+    # Hanya serialisasi lokasi token nyata, termasuk sentinel AKHIR.
+    # Slot nol pada sisa kapasitas lexer bukan bagian dari AST.
+    selama indeks kurang dari ps_token_jumlah
+        jika indeks lebih dari 0
+            ubah token_lokasi = token_lokasi + ","
+        tutup jika
+        ubah token_lokasi = token_lokasi + "[" + angka_ke_teks(lx_token_baris[indeks]) + "," + angka_ke_teks(lx_token_kolom[indeks]) + "]"
+        ubah indeks = indeks + 1
+    tutup selama
+    ubah token_lokasi = token_lokasi + "]"
+
+    buat pernyataan = "["
+    ubah indeks = 0
+    selama indeks kurang dari ps_jumlah
+        jika indeks lebih dari 0
+            ubah pernyataan = pernyataan + ","
+        tutup jika
+        ubah pernyataan = pernyataan + iw_record_pernyataan(indeks)
+        ubah indeks = indeks + 1
+    tutup selama
+    ubah pernyataan = pernyataan + "]"
+
+    buat ekspresi = "["
+    ubah indeks = 0
+    selama indeks kurang dari pe_jumlah
+        jika indeks lebih dari 0
+            ubah ekspresi = ekspresi + ","
+        tutup jika
+        ubah ekspresi = ekspresi + iw_record_ekspresi(indeks)
+        ubah indeks = indeks + 1
+    tutup selama
+    ubah ekspresi = ekspresi + "]"
+
+    ubah hasil = hasil + "\"format\":\"UNICORN26-SEED-IR\"," 
+    ubah hasil = hasil + "\"version\":\"0.1.0\"," 
+    ubah hasil = hasil + "\"schema\":\"flat-ast-v1\"," 
+    ubah hasil = hasil + "\"target\":" + iw_kutip_json(target) + ","
+    ubah hasil = hasil + "\"source_bytes\":" + angka_ke_teks(panjang(sumber)) + ","
+    ubah hasil = hasil + "\"source_hash_djb2\":" + iw_kutip_json(angka_ke_teks(hash_djb2(sumber))) + ","
+    ubah hasil = hasil + "\"statement_count\":" + angka_ke_teks(ps_jumlah) + ","
+    ubah hasil = hasil + "\"expression_count\":" + angka_ke_teks(pe_jumlah) + ","
+    ubah hasil = hasil + "\"token_locations\":" + token_lokasi + ","
+    ubah hasil = hasil + "\"statements\":" + pernyataan + ","
+    ubah hasil = hasil + "\"expressions\":" + ekspresi
+    kembalikan hasil + "}\n"
+tutup fungsi
+
+fungsi iw_analisis(teks sumber)
+    ubah iw_galat = ""
+    jika ps_analisis(sumber) sama dengan 0
+        ubah iw_galat = ps_galat
+        kembalikan 0
+    tutup jika
+    jika sm_analisis() sama dengan 0
+        ubah iw_galat = sm_galat
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+tutup fungsi
+
+fungsi iw_tulis(teks sumber, teks jalur, teks target)
+    jika iw_analisis(sumber) sama dengan 0
+        kembalikan 0
+    tutup jika
+    buat hasil = iw_serialisasi(sumber, target)
+    jika tulis_berkas(jalur, hasil) sama dengan 0
+        ubah iw_galat = "gagal menulis artefak seed IR"
+        kembalikan 0
+    tutup jika
+    kembalikan panjang(hasil)
+tutup fungsi
+
+buat iw_galat = ""

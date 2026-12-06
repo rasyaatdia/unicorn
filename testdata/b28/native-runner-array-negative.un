@@ -1,0 +1,8 @@
+program "Native Array Runner Negative Index"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    buat angka = [1, 2]
+    cetak angka[-1]
+selesai
+akhir

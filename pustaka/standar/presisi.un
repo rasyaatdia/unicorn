@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.presisi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pembagian bulat dengan cara pembulatan yang dipilih; untuk angka 0 ke atas
+# API yang terinventarisasi: bagi_terdekat, bagi_ke_atas, bagi_ke_bawah, persen_dari
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

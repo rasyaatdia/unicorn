@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.antarmukabiner
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 64 atau 32 untuk berkas ELF, 0 kalau bukan ELF
+# API yang terinventarisasi: __baca_abi, lebar_elf
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.asinkron
+# Pencipta dan pengembang: Rasya
+# Ringkasan: standar.asinkron: mulai sekarang, ambil hasilnya nanti
+# API yang terinventarisasi: asinkron_mulai, asinkron_selesai, asinkron_tunggu, asinkron_dua, asinkron_rantai_dalam, asinkron_rantai
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

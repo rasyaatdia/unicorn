@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pemuatanbiner
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membaca kepala program ELF 64 bit; berguna untuk melihat apa yang akan dimuat
+# API yang terinventarisasi: __pmb_kecil, segmen_berjenis
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

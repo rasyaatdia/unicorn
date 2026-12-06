@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.ruangpenyimpanan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: __info_penyimpanan, total_kb, kosong_kb
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.konstanta
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka tetap yang sering dipakai
+# API yang terinventarisasi: detik_per_hari, byte_per_kb, angka_terbesar, pi_ribuan, e_ribuan
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

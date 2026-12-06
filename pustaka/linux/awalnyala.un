@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.awalnyala
+# Pencipta dan pengembang: Rasya
+# Ringkasan: detik sejak perangkat menyala, termasuk saat tidur
+# API yang terinventarisasi: detik_sejak_nyala
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

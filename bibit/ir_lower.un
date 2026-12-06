@@ -1,0 +1,534 @@
+# IR Lowering Bootstrap 16.
+# Menurunkan Seed AST terverifikasi menjadi Virtual Instruction Stream VIR-0.
+# Instruksi memakai model stack. Kontrol alur masih berupa marker terstruktur;
+# jump offset/basic block dan VM instruksi belum termasuk tahap ini.
+#
+# Layout setiap instruksi: [opcode, operand, immediate, statement_id,
+# expression_id, source_token, stack_height_after].
+
+fungsi irl_gagal(teks pesan)
+    ubah irl_galat = pesan
+    ubah irl_selesai = 0
+    kembalikan 0
+ tutup fungsi
+
+fungsi irl_emit(teks opcode, teks operand, immediate, statement, expression, source_token, delta)
+    jika irl_instruction_count lebih dari irl_instruction_capacity - 1
+        irl_gagal("kapasitas VIR-0 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat tinggi = irl_stack_height + delta
+    jika tinggi kurang dari 0
+        irl_gagal("stack underflow pada instruksi " + opcode + " statement " + angka_ke_teks(statement))
+        kembalikan 0
+    tutup jika
+    buat dasar = irl_instruction_count * 7
+    ubah irl_instructions[dasar] = opcode
+    ubah irl_instructions[dasar + 1] = operand
+    ubah irl_instructions[dasar + 2] = immediate
+    ubah irl_instructions[dasar + 3] = statement
+    ubah irl_instructions[dasar + 4] = expression
+    ubah irl_instructions[dasar + 5] = source_token
+    ubah irl_instructions[dasar + 6] = tinggi
+    ubah irl_stack_height = tinggi
+    jika tinggi lebih dari irl_max_stack
+        ubah irl_max_stack = tinggi
+    tutup jika
+    ubah irl_instruction_count = irl_instruction_count + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi irl_operator(teks operasi)
+    jika operasi sama dengan "+"
+        kembalikan "ADD"
+    lainnya jika operasi sama dengan "-"
+        kembalikan "SUB"
+    lainnya jika operasi sama dengan "*"
+        kembalikan "MUL"
+    lainnya jika operasi sama dengan "/"
+        kembalikan "DIV"
+    lainnya jika operasi sama dengan "%"
+        kembalikan "MOD"
+    lainnya jika operasi sama dengan "lebih dari"
+        kembalikan "CMP_GT"
+    lainnya jika operasi sama dengan "kurang dari"
+        kembalikan "CMP_LT"
+    lainnya jika operasi sama dengan "sama dengan"
+        kembalikan "CMP_EQ"
+    lainnya jika operasi sama dengan "bukan"
+        kembalikan "CMP_NE"
+    lainnya jika operasi sama dengan "serupa"
+        kembalikan "CMP_SIMILAR"
+    lainnya jika operasi sama dengan "hampir"
+        kembalikan "CMP_NEAR"
+    lainnya jika operasi sama dengan "persis"
+        kembalikan "CMP_EXACT"
+    lainnya jika operasi sama dengan "dan"
+        kembalikan "AND"
+    lainnya jika operasi sama dengan "atau"
+        kembalikan "OR"
+    lainnya jika operasi sama dengan "bitdan"
+        kembalikan "BIT_AND"
+    lainnya jika operasi sama dengan "bitatau"
+        kembalikan "BIT_OR"
+    lainnya jika operasi sama dengan "bitxor"
+        kembalikan "BIT_XOR"
+    lainnya jika operasi sama dengan "geserkiri"
+        kembalikan "SHIFT_LEFT"
+    lainnya jika operasi sama dengan "geserkanan"
+        kembalikan "SHIFT_RIGHT"
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi irl_emit_node(indeks)
+    buat dasar = indeks * 5
+    buat jenis = irb_expressions[dasar]
+    buat isi = irb_expressions[dasar + 1]
+    buat kiri = irb_expressions[dasar + 2]
+    buat kanan = irb_expressions[dasar + 3]
+    buat banyak_arg = irb_expression_arg_counts[indeks]
+
+    jika jenis sama dengan "angka"
+        kembalikan irl_emit("PUSH_NUMBER", isi, 0, irl_current_statement, indeks, irl_current_token, 1)
+    tutup jika
+    jika jenis sama dengan "teks"
+        kembalikan irl_emit("PUSH_TEXT", isi, 0, irl_current_statement, indeks, irl_current_token, 1)
+    tutup jika
+    jika jenis sama dengan "boolean"
+        buat nilai = 0
+        jika isi sama dengan "benar"
+            ubah nilai = 1
+        tutup jika
+        kembalikan irl_emit("PUSH_BOOL", isi, nilai, irl_current_statement, indeks, irl_current_token, 1)
+    tutup jika
+    jika jenis sama dengan "nama"
+        kembalikan irl_emit("LOAD_NAME", isi, 0, irl_current_statement, indeks, irl_current_token, 1)
+    tutup jika
+    jika jenis sama dengan "unary"
+        jika isi sama dengan "-"
+            kembalikan irl_emit("NEGATE", "", 0, irl_current_statement, indeks, irl_current_token, 0)
+        tutup jika
+        kembalikan irl_emit("BOOL_NOT", "", 0, irl_current_statement, indeks, irl_current_token, 0)
+    tutup jika
+    jika jenis sama dengan "binary"
+        buat kode = irl_operator(isi)
+        jika kode sama dengan ""
+            irl_gagal("operator tidak memiliki opcode VIR-0: " + isi)
+            kembalikan 0
+        tutup jika
+        kembalikan irl_emit(kode, "", 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "panggilan"
+        jika kiri lebih dari -1
+            jika isi bukan ""
+                kembalikan irl_emit("CALL_NAME", isi, banyak_arg, irl_current_statement, indeks, irl_current_token, 1 - banyak_arg)
+            tutup jika
+            kembalikan irl_emit("CALL_VALUE", "", banyak_arg, irl_current_statement, indeks, irl_current_token, 0 - banyak_arg)
+        tutup jika
+        kembalikan irl_emit("CALL_BUILTIN", isi, banyak_arg, irl_current_statement, indeks, irl_current_token, 1 - banyak_arg)
+    tutup jika
+    jika jenis sama dengan "jalankan"
+        kembalikan irl_emit("CALL_VALUE", "", banyak_arg, irl_current_statement, indeks, irl_current_token, 0 - banyak_arg)
+    tutup jika
+    jika jenis sama dengan "indeks"
+        kembalikan irl_emit("INDEX_GET", "", 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "anggota"
+        kembalikan irl_emit("MEMBER_GET", isi, 0, irl_current_statement, indeks, irl_current_token, 0)
+    tutup jika
+    jika jenis sama dengan "larik"
+        kembalikan irl_emit("MAKE_ARRAY", "", banyak_arg, irl_current_statement, indeks, irl_current_token, 1 - banyak_arg)
+    tutup jika
+    jika jenis sama dengan "rentang"
+        kembalikan irl_emit("MAKE_RANGE", isi, 2, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "deklarasi"
+        jika irl_current_statement_kind sama dengan "tetap"
+            kembalikan irl_emit("DECLARE_CONST", isi, 0, irl_current_statement, indeks, irl_current_token, -1)
+        tutup jika
+        jika irl_current_statement_kind sama dengan "bersama"
+            kembalikan irl_emit("DECLARE_SHARED", isi, 0, irl_current_statement, indeks, irl_current_token, -1)
+        tutup jika
+        kembalikan irl_emit("DECLARE_VAR", isi, 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "penugasan"
+        kembalikan irl_emit("STORE_NAME", irb_expressions[kiri * 5 + 1], 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "deklarasi_tipe"
+        kembalikan irl_emit("DECLARE_TYPED", isi, 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "properti"
+        kembalikan irl_emit("OBJECT_FIELD", isi, 0, irl_current_statement, indeks, irl_current_token, -1)
+    tutup jika
+    jika jenis sama dengan "objek"
+        kembalikan irl_emit("OBJECT_END", isi, banyak_arg, irl_current_statement, indeks, irl_current_token, 1)
+    tutup jika
+
+    irl_gagal("jenis expression belum memiliki lowering VIR-0: " + jenis)
+    kembalikan 0
+ tutup fungsi
+
+
+fungsi irl_tandai_subpohon_statik(akar)
+    jika akar kurang dari 0 atau akar lebih dari irb_expression_count - 1
+        irl_gagal("referensi statis expression berada di luar rentang")
+        kembalikan 0
+    tutup jika
+    ubah irl_static_top = 0
+    ubah irl_static_stack[0] = akar
+    selama irl_static_top lebih dari -1
+        buat node = irl_static_stack[irl_static_top]
+        ubah irl_static_top = irl_static_top - 1
+        jika irl_expression_state[node] sama dengan 0
+            ubah irl_expression_state[node] = 2
+            buat banyak = irg_expression_child_counts[node]
+            buat offset = irg_expression_child_offsets[node]
+            buat a = 0
+            selama a kurang dari banyak
+                buat anak = irg_expression_children[offset + a]
+                ubah irl_static_top = irl_static_top + 1
+                ubah irl_static_stack[irl_static_top] = anak
+                ubah a = a + 1
+            tutup selama
+        tutup jika
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irl_turunkan_ekspresi(akar)
+    jika akar kurang dari 0 atau akar lebih dari irb_expression_count - 1
+        irl_gagal("root expression berada di luar rentang")
+        kembalikan 0
+    tutup jika
+
+    # B27: lvalue indeks diturunkan sebagai ARRAY, INDEX, VALUE -> INDEX_SET.
+    # Urutan evaluasi target dan indeks terjadi sebelum ekspresi nilai.
+    buat dasar_akar = akar * 5
+    jika irb_expressions[dasar_akar] sama dengan "penugasan"
+        buat target = irb_expressions[dasar_akar + 2]
+        jika target > -1 dan target < irb_expression_count
+            jika irb_expressions[target * 5] sama dengan "indeks"
+                buat ekspresi_larik = irb_expressions[target * 5 + 2]
+                buat ekspresi_indeks = irb_expressions[target * 5 + 3]
+                buat ekspresi_nilai = irb_expressions[dasar_akar + 3]
+                jika ekspresi_larik < 0 atau ekspresi_indeks < 0 atau ekspresi_nilai < 0
+                    irl_gagal("target assignment indeks memiliki operand kosong")
+                    kembalikan 0
+                tutup jika
+                jika irl_turunkan_ekspresi(ekspresi_larik) bukan 1
+                    kembalikan 0
+                tutup jika
+                jika irl_turunkan_ekspresi(ekspresi_indeks) bukan 1
+                    kembalikan 0
+                tutup jika
+                jika irl_turunkan_ekspresi(ekspresi_nilai) bukan 1
+                    kembalikan 0
+                tutup jika
+                ubah irl_expression_state[target] = 2
+                jika irl_emit("INDEX_SET", "", 0, irl_current_statement, akar, irl_current_token, -3) bukan 1
+                    kembalikan 0
+                tutup jika
+                ubah irl_expression_state[akar] = 1
+                ubah irl_expression_last_instruction[akar] = irl_instruction_count - 1
+                kembalikan 1
+            tutup jika
+        tutup jika
+    tutup jika
+
+    ubah irl_walk_top = 0
+    ubah irl_walk_nodes[0] = akar
+    ubah irl_walk_next[0] = 0
+    ubah irl_walk_entered[0] = 0
+
+    selama irl_walk_top lebih dari -1
+        buat node = irl_walk_nodes[irl_walk_top]
+        buat dasar = node * 5
+        buat jenis = irb_expressions[dasar]
+        buat kiri = irb_expressions[dasar + 2]
+        buat isi = irb_expressions[dasar + 1]
+        jika irl_walk_entered[irl_walk_top] sama dengan 0
+            ubah irl_walk_entered[irl_walk_top] = 1
+            jika jenis sama dengan "penugasan"
+                jika kiri kurang dari 0 atau (irb_expressions[kiri * 5] bukan "nama" dan irb_expressions[kiri * 5] bukan "indeks")
+                    irl_gagal("B27 mendukung assignment ke nama sederhana atau indeks larik")
+                    kembalikan 0
+                tutup jika
+            tutup jika
+            jika jenis sama dengan "objek"
+                jika irl_emit("OBJECT_BEGIN", isi, irb_expression_arg_counts[node], irl_current_statement, node, irl_current_token, 0) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            tutup jika
+        tutup jika
+
+        buat banyak_anak = irg_expression_child_counts[node]
+        buat urutan = irl_walk_next[irl_walk_top]
+        jika urutan kurang dari banyak_anak
+            buat offset = irg_expression_child_offsets[node]
+            buat anak = irg_expression_children[offset + urutan]
+            ubah irl_walk_next[irl_walk_top] = urutan + 1
+            buat lewati = 0
+            jika urutan sama dengan 0 dan jenis sama dengan "panggilan" dan kiri lebih dari -1 dan isi bukan ""
+                ubah lewati = 1
+            tutup jika
+            jika urutan sama dengan 0 dan jenis sama dengan "penugasan"
+                ubah lewati = 1
+            tutup jika
+            jika lewati sama dengan 1
+                jika irl_tandai_subpohon_statik(anak) sama dengan 0
+                    kembalikan 0
+                tutup jika
+            lainnya
+                jika irl_walk_top lebih dari irb_expression_count - 2
+                    irl_gagal("kedalaman expression melebihi jumlah node")
+                    kembalikan 0
+                tutup jika
+                ubah irl_walk_top = irl_walk_top + 1
+                ubah irl_walk_nodes[irl_walk_top] = anak
+                ubah irl_walk_next[irl_walk_top] = 0
+                ubah irl_walk_entered[irl_walk_top] = 0
+            tutup jika
+        lainnya
+            jika irl_emit_node(node) sama dengan 0
+                kembalikan 0
+            tutup jika
+            ubah irl_expression_state[node] = 1
+            ubah irl_expression_last_instruction[node] = irl_instruction_count - 1
+            ubah irl_walk_top = irl_walk_top - 1
+        tutup jika
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi irl_turunkan_statement(indeks)
+    buat dasar = indeks * 9
+    buat jenis = irb_statements[dasar]
+    buat label = irb_statements[dasar + 4]
+    buat ekspresi = irb_statements[dasar + 5]
+    buat metadata = irb_statements[dasar + 6]
+    buat token = irb_statements[dasar + 1]
+    buat tinggi_awal = irl_stack_height
+
+    ubah irl_current_statement = indeks
+    ubah irl_current_statement_kind = jenis
+    ubah irl_current_token = token
+    ubah irl_statement_instruction_offsets[indeks] = irl_instruction_count
+
+    jika ekspresi lebih dari -1
+        jika irl_turunkan_ekspresi(ekspresi) sama dengan 0
+            kembalikan 0
+        tutup jika
+    tutup jika
+
+    jika jenis sama dengan "program"
+        jika irl_emit("PROGRAM_BEGIN", label, 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "jika"
+        jika ekspresi kurang dari 0
+            irl_gagal("statement jika tidak memiliki kondisi")
+            kembalikan 0
+        tutup jika
+        jika irl_emit("IF_TEST", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "lainnya_jika"
+        jika ekspresi kurang dari 0
+            irl_gagal("statement lainnya_jika tidak memiliki kondisi")
+            kembalikan 0
+        tutup jika
+        jika irl_emit("ELSE_IF_TEST", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "lainnya"
+        jika irl_emit("ELSE_MARK", "", 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "selama"
+        jika ekspresi kurang dari 0
+            irl_gagal("statement selama tidak memiliki kondisi")
+            kembalikan 0
+        tutup jika
+        jika irl_emit("WHILE_TEST", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "ulang"
+        jika ekspresi kurang dari 0
+            irl_gagal("statement ulang tidak memiliki rentang")
+            kembalikan 0
+        tutup jika
+        jika irl_emit("RANGE_LOOP", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "fungsi"
+        jika irl_emit("FUNCTION_BEGIN", label, metadata, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "bakal"
+        jika irl_emit("FUNCTION_DECLARE", label, metadata, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "coba"
+        jika irl_emit("TRY_BEGIN", "", 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "tangkap"
+        jika irl_emit("CATCH_BEGIN", label, 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "pilih"
+        # Seed parser saat ini belum menyimpan expression selector pada statement pilih.
+        jika irl_emit("SWITCH_BEGIN", "selector-absent-in-seed-ast", 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "cetak"
+        jika ekspresi kurang dari 0
+            irl_gagal("statement cetak tidak memiliki nilai")
+            kembalikan 0
+        tutup jika
+        jika irl_emit("PRINT", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "kembalikan"
+        jika ekspresi kurang dari 0
+            jika irl_emit("RETURN_VOID", "", 0, indeks, -1, token, 0) sama dengan 0
+                kembalikan 0
+            tutup jika
+        lainnya
+            jika irl_emit("RETURN", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+    lainnya jika jenis sama dengan "gagal"
+        jika ekspresi kurang dari 0
+            jika irl_emit("THROW_DEFAULT", "", 0, indeks, -1, token, 0) sama dengan 0
+                kembalikan 0
+            tutup jika
+        lainnya
+            jika irl_emit("THROW", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+    lainnya jika jenis sama dengan "objek"
+        jika irl_emit("DEFINE_OBJECT", label, 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "berhenti"
+        jika irl_emit("BREAK", "", 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "lanjut"
+        jika irl_emit("CONTINUE", "", 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "pernyataan_ekspresi"
+        jika irl_emit("POP", "", 0, indeks, ekspresi, token, -1) sama dengan 0
+            kembalikan 0
+        tutup jika
+    lainnya jika jenis sama dengan "pernyataan"
+        jika irl_emit("NOP", label, 0, indeks, -1, token, 0) sama dengan 0
+            kembalikan 0
+        tutup jika
+    tutup jika
+
+    ubah irl_statement_instruction_counts[indeks] = irl_instruction_count - irl_statement_instruction_offsets[indeks]
+    jika irl_stack_height bukan tinggi_awal
+        irl_gagal("stack tidak seimbang setelah statement " + jenis + " pada indeks " + angka_ke_teks(indeks))
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irl_turunkan()
+    ubah irl_galat = ""
+    ubah irl_selesai = 0
+    ubah irl_instruction_count = 0
+    ubah irl_stack_height = 0
+    ubah irl_max_stack = 0
+    jika irv_verifikasi() sama dengan 0
+        irl_gagal("IR belum lolos verifier: " + irv_galat)
+        kembalikan 0
+    tutup jika
+
+    buat jumlah_instruksi = irb_expression_count * 3 + irb_statement_count * 2 + 8
+    jika jumlah_instruksi kurang dari 8
+        ubah jumlah_instruksi = 8
+    tutup jika
+    ubah irl_instruction_capacity = jumlah_instruksi
+    ubah irl_instructions = larik(irl_instruction_capacity * 7)
+    ubah irl_statement_instruction_offsets = larik(irb_statement_count)
+    ubah irl_statement_instruction_counts = larik(irb_statement_count)
+    ubah irl_expression_state = larik(irb_expression_count)
+    ubah irl_expression_last_instruction = larik(irb_expression_count)
+    ubah irl_walk_nodes = larik(irb_expression_count + 1)
+    ubah irl_walk_next = larik(irb_expression_count + 1)
+    ubah irl_walk_entered = larik(irb_expression_count + 1)
+    ubah irl_static_stack = larik(irb_expression_count + 1)
+
+    buat i = 0
+    selama i kurang dari irb_statement_count
+        ubah irl_statement_instruction_offsets[i] = -1
+        ubah irl_statement_instruction_counts[i] = 0
+        ubah i = i + 1
+    tutup selama
+    ubah i = 0
+    selama i kurang dari irb_expression_count
+        ubah irl_expression_state[i] = 0
+        ubah irl_expression_last_instruction[i] = -1
+        ubah i = i + 1
+    tutup selama
+
+    # Bucket B13 mengurutkan semua statement menurut token awal, walaupun
+    # record datar parent bisa baru ditulis parser setelah isi bloknya.
+    buat token = 0
+    selama token kurang dari irb_token_count + 1
+        buat indeks = irg_statement_bucket[token]
+        jika indeks lebih dari -1
+            jika irl_turunkan_statement(indeks) sama dengan 0
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah token = token + 1
+    tutup selama
+
+    ubah i = 0
+    selama i kurang dari irb_expression_count
+        jika irl_expression_state[i] sama dengan 0
+            irl_gagal("expression tidak tercakup dalam lowering: " + angka_ke_teks(i))
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+
+    jika irl_emit("HALT", "", 0, -1, -1, irb_token_count, 0) sama dengan 0
+        kembalikan 0
+    tutup jika
+    jika irl_stack_height bukan 0
+        irl_gagal("stack VIR-0 tidak kosong pada akhir modul")
+        kembalikan 0
+    tutup jika
+    ubah irl_selesai = 1
+    kembalikan 1
+ tutup fungsi
+
+buat irl_galat = ""
+buat irl_selesai = 0
+buat irl_instruction_count = 0
+buat irl_instruction_capacity = 0
+buat irl_instructions = []
+buat irl_statement_instruction_offsets = []
+buat irl_statement_instruction_counts = []
+buat irl_expression_state = []
+buat irl_expression_last_instruction = []
+buat irl_walk_nodes = []
+buat irl_walk_next = []
+buat irl_walk_entered = []
+buat irl_static_stack = []
+buat irl_static_top = -1
+buat irl_walk_top = -1
+buat irl_current_statement = -1
+buat irl_current_statement_kind = ""
+buat irl_current_token = 0
+buat irl_stack_height = 0
+buat irl_max_stack = 0

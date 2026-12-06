@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pencarian
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hasil posisi pertama, atau -1
+# API yang terinventarisasi: cari_angka, cari_biner
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

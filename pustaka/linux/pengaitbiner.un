@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pengaitbiner
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nama penafsir (pemuat pustaka bersama) sebuah ELF; kosong kalau berdiri sendiri
+# API yang terinventarisasi: __pkb_kecil, __penafsir_elf, penafsir_elf
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

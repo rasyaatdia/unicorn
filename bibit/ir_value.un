@@ -1,0 +1,322 @@
+# Bootstrap 21: sistem nilai runtime bertag (tagged value arena).
+# Handle = indeks arena + 1. Nilai immutable; tag dan payload disimpan terpisah.
+# B21 mendukung nilai dasar; B25 mengaktifkan OBJEK dan B26 mengaktifkan LARIK secara malas.
+
+fungsi ir21_reset(kapasitas)
+    jika kapasitas kurang dari 16
+        ubah kapasitas = 16
+    tutup jika
+    jika kapasitas lebih dari 65536
+        ubah kapasitas = 65536
+    tutup jika
+    ubah ir21_capacity = kapasitas
+    ubah ir21_tag_limit = 4
+    ubah ir21_count = 0
+    ubah ir21_tags = larik(ir21_capacity)
+    ubah ir21_payloads = larik(ir21_capacity)
+    ubah ir21_galat = ""
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir21_gagal(teks pesan)
+    ubah ir21_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir21_valid(nilai_handle)
+    jika nilai_handle kurang dari 1 atau nilai_handle lebih dari ir21_count
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir21_buat(tag, payload)
+    jika ir21_capacity kurang dari 1
+        ir21_gagal("arena nilai B21 belum diinisialisasi")
+        kembalikan 0
+    tutup jika
+    jika tag kurang dari 0 atau tag lebih dari ir21_tag_limit
+        ir21_gagal("tag nilai runtime tidak diaktifkan")
+        kembalikan 0
+    tutup jika
+    jika ir21_count lebih dari ir21_capacity - 1
+        ir21_gagal("kapasitas arena nilai B21 terlampaui")
+        kembalikan 0
+    tutup jika
+    ubah ir21_tags[ir21_count] = tag
+    ubah ir21_payloads[ir21_count] = payload
+    ubah ir21_count = ir21_count + 1
+    kembalikan ir21_count
+ tutup fungsi
+
+fungsi ir21_aktifkan_tag(tag_maksimum)
+    jika tag_maksimum kurang dari 4 atau tag_maksimum lebih dari 5
+        ir21_gagal("batas tag runtime lanjutan tidak sah")
+        kembalikan 0
+    tutup jika
+    ubah ir21_tag_limit = tag_maksimum
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir21_buat_kosong()
+    kembalikan ir21_buat(0, 0)
+ tutup fungsi
+
+fungsi ir21_buat_angka(nilai)
+    kembalikan ir21_buat(1, nilai)
+ tutup fungsi
+
+fungsi ir21_buat_teks(teks nilai)
+    kembalikan ir21_buat(2, nilai)
+ tutup fungsi
+
+fungsi ir21_buat_boolean(nilai)
+    jika nilai sama dengan 0
+        kembalikan ir21_buat(3, 0)
+    tutup jika
+    kembalikan ir21_buat(3, 1)
+ tutup fungsi
+
+fungsi ir21_tipe(nilai_handle)
+    jika ir21_valid(nilai_handle) bukan 1
+        ir21_gagal("handle nilai B21 tidak sah")
+        kembalikan -1
+    tutup jika
+    kembalikan ir21_tags[nilai_handle - 1]
+ tutup fungsi
+
+fungsi ir21_tipe_nama(nilai_handle)
+    buat tag = ir21_tipe(nilai_handle)
+    jika tag sama dengan 0
+        kembalikan "kosong"
+    tutup jika
+    jika tag sama dengan 1
+        kembalikan "angka"
+    tutup jika
+    jika tag sama dengan 2
+        kembalikan "teks"
+    tutup jika
+    jika tag sama dengan 3
+        kembalikan "boolean"
+    tutup jika
+    jika tag sama dengan 4
+        kembalikan "objek"
+    tutup jika
+    jika tag sama dengan 5
+        kembalikan "larik"
+    tutup jika
+    kembalikan "tak-dikenal"
+ tutup fungsi
+
+fungsi ir21_muatan(nilai_handle)
+    jika ir21_valid(nilai_handle) bukan 1
+        ir21_gagal("handle nilai B21 tidak sah")
+        kembalikan 0
+    tutup jika
+    kembalikan ir21_payloads[nilai_handle - 1]
+ tutup fungsi
+
+fungsi ir21_format(nilai_handle)
+    buat tag = ir21_tipe(nilai_handle)
+    jika tag kurang dari 0
+        kembalikan "<nilai-tidak-sah>"
+    tutup jika
+    buat payload = ir21_muatan(nilai_handle)
+    jika tag sama dengan 0
+        kembalikan "kosong"
+    tutup jika
+    jika tag sama dengan 1
+        kembalikan angka_ke_teks(payload)
+    tutup jika
+    jika tag sama dengan 2
+        kembalikan payload
+    tutup jika
+    jika tag sama dengan 3
+        jika payload sama dengan 1
+            kembalikan "benar"
+        tutup jika
+        kembalikan "salah"
+    tutup jika
+    jika tag sama dengan 4
+        kembalikan ir25_objek_format(nilai_handle)
+    tutup jika
+    jika tag sama dengan 5
+        kembalikan ir26_array_format(nilai_handle)
+    tutup jika
+    kembalikan "<nilai-tidak-dikenal>"
+ tutup fungsi
+
+fungsi ir21_truthy(nilai_handle)
+    buat tag = ir21_tipe(nilai_handle)
+    jika tag kurang dari 0
+        kembalikan 0
+    tutup jika
+    buat payload = ir21_muatan(nilai_handle)
+    jika tag sama dengan 0
+        kembalikan 0
+    tutup jika
+    jika tag sama dengan 1
+        jika payload sama dengan 0
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika tag sama dengan 2
+        jika payload sama dengan ""
+            kembalikan 0
+        tutup jika
+        kembalikan 1
+    tutup jika
+    jika tag sama dengan 3
+        kembalikan payload
+    tutup jika
+    jika tag sama dengan 4 atau tag sama dengan 5
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir21_sama(nilai_handle_a, nilai_handle_b)
+    buat tag_a = ir21_tipe(nilai_handle_a)
+    buat tag_b = ir21_tipe(nilai_handle_b)
+    jika tag_a kurang dari 0 atau tag_b kurang dari 0
+        kembalikan -1
+    tutup jika
+    jika tag_a bukan tag_b
+        kembalikan 0
+    tutup jika
+    jika ir21_muatan(nilai_handle_a) sama dengan ir21_muatan(nilai_handle_b)
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir21_ke_angka(nilai_handle)
+    jika ir21_tipe(nilai_handle) bukan 1
+        ir21_gagal("nilai B21 harus bertipe angka")
+        kembalikan 0
+    tutup jika
+    kembalikan ir21_muatan(nilai_handle)
+ tutup fungsi
+
+fungsi ir21_ke_teks(nilai_handle)
+    kembalikan ir21_buat_teks(ir21_format(nilai_handle))
+ tutup fungsi
+
+fungsi ir21_negasi(nilai_handle)
+    jika ir21_tipe(nilai_handle) bukan 1
+        ir21_gagal("NEGATE membutuhkan nilai angka")
+        kembalikan 0
+    tutup jika
+    kembalikan ir21_buat_angka(0 - ir21_muatan(nilai_handle))
+ tutup fungsi
+
+fungsi ir21_bukan(nilai_handle)
+    jika ir21_valid(nilai_handle) bukan 1
+        ir21_gagal("BOOL_NOT menerima handle nilai tidak sah")
+        kembalikan 0
+    tutup jika
+    kembalikan ir21_buat_boolean(1 - ir21_truthy(nilai_handle))
+ tutup fungsi
+
+fungsi ir21_biner(teks kode, handle_kiri, handle_kanan)
+    buat tag_kiri = ir21_tipe(handle_kiri)
+    buat tag_kanan = ir21_tipe(handle_kanan)
+    jika tag_kiri kurang dari 0 atau tag_kanan kurang dari 0
+        ir21_gagal("operand biner memiliki handle nilai tidak sah")
+        kembalikan 0
+    tutup jika
+    buat kiri = ir21_muatan(handle_kiri)
+    buat kanan = ir21_muatan(handle_kanan)
+
+    jika kode sama dengan "CMP_SIMILAR" atau kode sama dengan "CMP_NEAR" atau kode sama dengan "CMP_EXACT"
+        jika tag_kiri bukan 4 atau tag_kanan bukan 4
+            kembalikan ir21_buat_boolean(0)
+        tutup jika
+        jika kode sama dengan "CMP_SIMILAR"
+            kembalikan ir21_buat_boolean(ir25_objek_serupa(handle_kiri, handle_kanan))
+        tutup jika
+        jika kode sama dengan "CMP_NEAR"
+            kembalikan ir21_buat_boolean(ir25_objek_hampir(handle_kiri, handle_kanan))
+        tutup jika
+        kembalikan ir21_buat_boolean(ir25_objek_persis(handle_kiri, handle_kanan))
+    tutup jika
+
+    jika kode sama dengan "CMP_EQ" atau kode sama dengan "CMP_NE"
+        buat sama = ir21_sama(handle_kiri, handle_kanan)
+        jika kode sama dengan "CMP_EQ"
+            kembalikan ir21_buat_boolean(sama)
+        tutup jika
+        kembalikan ir21_buat_boolean(1 - sama)
+    tutup jika
+
+    jika kode sama dengan "AND"
+        kembalikan ir21_buat_boolean(ir21_truthy(handle_kiri) dan ir21_truthy(handle_kanan))
+    tutup jika
+    jika kode sama dengan "OR"
+        kembalikan ir21_buat_boolean(ir21_truthy(handle_kiri) atau ir21_truthy(handle_kanan))
+    tutup jika
+
+    jika kode sama dengan "ADD" dan (tag_kiri sama dengan 2 atau tag_kanan sama dengan 2)
+        kembalikan ir21_buat_teks(ir21_format(handle_kiri) + ir21_format(handle_kanan))
+    tutup jika
+
+    jika tag_kiri bukan 1 atau tag_kanan bukan 1
+        ir21_gagal("opcode " + kode + " membutuhkan dua operand angka")
+        kembalikan 0
+    tutup jika
+
+    jika kode sama dengan "ADD"
+        kembalikan ir21_buat_angka(kiri + kanan)
+    tutup jika
+    jika kode sama dengan "SUB"
+        kembalikan ir21_buat_angka(kiri - kanan)
+    tutup jika
+    jika kode sama dengan "MUL"
+        kembalikan ir21_buat_angka(kiri * kanan)
+    tutup jika
+    jika kode sama dengan "DIV"
+        jika kanan sama dengan 0
+            ir21_gagal("pembagian dengan nol pada nilai B21")
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_angka(kiri / kanan)
+    tutup jika
+    jika kode sama dengan "MOD"
+        jika kanan sama dengan 0
+            ir21_gagal("sisa bagi dengan nol pada nilai B21")
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_angka(kiri % kanan)
+    tutup jika
+    jika kode sama dengan "CMP_GT"
+        kembalikan ir21_buat_boolean(kiri lebih dari kanan)
+    tutup jika
+    jika kode sama dengan "CMP_LT"
+        kembalikan ir21_buat_boolean(kiri kurang dari kanan)
+    tutup jika
+    jika kode sama dengan "BIT_AND"
+        kembalikan ir21_buat_angka(kiri bitdan kanan)
+    tutup jika
+    jika kode sama dengan "BIT_OR"
+        kembalikan ir21_buat_angka(kiri bitatau kanan)
+    tutup jika
+    jika kode sama dengan "BIT_XOR"
+        kembalikan ir21_buat_angka(kiri bitxor kanan)
+    tutup jika
+    jika kode sama dengan "SHIFT_LEFT"
+        kembalikan ir21_buat_angka(kiri geserkiri kanan)
+    tutup jika
+    jika kode sama dengan "SHIFT_RIGHT"
+        kembalikan ir21_buat_angka(kiri geserkanan kanan)
+    tutup jika
+    ir21_gagal("operator B21 belum didukung: " + kode)
+    kembalikan 0
+ tutup fungsi
+
+buat ir21_capacity = 0
+buat ir21_tag_limit = 4
+buat ir21_count = 0
+buat ir21_tags = []
+buat ir21_payloads = []
+buat ir21_galat = ""

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.argon
+# Pencipta dan pengembang: Rasya
+# Ringkasan: i = a + b*16 + c*256 + d*4096
+# API yang terinventarisasi: __ag_urutan, __ag_awal, __ag_putar, __ag_g, blake2b_ke, __ag_le32, __ag_tempel, __ag_panjang, __ag_campur, __ag_aduk, __ag_blok, __ag_geser32, argon2id_ke
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

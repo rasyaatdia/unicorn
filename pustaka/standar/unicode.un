@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.unicode
+# Pencipta dan pengembang: Rasya
+# Ringkasan: teks UTF-8 dari satu kode unicode
+# API yang terinventarisasi: __tulis_kode, huruf_dari_kode
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

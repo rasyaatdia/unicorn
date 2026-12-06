@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.serialisasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membaca angka yang dipisah koma, hasil = banyaknya yang terbaca
+# API yang terinventarisasi: teks_ke_larik
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

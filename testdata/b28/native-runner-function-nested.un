@@ -1,0 +1,25 @@
+program "Native Runner Function Nested"
+    fungsi tambah(a, b)
+        kembalikan a + b
+    tutup fungsi
+
+    fungsi kali(a, b)
+        kembalikan a * b
+    tutup fungsi
+
+    fungsi gabung(x)
+        buat lokal = kali(x, 2)
+        kembalikan tambah(lokal, 1)
+    tutup fungsi
+
+    buat luar = 40
+    buat x = 7
+    buat hasil1 = gabung(20)
+    buat hasil2 = gabung(10)
+    buat hasil3 = tambah(hasil1, 1)
+    cetak hasil3
+    cetak hasil2
+    cetak x
+    cetak luar
+selesai
+akhir

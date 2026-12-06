@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.penyusur
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusuri teks huruf demi huruf. s: [alamat teks][posisi]
+# API yang terinventarisasi: susur_baru, susur_lihat, susur_habis, susur_maju, susur_lewati_spasi, susur_angka
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

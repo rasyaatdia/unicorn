@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.bilangan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: genap, ganjil, tanda_angka, habis_dibagi
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

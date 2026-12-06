@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.enkripsi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: ChaCha20 (RFC 8439): kunci 32 byte, nonce 12 byte. jangan pakai nonce sama dua kali
+# API yang terinventarisasi: __cc_putar, __cc_seperempat, __cc_kata, enkripsi_chacha
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

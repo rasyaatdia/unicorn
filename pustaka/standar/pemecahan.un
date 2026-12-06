@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pemecahan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: memecah teks pada teks pemisah yang boleh lebih dari satu huruf
+# API yang terinventarisasi: __pisah_cocok, banyak_pecahan, __pecahan_ke, pecahan_ke
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

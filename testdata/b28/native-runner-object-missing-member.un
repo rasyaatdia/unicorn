@@ -1,0 +1,8 @@
+program "Native Object Missing Member"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+    objek A nama="ada"
+    cetak A.tidak_ada
+selesai
+akhir

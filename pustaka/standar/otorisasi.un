@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.otorisasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hak sebagai bit: 1 baca, 2 tulis, 4 hapus, 8 atur
+# API yang terinventarisasi: punya_hak, beri_hak, cabut_hak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

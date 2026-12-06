@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.tabelhalaman
+# Pencipta dan pengembang: Rasya
+# Ringkasan: hitungan alamat untuk halaman 4096 byte
+# API yang terinventarisasi: nomor_halaman, geser_halaman, indeks_tabel
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

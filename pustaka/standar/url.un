@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.url
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: __url_aman, __url_heksa, __url_angka, __enkode_url, __dekode_url, enkode_url, dekode_url
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

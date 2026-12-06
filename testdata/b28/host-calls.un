@@ -1,0 +1,27 @@
+fungsi ukur(nilai)
+    kembalikan panjang(nilai)
+tutup fungsi
+
+program "B28 Host Call ABI"
+    buat jumlah_teks = ukur("vie")
+    buat teks_jumlah = angka_ke_teks(jumlah_teks)
+    buat angka_jumlah = teks_ke_angka(teks_jumlah)
+    buat potongan = potong("unicorn", 1, 3)
+    buat posisi = cari("unicorn", "corn")
+    buat sidik = hash_djb2("abc")
+    buat cocok = teks_sama("vie", "vie")
+    buat daftar = larik(2)
+    buat jumlah_larik = panjang(daftar)
+    buat panjang_qualified = standar.teks.panjang("unicorn")
+    buat argumen_jumlah = jumlah_argumen()
+
+    cetak angka_jumlah
+    cetak potongan
+    cetak posisi
+    cetak sidik
+    cetak cocok
+    cetak jumlah_larik
+    cetak panjang_qualified
+    cetak argumen_jumlah
+selesai
+akhir

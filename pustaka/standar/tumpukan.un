@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.tumpukan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: tumpukan: yang terakhir masuk keluar duluan. t: [muat][isi]...
+# API yang terinventarisasi: tumpukan_baru, dorong, isi_tumpukan, lihat_atas, ambil_atas
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

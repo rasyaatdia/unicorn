@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.konversi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: untuk 1 sampai 3999
+# API yang terinventarisasi: __ke_basis, __dari_basis, biner_ke_angka, heksa_ke_angka, angka_ke_biner, angka_ke_oktal, angka_ke_heksa, __romawi_isi, __romawi, angka_ke_romawi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

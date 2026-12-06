@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pohon
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pohon cari biner (belum menyeimbangkan diri). p: [akar][banyak][muat][simpul: nilai, kiri, kanan]...
+# API yang terinventarisasi: pohon_baru, pohon_banyak, pohon_isi, pohon_ada, __pohon_ujung, pohon_terkecil, pohon_terbesar, __pohon_telusur, pohon_urut
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

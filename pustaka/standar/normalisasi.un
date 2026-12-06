@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.normalisasi
+# Pencipta dan pengembang: Rasya
+# Ringkasan: buang spasi di ujung dan rapatkan spasi ganda
+# API yang terinventarisasi: __rapatkan_spasi, rapatkan_spasi
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

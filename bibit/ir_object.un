@@ -1,0 +1,341 @@
+# Bootstrap 25: objek runtime dan perbandingan objek.
+# Object properties menyimpan handle Tagged Value B21; urutan properti tidak bermakna.
+
+fungsi ir25_reset(kapasitas)
+    jika kapasitas kurang dari 16
+        ubah kapasitas = 16
+    tutup jika
+    jika kapasitas lebih dari 2048
+        ubah kapasitas = 2048
+    tutup jika
+    ubah ir25_object_capacity = kapasitas
+    ubah ir25_property_capacity = 32
+    ubah ir25_object_count = 0
+    ubah ir25_object_names = larik(ir25_object_capacity)
+    ubah ir25_property_counts = larik(ir25_object_capacity)
+    ubah ir25_property_names = larik(ir25_object_capacity * ir25_property_capacity)
+    ubah ir25_property_values = larik(ir25_object_capacity * ir25_property_capacity)
+    ubah ir25_builder_capacity = 64
+    ubah ir25_builder_depth = 0
+    ubah ir25_builders = larik(ir25_builder_capacity)
+    ubah ir25_galat = ""
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_gagal(teks pesan)
+    ubah ir25_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir25_objek_id(handle)
+    jika ir21_valid(handle) bukan 1 atau ir21_tipe(handle) bukan 4
+        ir25_gagal("handle bukan nilai OBJEK yang sah")
+        kembalikan -1
+    tutup jika
+    buat id = ir21_muatan(handle)
+    jika id kurang dari 0 atau id lebih dari ir25_object_count - 1
+        ir25_gagal("ID objek berada di luar arena")
+        kembalikan -1
+    tutup jika
+    kembalikan id
+ tutup fungsi
+
+fungsi ir25_objek_buat(teks nama)
+    jika nama sama dengan ""
+        ir25_gagal("nama objek tidak boleh kosong")
+        kembalikan 0
+    tutup jika
+    jika ir25_object_capacity kurang dari 1
+        ir25_gagal("arena objek B25 belum diinisialisasi")
+        kembalikan 0
+    tutup jika
+    jika ir25_object_count lebih dari ir25_object_capacity - 1
+        ir25_gagal("kapasitas arena objek B25 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat id = ir25_object_count
+    ubah ir25_object_names[id] = nama
+    ubah ir25_property_counts[id] = 0
+    ubah ir25_object_count = ir25_object_count + 1
+    kembalikan ir21_buat(4, id)
+ tutup fungsi
+
+fungsi ir25_objek_format(handle)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan "<objek-tidak-sah>"
+    tutup jika
+    kembalikan "objek<" + ir25_object_names[id] + ">"
+ tutup fungsi
+
+fungsi ir25_objek_cari_sifat(handle, teks nama_sifat)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan -1
+    tutup jika
+    buat banyak = ir25_property_counts[id]
+    buat i = 0
+    selama i kurang dari banyak
+        buat slot = id * ir25_property_capacity + i
+        jika ir25_property_names[slot] sama dengan nama_sifat
+            kembalikan i
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan -1
+ tutup fungsi
+
+fungsi ir25_objek_set(handle, teks nama_sifat, nilai)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika nama_sifat sama dengan "" atau ir21_valid(nilai) bukan 1
+        ir25_gagal("nama sifat kosong atau handle nilai sifat tidak sah")
+        kembalikan 0
+    tutup jika
+    buat indeks = ir25_objek_cari_sifat(handle, nama_sifat)
+    jika indeks lebih dari -1
+        ubah ir25_property_values[id * ir25_property_capacity + indeks] = nilai
+        kembalikan 1
+    tutup jika
+    buat banyak = ir25_property_counts[id]
+    jika banyak lebih dari ir25_property_capacity - 1
+        ir25_gagal("objek melampaui 32 sifat")
+        kembalikan 0
+    tutup jika
+    buat slot = id * ir25_property_capacity + banyak
+    ubah ir25_property_names[slot] = nama_sifat
+    ubah ir25_property_values[slot] = nilai
+    ubah ir25_property_counts[id] = banyak + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_objek_get(handle, teks nama_sifat)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    buat indeks = ir25_objek_cari_sifat(handle, nama_sifat)
+    jika indeks kurang dari 0
+        ir25_gagal("sifat objek tidak ditemukan: " + nama_sifat)
+        kembalikan 0
+    tutup jika
+    kembalikan ir25_property_values[id * ir25_property_capacity + indeks]
+ tutup fungsi
+
+fungsi ir25_objek_jumlah(handle)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan -1
+    tutup jika
+    kembalikan ir25_property_counts[id]
+ tutup fungsi
+
+fungsi ir25_objek_nama_sifat(handle, indeks)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0 atau indeks kurang dari 0 atau indeks lebih dari ir25_property_counts[id] - 1
+        ir25_gagal("indeks sifat objek di luar rentang")
+        kembalikan ""
+    tutup jika
+    kembalikan ir25_property_names[id * ir25_property_capacity + indeks]
+ tutup fungsi
+
+fungsi ir25_objek_nilai_sifat(handle, indeks)
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0 atau indeks kurang dari 0 atau indeks lebih dari ir25_property_counts[id] - 1
+        ir25_gagal("indeks nilai sifat objek di luar rentang")
+        kembalikan 0
+    tutup jika
+    kembalikan ir25_property_values[id * ir25_property_capacity + indeks]
+ tutup fungsi
+
+fungsi ir25_objek_serupa(a, b)
+    buat ai = ir25_objek_cari_sifat(a, "jenis")
+    buat bi = ir25_objek_cari_sifat(b, "jenis")
+    jika ai kurang dari 0 atau bi kurang dari 0
+        kembalikan 0
+    tutup jika
+    buat av = ir25_objek_nilai_sifat(a, ai)
+    buat bv = ir25_objek_nilai_sifat(b, bi)
+    kembalikan ir21_sama(av, bv)
+ tutup fungsi
+
+fungsi ir25_objek_hampir(a, b)
+    buat banyak = ir25_objek_jumlah(a)
+    jika banyak kurang dari 1
+        kembalikan 0
+    tutup jika
+    buat i = 0
+    selama i kurang dari banyak
+        buat nama = ir25_objek_nama_sifat(a, i)
+        buat j = ir25_objek_cari_sifat(b, nama)
+        jika j lebih dari -1
+            buat av = ir25_objek_nilai_sifat(a, i)
+            buat bv = ir25_objek_nilai_sifat(b, j)
+            jika ir21_sama(av, bv) sama dengan 1
+                kembalikan 1
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir25_objek_persis(a, b)
+    buat banyak_a = ir25_objek_jumlah(a)
+    buat banyak_b = ir25_objek_jumlah(b)
+    jika banyak_a kurang dari 0 atau banyak_b kurang dari 0 atau banyak_a bukan banyak_b
+        kembalikan 0
+    tutup jika
+    buat i = 0
+    selama i kurang dari banyak_a
+        buat nama = ir25_objek_nama_sifat(a, i)
+        buat j = ir25_objek_cari_sifat(b, nama)
+        jika j kurang dari 0
+            kembalikan 0
+        tutup jika
+        buat av = ir25_objek_nilai_sifat(a, i)
+        buat bv = ir25_objek_nilai_sifat(b, j)
+        jika ir21_sama(av, bv) bukan 1
+            kembalikan 0
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_builder_reset()
+    ubah ir25_builder_depth = 0
+    ubah ir25_galat = ""
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_builder_mulai(teks nama)
+    jika ir25_builder_depth lebih dari ir25_builder_capacity - 1
+        ir25_gagal("kedalaman builder objek melebihi 64")
+        kembalikan 0
+    tutup jika
+    buat handle = ir25_objek_buat(nama)
+    jika handle kurang dari 1
+        kembalikan 0
+    tutup jika
+    ubah ir25_builders[ir25_builder_depth] = handle
+    ubah ir25_builder_depth = ir25_builder_depth + 1
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_builder_sifat(teks nama, nilai)
+    jika ir25_builder_depth kurang dari 1
+        ir25_gagal("OBJECT_FIELD tanpa OBJECT_BEGIN")
+        kembalikan 0
+    tutup jika
+    buat handle = ir25_builders[ir25_builder_depth - 1]
+    kembalikan ir25_objek_set(handle, nama, nilai)
+ tutup fungsi
+
+fungsi ir25_builder_selesai(teks nama, jumlah)
+    jika ir25_builder_depth kurang dari 1
+        ir25_gagal("OBJECT_END tanpa OBJECT_BEGIN")
+        kembalikan 0
+    tutup jika
+    buat handle = ir25_builders[ir25_builder_depth - 1]
+    buat id = ir25_objek_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika ir25_object_names[id] bukan nama atau ir25_property_counts[id] bukan jumlah
+        ir25_gagal("metadata OBJECT_END tidak cocok dengan builder objek")
+        kembalikan 0
+    tutup jika
+    ubah ir25_builder_depth = ir25_builder_depth - 1
+    kembalikan handle
+ tutup fungsi
+
+
+fungsi ir25_verifikasi_objek_stream()
+    buat kapasitas = 64
+    buat nama_stack = larik(kapasitas)
+    buat expected_stack = larik(kapasitas)
+    buat count_stack = larik(kapasitas)
+    buat depth = 0
+    buat i = 0
+    selama i kurang dari ir19_instruction_count
+        buat dasar = i * 9
+        buat kode = ir19_instructions[dasar]
+        buat operand = ir19_instructions[dasar + 1]
+        buat immediate = ir19_instructions[dasar + 2]
+        jika kode sama dengan "OBJECT_BEGIN"
+            jika operand sama dengan "" atau immediate kurang dari 1 atau immediate lebih dari 32
+                ir25_gagal("OBJECT_BEGIN memiliki nama atau jumlah sifat tidak sah")
+                kembalikan 0
+            tutup jika
+            jika depth lebih dari kapasitas - 1
+                ir25_gagal("kedalaman objek bersarang melebihi 64")
+                kembalikan 0
+            tutup jika
+            ubah nama_stack[depth] = operand
+            ubah expected_stack[depth] = immediate
+            ubah count_stack[depth] = 0
+            ubah depth = depth + 1
+        lainnya jika kode sama dengan "OBJECT_FIELD"
+            jika depth kurang dari 1 atau operand sama dengan ""
+                ir25_gagal("OBJECT_FIELD berada di luar builder atau nama sifat kosong")
+                kembalikan 0
+            tutup jika
+            buat atas = depth - 1
+            ubah count_stack[atas] = count_stack[atas] + 1
+            jika count_stack[atas] lebih dari expected_stack[atas]
+                ir25_gagal("OBJECT_FIELD melebihi jumlah sifat OBJECT_BEGIN")
+                kembalikan 0
+            tutup jika
+        lainnya jika kode sama dengan "OBJECT_END"
+            jika depth kurang dari 1
+                ir25_gagal("OBJECT_END tidak memiliki OBJECT_BEGIN")
+                kembalikan 0
+            tutup jika
+            buat atas = depth - 1
+            jika operand bukan nama_stack[atas] atau immediate bukan expected_stack[atas] atau count_stack[atas] bukan expected_stack[atas]
+                ir25_gagal("OBJECT_END tidak cocok dengan OBJECT_BEGIN/OBJECT_FIELD")
+                kembalikan 0
+            tutup jika
+            ubah depth = depth - 1
+        lainnya jika kode sama dengan "DEFINE_OBJECT"
+            jika operand sama dengan ""
+                ir25_gagal("DEFINE_OBJECT membutuhkan nama objek")
+                kembalikan 0
+            tutup jika
+        lainnya jika kode sama dengan "MEMBER_GET"
+            jika operand sama dengan ""
+                ir25_gagal("MEMBER_GET membutuhkan nama sifat")
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    jika depth bukan 0
+        ir25_gagal("OBJECT_BEGIN tidak memiliki OBJECT_END")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir25_builder_imbuh(teks nama, jumlah)
+    jika ir25_builder_depth bukan 0
+        ir25_gagal("builder objek belum ditutup setelah eksekusi")
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+buat ir25_object_capacity = 0
+buat ir25_property_capacity = 0
+buat ir25_object_count = 0
+buat ir25_object_names = []
+buat ir25_property_counts = []
+buat ir25_property_names = []
+buat ir25_property_values = []
+buat ir25_builder_capacity = 0
+buat ir25_builder_depth = 0
+buat ir25_builders = []
+buat ir25_galat = ""

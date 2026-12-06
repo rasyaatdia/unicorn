@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.tolokukur
+# Pencipta dan pengembang: Rasya
+# Ringkasan: ringkasan hasil pengukuran. t: [banyak][jumlah][tercepat][terlambat]
+# API yang terinventarisasi: tolok_baru, tolok_catat, tolok_rata, tolok_tercepat, tolok_terlambat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+#masukan "support/a.un"
+program "B28 Source Loader"
+    buat hasil = tambah(19, 23)
+    cetak hasil
+selesai
+akhir

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.jalur
+# Pencipta dan pengembang: Rasya
+# Ringkasan: potongan jalur berkas seperti a/b/c.un
+# API yang terinventarisasi: __garis_akhir, __ambil_jalur, __nama_dari_jalur, __induk_jalur, __akhiran_jalur, __gabung_jalur, nama_dari_jalur, induk_jalur, akhiran_jalur, gabung_jalur
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

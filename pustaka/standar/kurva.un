@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kurva
+# Pencipta dan pengembang: Rasya
+# Ringkasan: X25519 (RFC 7748). kunci 32 byte. belum diaudit, jangan untuk rahasia penting
+# API yang terinventarisasi: __kv_gf, __kv_buang, __kv_salin, __kv_tambah, __kv_kurang, __kv_bawa, __kv_tukar, __kv_kemas, __kv_urai, __kv_kali, __kv_pangkat, __kv_balik, x25519_ke, x25519_umum_ke
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

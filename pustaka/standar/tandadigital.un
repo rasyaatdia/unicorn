@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.tandadigital
+# Pencipta dan pengembang: Rasya
+# Ringkasan: SHA-512 atas tiga potong yang disambung. p: [alamat1, n1, alamat2, n2, alamat3, n3]
+# API yang terinventarisasi: __td_d, __td_d2, __td_bx, __td_by, __td_si, __td_l, __s5_tetap, __s5_awal, __s5_geser, __s5_putar, __s5_byte, __s5, __s5_tiga, sha512_ke, __td_titik, __td_tambah, __td_paritas, __td_kemas, __td_skalar, __td_set, __td_tukar, __td_dasar, __td_buang, __td_modl, __td_kecilkan, __td_rahasia, ed25519_umum_ke, ed25519_tanda_ke, __td_beda, __td_urai, ed25519_sah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.perangkatacak
+# Pencipta dan pengembang: Rasya
+# Ringkasan: satu byte dari /dev/urandom, -1 kalau gagal
+# API yang terinventarisasi: byte_perangkat_acak
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

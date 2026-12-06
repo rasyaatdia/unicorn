@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.memori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bawaan memori
+# API yang terinventarisasi: pesan, bebas
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

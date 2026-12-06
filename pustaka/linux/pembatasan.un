@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.pembatasan
+# Pencipta dan pengembang: Rasya
+# Ringkasan: mode seccomp: 0 bebas, 2 disaring (biasa di Android)
+# API yang terinventarisasi: mode_pembatasan, tanpa_hak_baru
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

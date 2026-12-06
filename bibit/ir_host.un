@@ -1,0 +1,480 @@
+# B28 — Host Call ABI v3 untuk VM seed CFIR-1.
+# ABI v3 memakai hasil HostCallResult, kode error stabil, dan capability bitset.
+# Adapter layanan host masih Go B27; ABI ini menetapkan batas portabelnya.
+
+buat irh_abi_major = 3
+buat irh_abi_minor = 0
+buat irh_galat = ""
+buat irh_galat_kode = 0
+buat irh_kapabilitas_mask = 127
+
+fungsi irh_gagal_kode(kode, teks pesan)
+    ubah irh_galat_kode = kode
+    ubah irh_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_gagal(teks pesan)
+    jika irh_galat_kode sama dengan 0
+        ubah irh_galat_kode = 8
+    tutup jika
+    ubah irh_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_kode_nama(kode)
+    jika kode sama dengan 0
+        kembalikan "OK"
+    tutup jika
+    jika kode sama dengan 1
+        kembalikan "HOST_E_OPERATION"
+    tutup jika
+    jika kode sama dengan 2
+        kembalikan "HOST_E_ARITY"
+    tutup jika
+    jika kode sama dengan 3
+        kembalikan "HOST_E_STACK"
+    tutup jika
+    jika kode sama dengan 4
+        kembalikan "HOST_E_TYPE"
+    tutup jika
+    jika kode sama dengan 5
+        kembalikan "HOST_E_CAPABILITY"
+    tutup jika
+    jika kode sama dengan 6
+        kembalikan "HOST_E_IO"
+    tutup jika
+    jika kode sama dengan 7
+        kembalikan "HOST_E_VALUE"
+    tutup jika
+    kembalikan "HOST_E_INTERNAL"
+ tutup fungsi
+
+fungsi irh_kapabilitas_bit(teks operasi)
+    jika operasi sama dengan "io.print_line" atau operasi sama dengan "io.write" atau operasi sama dengan "io.newline"
+        kembalikan 1
+    tutup jika
+    jika operasi sama dengan "io.read_text"
+        kembalikan 2
+    tutup jika
+    jika operasi sama dengan "fs.read_text"
+        kembalikan 4
+    tutup jika
+    jika operasi sama dengan "fs.write_text" atau operasi sama dengan "fs.append_text" atau operasi sama dengan "fs.remove_file"
+        kembalikan 8
+    tutup jika
+    jika operasi sama dengan "fs.file_size" atau operasi sama dengan "fs.absolute_path"
+        kembalikan 16
+    tutup jika
+    jika operasi sama dengan "process.arg_count" atau operasi sama dengan "process.arg_at"
+        kembalikan 32
+    tutup jika
+    jika operasi sama dengan "time.unix_seconds"
+        kembalikan 64
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_kapabilitas_nama(teks operasi)
+    buat bit = irh_kapabilitas_bit(operasi)
+    jika bit sama dengan 1
+        kembalikan "console.write"
+    tutup jika
+    jika bit sama dengan 2
+        kembalikan "console.read"
+    tutup jika
+    jika bit sama dengan 4
+        kembalikan "fs.read"
+    tutup jika
+    jika bit sama dengan 8
+        kembalikan "fs.write"
+    tutup jika
+    jika bit sama dengan 16
+        kembalikan "fs.metadata"
+    tutup jika
+    jika bit sama dengan 32
+        kembalikan "process.args"
+    tutup jika
+    jika bit sama dengan 64
+        kembalikan "clock.read"
+    tutup jika
+    kembalikan "core"
+ tutup fungsi
+
+fungsi irh_kapabilitas_atur(mask)
+    jika mask kurang dari 0 atau mask lebih dari 127 atau mask bukan mask / 1
+        irh_gagal_kode(4, "capability mask harus berupa bilangan bulat 0..127")
+        kembalikan 0
+    tutup jika
+    ubah irh_kapabilitas_mask = mask
+    kembalikan 1
+ tutup fungsi
+
+fungsi irh_kapabilitas_diizinkan(teks operasi)
+    buat bit = irh_kapabilitas_bit(operasi)
+    jika bit sama dengan 0
+        kembalikan 1
+    tutup jika
+    jika (irh_kapabilitas_mask bitdan bit) bukan 0
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_kapabilitas_dibutuhkan()
+    buat mask = 0
+    buat i = 0
+    selama i < ir19_instruction_count
+        buat dasar = i * 9
+        jika ir19_instructions[dasar] sama dengan "CALL_BUILTIN"
+            buat bit = irh_kapabilitas_bit(irh_resolusi(ir19_instructions[dasar + 1]))
+            ubah mask = mask bitatau bit
+        lainnya jika ir19_instructions[dasar] sama dengan "PRINT"
+            ubah mask = mask bitatau 1
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan mask
+ tutup fungsi
+
+fungsi irh_hasil(teks operasi, teks kapabilitas, berhasil, kode, teks pesan, nilai)
+    buat kosong = nilai
+    jika kosong kurang dari 1 atau ir21_valid(kosong) bukan 1
+        ubah kosong = ir21_buat_kosong()
+    tutup jika
+    jika kosong kurang dari 1
+        kembalikan 0
+    tutup jika
+    buat hasil = ir25_objek_buat("HostCallResult")
+    jika hasil kurang dari 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "ok", ir21_buat_boolean(berhasil)) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "code", ir21_buat_angka(kode)) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "code_name", ir21_buat_teks(irh_kode_nama(kode))) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "message", ir21_buat_teks(pesan)) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "value", kosong) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "operation", ir21_buat_teks(operasi)) bukan 1
+        kembalikan 0
+    tutup jika
+    jika ir25_objek_set(hasil, "capability", ir21_buat_teks(kapabilitas)) bukan 1
+        kembalikan 0
+    tutup jika
+    kembalikan hasil
+ tutup fungsi
+
+# Resolve source-level names and qualified aliases to stable Host ABI v3 operation IDs.
+# IDs, not surface names, are written into new CFIR-1 CALL_BUILTIN operands.
+fungsi irh_resolusi(teks nama)
+    jika nama sama dengan "larik" atau nama sama dengan "array.new"
+        kembalikan "array.new"
+    tutup jika
+    jika nama sama dengan "larik_desimal" atau nama sama dengan "array.new_decimal"
+        kembalikan "array.new_decimal"
+    tutup jika
+    jika nama sama dengan "panjang" atau nama sama dengan "standar.teks.panjang" atau nama sama dengan "value.length"
+        kembalikan "value.length"
+    tutup jika
+    jika nama sama dengan "cetak" atau nama sama dengan "standar.layar.cetak" atau nama sama dengan "io.print_line"
+        kembalikan "io.print_line"
+    tutup jika
+    jika nama sama dengan "tulis" atau nama sama dengan "standar.layar.tulis" atau nama sama dengan "tulis_angka" atau nama sama dengan "standar.layar.tulis_angka" atau nama sama dengan "io.write"
+        kembalikan "io.write"
+    tutup jika
+    jika nama sama dengan "baris_baru" atau nama sama dengan "standar.layar.baris_baru" atau nama sama dengan "io.newline"
+        kembalikan "io.newline"
+    tutup jika
+    jika nama sama dengan "baca_teks" atau nama sama dengan "standar.teks.baca_teks" atau nama sama dengan "io.read_text"
+        kembalikan "io.read_text"
+    tutup jika
+    jika nama sama dengan "teks_sama" atau nama sama dengan "standar.teks.teks_sama" atau nama sama dengan "text.equal"
+        kembalikan "text.equal"
+    tutup jika
+    jika nama sama dengan "potong" atau nama sama dengan "standar.teks.potong" atau nama sama dengan "text.slice"
+        kembalikan "text.slice"
+    tutup jika
+    jika nama sama dengan "cari" atau nama sama dengan "standar.teks.cari" atau nama sama dengan "text.find"
+        kembalikan "text.find"
+    tutup jika
+    jika nama sama dengan "angka_ke_teks" atau nama sama dengan "standar.teks.angka_ke_teks" atau nama sama dengan "text.from_number"
+        kembalikan "text.from_number"
+    tutup jika
+    jika nama sama dengan "teks_ke_angka" atau nama sama dengan "standar.teks.teks_ke_angka" atau nama sama dengan "text.to_integer"
+        kembalikan "text.to_integer"
+    tutup jika
+    jika nama sama dengan "ganti_baris" atau nama sama dengan "standar.teks.ganti_baris" atau nama sama dengan "text.normalize_newlines"
+        kembalikan "text.normalize_newlines"
+    tutup jika
+    jika nama sama dengan "kutip" atau nama sama dengan "standar.teks.kutip" atau nama sama dengan "text.quote"
+        kembalikan "text.quote"
+    tutup jika
+    jika nama sama dengan "huruf_dari_kode" atau nama sama dengan "unicode.from_codepoint"
+        kembalikan "unicode.from_codepoint"
+    tutup jika
+    jika nama sama dengan "kode_huruf" atau nama sama dengan "unicode.codepoint"
+        kembalikan "unicode.codepoint"
+    tutup jika
+    jika nama sama dengan "hash_djb2" atau nama sama dengan "standar.hash.hash_djb2" atau nama sama dengan "hash.djb2"
+        kembalikan "hash.djb2"
+    tutup jika
+    jika nama sama dengan "hash_fnv" atau nama sama dengan "hash.fnv64"
+        kembalikan "hash.fnv64"
+    tutup jika
+    jika nama sama dengan "baca_berkas" atau nama sama dengan "standar.berkas.baca_berkas" atau nama sama dengan "fs.read_text"
+        kembalikan "fs.read_text"
+    tutup jika
+    jika nama sama dengan "tulis_berkas" atau nama sama dengan "standar.berkas.tulis_berkas" atau nama sama dengan "fs.write_text"
+        kembalikan "fs.write_text"
+    tutup jika
+    jika nama sama dengan "tambah_berkas" atau nama sama dengan "standar.berkas.tambah_berkas" atau nama sama dengan "fs.append_text"
+        kembalikan "fs.append_text"
+    tutup jika
+    jika nama sama dengan "ukuran_berkas" atau nama sama dengan "standar.berkas.ukuran_berkas" atau nama sama dengan "fs.file_size"
+        kembalikan "fs.file_size"
+    tutup jika
+    jika nama sama dengan "hapus_berkas" atau nama sama dengan "standar.berkas.hapus_berkas" atau nama sama dengan "fs.remove_file"
+        kembalikan "fs.remove_file"
+    tutup jika
+    jika nama sama dengan "ubah_jalur" atau nama sama dengan "standar.berkas.jalur_mutlak" atau nama sama dengan "fs.absolute_path"
+        kembalikan "fs.absolute_path"
+    tutup jika
+    jika nama sama dengan "jumlah_argumen" atau nama sama dengan "standar.argumen.jumlah_argumen" atau nama sama dengan "process.arg_count"
+        kembalikan "process.arg_count"
+    tutup jika
+    jika nama sama dengan "argumen_ke" atau nama sama dengan "standar.argumen.argumen_ke" atau nama sama dengan "process.arg_at"
+        kembalikan "process.arg_at"
+    tutup jika
+    jika nama sama dengan "sekarang" atau nama sama dengan "standar.waktu.sekarang" atau nama sama dengan "time.unix_seconds"
+        kembalikan "time.unix_seconds"
+    tutup jika
+    kembalikan ""
+ tutup fungsi
+
+fungsi irh_arity_id(teks operasi, banyak)
+    jika operasi sama dengan "array.new" atau operasi sama dengan "array.new_decimal" atau operasi sama dengan "value.length" atau operasi sama dengan "io.print_line" atau operasi sama dengan "io.write" atau operasi sama dengan "text.from_number" atau operasi sama dengan "text.to_integer" atau operasi sama dengan "text.normalize_newlines" atau operasi sama dengan "text.quote" atau operasi sama dengan "unicode.from_codepoint" atau operasi sama dengan "unicode.codepoint" atau operasi sama dengan "hash.djb2" atau operasi sama dengan "hash.fnv64" atau operasi sama dengan "fs.read_text" atau operasi sama dengan "fs.file_size" atau operasi sama dengan "fs.remove_file" atau operasi sama dengan "fs.absolute_path" atau operasi sama dengan "process.arg_at"
+        kembalikan banyak sama dengan 1
+    tutup jika
+    jika operasi sama dengan "io.newline" atau operasi sama dengan "io.read_text" atau operasi sama dengan "process.arg_count" atau operasi sama dengan "time.unix_seconds"
+        kembalikan banyak sama dengan 0
+    tutup jika
+    jika operasi sama dengan "text.equal" atau operasi sama dengan "text.find" atau operasi sama dengan "fs.write_text" atau operasi sama dengan "fs.append_text"
+        kembalikan banyak sama dengan 2
+    tutup jika
+    jika operasi sama dengan "text.slice"
+        kembalikan banyak sama dengan 3
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_arity_valid(teks nama, banyak)
+    buat operasi = irh_resolusi(nama)
+    jika operasi sama dengan ""
+        kembalikan 0
+    tutup jika
+    kembalikan irh_arity_id(operasi, banyak)
+ tutup fungsi
+
+fungsi irh_dikenal(teks nama)
+    jika irh_arity_valid(nama, 0) sama dengan 1 atau irh_arity_valid(nama, 1) sama dengan 1 atau irh_arity_valid(nama, 2) sama dengan 1 atau irh_arity_valid(nama, 3) sama dengan 1
+        kembalikan 1
+    tutup jika
+    kembalikan 0
+ tutup fungsi
+
+fungsi irh_metadata_valid(teks nama, banyak)
+    buat operasi = irh_resolusi(nama)
+    jika operasi sama dengan ""
+        irh_gagal_kode(1, "CALL_BUILTIN tidak termasuk Host ABI v3: " + nama)
+        kembalikan 0
+    tutup jika
+    jika irh_arity_id(operasi, banyak) bukan 1
+        irh_gagal_kode(2, "arity tidak sah untuk " + operasi + ": " + angka_ke_teks(banyak))
+        kembalikan 0
+    tutup jika
+    kembalikan 1
+ tutup fungsi
+
+fungsi irh_argumen_teks(dasar, indeks)
+    kembalikan ir21_format(ir20_stack[dasar + indeks])
+ tutup fungsi
+
+fungsi irh_argumen_angka(dasar, indeks)
+    buat handle = ir20_stack[dasar + indeks]
+    jika ir21_tipe(handle) bukan 1
+        irh_gagal_kode(4, "argumen " + angka_ke_teks(indeks + 1) + " harus bertipe angka")
+        kembalikan -999999999
+    tutup jika
+    kembalikan ir21_muatan(handle)
+ tutup fungsi
+
+fungsi irh_panggil_nilai(teks nama, banyak, dasar)
+    jika irh_metadata_valid(nama, banyak) bukan 1
+        kembalikan 0
+    tutup jika
+    buat operasi = irh_resolusi(nama)
+    jika dasar kurang dari 0 atau dasar + banyak lebih dari ir20_stack_pointer
+        irh_gagal_kode(3, "rentang argumen CALL_BUILTIN berada di luar stack")
+        kembalikan 0
+    tutup jika
+
+    jika operasi sama dengan "array.new" atau operasi sama dengan "array.new_decimal"
+        jika banyak bukan 1
+            irh_gagal("konstruktor larik membutuhkan satu argumen")
+            kembalikan 0
+        tutup jika
+        jika operasi sama dengan "array.new_decimal"
+            kembalikan ir26_konstruktor("larik_desimal", ir20_stack[dasar])
+        tutup jika
+        kembalikan ir26_konstruktor("larik", ir20_stack[dasar])
+    tutup jika
+
+    jika operasi sama dengan "value.length"
+        buat jenis_panjang = ir21_tipe(ir20_stack[dasar])
+        jika jenis_panjang sama dengan 5
+            buat jumlah_larik = ir26_array_panjang(ir20_stack[dasar])
+            jika jumlah_larik kurang dari 0
+                irh_gagal_kode(7, "panjang menerima handle larik tidak sah: " + ir26_galat)
+                kembalikan 0
+            tutup jika
+            kembalikan ir21_buat_angka(jumlah_larik)
+        tutup jika
+        jika jenis_panjang bukan 2
+            irh_gagal_kode(4, "panjang hanya menerima nilai teks atau larik")
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_angka(panjang(irh_argumen_teks(dasar, 0)))
+    tutup jika
+
+    jika operasi sama dengan "io.print_line"
+        cetak irh_argumen_teks(dasar, 0)
+        kembalikan ir20_stack[dasar]
+    tutup jika
+    jika operasi sama dengan "io.write"
+        tulis(irh_argumen_teks(dasar, 0))
+        kembalikan ir20_stack[dasar]
+    tutup jika
+    jika operasi sama dengan "io.newline"
+        baris_baru()
+        kembalikan ir21_buat_angka(0)
+    tutup jika
+    jika operasi sama dengan "io.read_text"
+        kembalikan ir21_buat_teks(baca_teks())
+    tutup jika
+
+    jika operasi sama dengan "text.equal"
+        kembalikan ir21_buat_boolean(teks_sama(irh_argumen_teks(dasar, 0), irh_argumen_teks(dasar, 1)))
+    tutup jika
+    jika operasi sama dengan "text.slice"
+        buat awal = irh_argumen_angka(dasar, 1)
+        buat jumlah = irh_argumen_angka(dasar, 2)
+        jika irh_galat bukan ""
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_teks(potong(irh_argumen_teks(dasar, 0), awal, jumlah))
+    tutup jika
+    jika operasi sama dengan "text.find"
+        kembalikan ir21_buat_angka(cari(irh_argumen_teks(dasar, 0), irh_argumen_teks(dasar, 1)))
+    tutup jika
+    jika operasi sama dengan "text.from_number"
+        kembalikan ir21_buat_teks(angka_ke_teks(ir21_muatan(ir20_stack[dasar])))
+    tutup jika
+    jika operasi sama dengan "text.to_integer"
+        kembalikan ir21_buat_angka(teks_ke_angka(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "text.normalize_newlines"
+        kembalikan ir21_buat_teks(ganti_baris(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "text.quote"
+        kembalikan ir21_buat_teks(kutip(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "unicode.from_codepoint"
+        buat kode = irh_argumen_angka(dasar, 0)
+        jika irh_galat bukan ""
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_teks(huruf_dari_kode(kode))
+    tutup jika
+    jika operasi sama dengan "unicode.codepoint"
+        kembalikan ir21_buat_angka(kode_huruf(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "hash.djb2"
+        kembalikan ir21_buat_angka(hash_djb2(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "hash.fnv64"
+        kembalikan ir21_buat_angka(hash_fnv(irh_argumen_teks(dasar, 0)))
+    tutup jika
+
+    jika operasi sama dengan "fs.read_text"
+        kembalikan ir21_buat_teks(standar.berkas.baca_berkas(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "fs.write_text"
+        kembalikan ir21_buat_angka(standar.berkas.tulis_berkas(irh_argumen_teks(dasar, 0), irh_argumen_teks(dasar, 1)))
+    tutup jika
+    jika operasi sama dengan "fs.append_text"
+        kembalikan ir21_buat_angka(standar.berkas.tambah_berkas(irh_argumen_teks(dasar, 0), irh_argumen_teks(dasar, 1)))
+    tutup jika
+    jika operasi sama dengan "fs.file_size"
+        kembalikan ir21_buat_angka(standar.berkas.ukuran_berkas(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "fs.remove_file"
+        kembalikan ir21_buat_angka(standar.berkas.hapus_berkas(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "fs.absolute_path"
+        kembalikan ir21_buat_teks(standar.berkas.jalur_mutlak(irh_argumen_teks(dasar, 0)))
+    tutup jika
+    jika operasi sama dengan "process.arg_count"
+        kembalikan ir21_buat_angka(argumen_jumlah())
+    tutup jika
+    jika operasi sama dengan "process.arg_at"
+        buat indeks = irh_argumen_angka(dasar, 0)
+        jika irh_galat bukan ""
+            kembalikan 0
+        tutup jika
+        kembalikan ir21_buat_teks(argumen_ke(indeks))
+    tutup jika
+    jika operasi sama dengan "time.unix_seconds"
+        kembalikan ir21_buat_angka(sekarang())
+    tutup jika
+
+    irh_gagal_kode(1, "CALL_BUILTIN belum memiliki adapter Host ABI v3: " + nama)
+    kembalikan 0
+ tutup fungsi
+
+
+# Every CALL_BUILTIN now returns one structured HostCallResult object to the VM.
+# The VM unwraps .value only on success and turns .code/.message into a diagnostic.
+fungsi irh_panggil(teks nama, banyak, dasar)
+    ubah irh_galat = ""
+    ubah irh_galat_kode = 0
+    buat operasi = irh_resolusi(nama)
+    buat kapabilitas = irh_kapabilitas_nama(operasi)
+    jika irh_metadata_valid(operasi, banyak) bukan 1
+        kembalikan irh_hasil(operasi, kapabilitas, 0, irh_galat_kode, irh_galat, 0)
+    tutup jika
+    jika dasar kurang dari 0 atau dasar + banyak lebih dari ir20_stack_pointer
+        irh_gagal_kode(3, "rentang argumen CALL_BUILTIN berada di luar stack")
+        kembalikan irh_hasil(operasi, kapabilitas, 0, irh_galat_kode, irh_galat, 0)
+    tutup jika
+    jika irh_kapabilitas_diizinkan(operasi) bukan 1
+        irh_gagal_kode(5, "kapabilitas host ditolak: " + kapabilitas)
+        kembalikan irh_hasil(operasi, kapabilitas, 0, irh_galat_kode, irh_galat, 0)
+    tutup jika
+    buat nilai = irh_panggil_nilai(operasi, banyak, dasar)
+    jika nilai kurang dari 1 atau ir21_valid(nilai) bukan 1
+        jika irh_galat_kode sama dengan 0
+            irh_gagal_kode(7, "operasi host tidak menghasilkan Tagged Value yang sah")
+        tutup jika
+        kembalikan irh_hasil(operasi, kapabilitas, 0, irh_galat_kode, irh_galat, 0)
+    tutup jika
+    kembalikan irh_hasil(operasi, kapabilitas, 1, 0, "", nilai)
+ tutup fungsi

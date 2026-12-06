@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.pengulang
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusuri larik satu per satu. u: [larik][banyak][posisi]
+# API yang terinventarisasi: ulang_baru, ulang_ada, ulang_ambil, ulang_awal
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

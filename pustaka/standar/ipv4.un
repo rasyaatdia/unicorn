@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.ipv4
+# Pencipta dan pengembang: Rasya
+# Ringkasan: -1 kalau bukan alamat yang sah
+# API yang terinventarisasi: ipv4_ke_angka, ipv4_pribadi, __tulis_ip, __angka_ke_ipv4, angka_ke_ipv4
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

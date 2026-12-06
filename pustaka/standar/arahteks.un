@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.arahteks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: 1 kalau ada huruf Ibrani atau Arab (ditulis kanan ke kiri), dari byte UTF-8
+# API yang terinventarisasi: kanan_ke_kiri
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

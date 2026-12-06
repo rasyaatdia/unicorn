@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.bilanganbesar
+# Pencipta dan pengembang: Rasya
+# Ringkasan: angka sangat panjang ditulis sebagai teks, hanya 0 ke atas
+# API yang terinventarisasi: __raksasa_tambah, __buang_nol, __raksasa_kali, raksasa_banding, raksasa_tambah, raksasa_kali
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,16 @@
+program "Kendali Alur"
+    buat jumlah = 0
+    buat angka = 1
+
+    selama angka kurang dari 6
+        ubah jumlah = jumlah + angka
+        ubah angka = angka + 1
+    tutup selama
+
+    jika jumlah sama dengan 15
+        cetak "Jumlah benar: 15"
+    lainnya
+        cetak "Jumlah tidak sesuai"
+    tutup jika
+selesai
+akhir

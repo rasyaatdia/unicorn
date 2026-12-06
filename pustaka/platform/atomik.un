@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.atomik
+# Pencipta dan pengembang: Rasya
+# Ringkasan: instruksi atomik LSE, khusus arm64
+# API yang terinventarisasi: __aux_atomik, ada_atomik_lse
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

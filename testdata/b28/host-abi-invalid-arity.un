@@ -1,0 +1,9 @@
+fungsi penanda()
+    kembalikan 0
+tutup fungsi
+
+program "B28 Host ABI Invalid Arity"
+    buat nilai = panjang("vie", "un")
+    cetak nilai
+selesai
+akhir

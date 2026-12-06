@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.berkassementara
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nama yang kecil kemungkinannya bentrok: awalan-pid-acak.tmp (berkasnya belum dibuat)
+# API yang terinventarisasi: __tambah_angka, __nama_sementara, nama_sementara
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

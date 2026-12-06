@@ -1,0 +1,227 @@
+# Bootstrap 26-27: arena larik bertag, konstruksi, pembacaan, dan penulisan indeks.
+# B27 mengaktifkan INDEX_SET untuk assignment indeks source-level.
+
+fungsi ir26_reset(kapasitas)
+    jika kapasitas kurang dari 16
+        ubah kapasitas = 16
+    tutup jika
+    jika kapasitas lebih dari 65536
+        ubah kapasitas = 65536
+    tutup jika
+    ubah ir26_array_capacity = kapasitas / 4 + 16
+    jika ir26_array_capacity lebih dari 2048
+        ubah ir26_array_capacity = 2048
+    tutup jika
+    ubah ir26_element_capacity = kapasitas
+    ubah ir26_array_count = 0
+    ubah ir26_element_count = 0
+    ubah ir26_array_lengths = larik(ir26_array_capacity)
+    ubah ir26_array_offsets = larik(ir26_array_capacity)
+    ubah ir26_array_kinds = larik(ir26_array_capacity)
+    ubah ir26_elements = larik(ir26_element_capacity)
+    ubah ir26_zero_handle = ir21_buat_angka(0)
+    jika ir26_zero_handle kurang dari 1
+        ir26_gagal("nilai nol awal larik gagal dibuat: " + ir21_galat)
+        kembalikan 0
+    tutup jika
+    ubah ir26_galat = ""
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir26_gagal(teks pesan)
+    ubah ir26_galat = pesan
+    kembalikan 0
+ tutup fungsi
+
+fungsi ir26_array_id(handle)
+    jika ir21_valid(handle) bukan 1 atau ir21_tipe(handle) bukan 5
+        ir26_gagal("handle bukan nilai LARIK B26 yang sah")
+        kembalikan -1
+    tutup jika
+    buat id = ir21_muatan(handle)
+    jika id kurang dari 0 atau id lebih dari ir26_array_count - 1
+        ir26_gagal("ID larik berada di luar arena B26")
+        kembalikan -1
+    tutup jika
+    kembalikan id
+ tutup fungsi
+
+fungsi ir26_array_buat(jumlah, jenis)
+    jika ir21_aktifkan_tag(5) bukan 1
+        ir26_gagal("tag LARIK B26 gagal diaktifkan: " + ir21_galat)
+        kembalikan 0
+    tutup jika
+    jika ir26_array_capacity kurang dari 1 atau ir26_element_capacity kurang dari 1
+        ir26_gagal("arena larik B26 belum diinisialisasi")
+        kembalikan 0
+    tutup jika
+    jika jumlah kurang dari 0 atau jumlah lebih dari 8192
+        ir26_gagal("ukuran larik harus bilangan bulat dari 0 sampai 8192")
+        kembalikan 0
+    tutup jika
+    jika jenis bukan 0 dan jenis bukan 1
+        ir26_gagal("jenis larik B26 tidak dikenal")
+        kembalikan 0
+    tutup jika
+    jika ir26_array_count lebih dari ir26_array_capacity - 1
+        ir26_gagal("kapasitas jumlah larik B26 terlampaui")
+        kembalikan 0
+    tutup jika
+    jika ir26_element_count + jumlah lebih dari ir26_element_capacity
+        ir26_gagal("kapasitas total elemen larik B26 terlampaui")
+        kembalikan 0
+    tutup jika
+    buat id = ir26_array_count
+    buat handle = ir21_buat(5, id)
+    jika handle kurang dari 1
+        ir26_gagal("handle larik B26 gagal dibuat: " + ir21_galat)
+        kembalikan 0
+    tutup jika
+    ubah ir26_array_offsets[id] = ir26_element_count
+    ubah ir26_array_lengths[id] = jumlah
+    ubah ir26_array_kinds[id] = jenis
+    buat i = 0
+    selama i < jumlah
+        ubah ir26_elements[ir26_element_count + i] = ir26_zero_handle
+        ubah i = i + 1
+    tutup selama
+    ubah ir26_element_count = ir26_element_count + jumlah
+    ubah ir26_array_count = ir26_array_count + 1
+    kembalikan handle
+ tutup fungsi
+
+fungsi ir26_array_set(handle, indeks, nilai)
+    buat id = ir26_array_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika indeks kurang dari 0 atau indeks lebih dari ir26_array_lengths[id] - 1
+        ir26_gagal("indeks larik B26 di luar batas")
+        kembalikan 0
+    tutup jika
+    jika ir21_valid(nilai) bukan 1
+        ir26_gagal("handle elemen larik B26 tidak sah")
+        kembalikan 0
+    tutup jika
+    ubah ir26_elements[ir26_array_offsets[id] + indeks] = nilai
+    kembalikan 1
+ tutup fungsi
+
+fungsi ir26_array_get(handle, indeks)
+    buat id = ir26_array_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika ir21_tipe(indeks) bukan 1
+        ir26_gagal("indeks larik harus bertipe angka")
+        kembalikan 0
+    tutup jika
+    buat posisi = ir21_muatan(indeks)
+    jika posisi kurang dari 0 atau posisi lebih dari ir26_array_lengths[id] - 1
+        ir26_gagal("indeks larik B26 di luar batas atau bukan bilangan bulat")
+        kembalikan 0
+    tutup jika
+    kembalikan ir26_elements[ir26_array_offsets[id] + posisi]
+ tutup fungsi
+
+fungsi ir26_array_set_value(handle, indeks, nilai)
+    buat id = ir26_array_id(handle)
+    jika id kurang dari 0
+        kembalikan 0
+    tutup jika
+    jika ir21_tipe(indeks) bukan 1
+        ir26_gagal("indeks larik harus bertipe angka")
+        kembalikan 0
+    tutup jika
+    buat posisi = ir21_muatan(indeks)
+    jika posisi kurang dari 0 atau posisi lebih dari ir26_array_lengths[id] - 1
+        ir26_gagal("indeks larik B27 di luar batas atau bukan bilangan bulat")
+        kembalikan 0
+    tutup jika
+    jika ir21_valid(nilai) bukan 1
+        ir26_gagal("handle nilai penulisan larik tidak sah")
+        kembalikan 0
+    tutup jika
+    kembalikan ir26_array_set(handle, posisi, nilai)
+ tutup fungsi
+
+fungsi ir26_array_panjang(handle)
+    buat id = ir26_array_id(handle)
+    jika id kurang dari 0
+        kembalikan -1
+    tutup jika
+    kembalikan ir26_array_lengths[id]
+ tutup fungsi
+
+fungsi ir26_array_format(handle)
+    buat id = ir26_array_id(handle)
+    jika id kurang dari 0
+        kembalikan "<larik-tidak-sah>"
+    tutup jika
+    kembalikan "larik[" + angka_ke_teks(ir26_array_lengths[id]) + "]"
+ tutup fungsi
+
+fungsi ir26_konstruktor(teks nama, ukuran_handle)
+    jika nama bukan "larik" dan nama bukan "larik_desimal"
+        ir26_gagal("builtin B26 belum didukung: " + nama)
+        kembalikan 0
+    tutup jika
+    jika ir21_tipe(ukuran_handle) bukan 1
+        ir26_gagal(nama + " membutuhkan ukuran bertipe angka")
+        kembalikan 0
+    tutup jika
+    buat jumlah = ir21_muatan(ukuran_handle)
+    buat jenis = 0
+    jika nama sama dengan "larik_desimal"
+        ubah jenis = 1
+    tutup jika
+    kembalikan ir26_array_buat(jumlah, jenis)
+ tutup fungsi
+
+fungsi ir26_verifikasi_array_stream()
+    jika ir19_instruction_count kurang dari 1
+        ir26_gagal("stream CFIR kosong saat verifikasi larik")
+        kembalikan 0
+    tutup jika
+    buat i = 0
+    selama i < ir19_instruction_count
+        buat dasar = i * 9
+        buat kode = ir19_instructions[dasar]
+        buat operand = ir19_instructions[dasar + 1]
+        buat immediate = ir19_instructions[dasar + 2]
+        jika kode sama dengan "MAKE_ARRAY"
+            jika immediate kurang dari 0 atau immediate lebih dari 8192
+                ir26_gagal("MAKE_ARRAY memiliki jumlah elemen di luar batas")
+                kembalikan 0
+            tutup jika
+        lainnya jika kode sama dengan "INDEX_GET"
+            jika immediate bukan 0 atau operand bukan ""
+                ir26_gagal("metadata INDEX_GET tidak sah")
+                kembalikan 0
+            tutup jika
+        lainnya jika kode sama dengan "INDEX_SET"
+            jika immediate bukan 0 atau operand bukan ""
+                ir26_gagal("metadata INDEX_SET tidak sah")
+                kembalikan 0
+            tutup jika
+        lainnya jika kode sama dengan "CALL_BUILTIN"
+            jika irh_metadata_valid(operand, immediate) bukan 1
+                ir26_gagal("metadata CALL_BUILTIN ditolak: " + irh_galat)
+                kembalikan 0
+            tutup jika
+        tutup jika
+        ubah i = i + 1
+    tutup selama
+    kembalikan 1
+ tutup fungsi
+
+buat ir26_array_capacity = 0
+buat ir26_element_capacity = 0
+buat ir26_array_count = 0
+buat ir26_element_count = 0
+buat ir26_array_lengths = []
+buat ir26_array_offsets = []
+buat ir26_array_kinds = []
+buat ir26_elements = []
+buat ir26_zero_handle = 0
+buat ir26_galat = ""

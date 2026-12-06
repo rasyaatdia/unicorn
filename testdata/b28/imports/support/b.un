@@ -1,0 +1,4 @@
+#masukan "a.un"
+fungsi tambah(a, b)
+    kembalikan a + b
+tutup fungsi

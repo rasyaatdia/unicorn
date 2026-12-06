@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.kebocoranmemori
+# Pencipta dan pengembang: Rasya
+# Ringkasan: catat ukuran memori virtual, lalu lihat selisihnya (satuan halaman)
+# API yang terinventarisasi: halaman_terpakai, selisih_halaman
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

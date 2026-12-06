@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.utf8
+# Pencipta dan pengembang: Rasya
+# Ringkasan: huruf UTF-8 bisa lebih dari satu byte
+# API yang terinventarisasi: jumlah_huruf_utf8, kode_utf8
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

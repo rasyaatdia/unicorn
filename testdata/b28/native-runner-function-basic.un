@@ -1,0 +1,9 @@
+program "Native Runner Function Basic"
+    fungsi tambah(a, b)
+        kembalikan a + b
+    tutup fungsi
+
+    buat hasil = tambah(20, 22)
+    cetak hasil
+selesai
+akhir

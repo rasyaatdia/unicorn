@@ -1,0 +1,13 @@
+program "Native Array Runner Basic"
+    fungsi identitas(nilai)
+        kembalikan nilai
+    tutup fungsi
+
+    buat angka = [10, 20, 30]
+    cetak angka[1]
+    angka[1] = 42
+    cetak angka[1]
+    cetak panjang(angka)
+    cetak angka
+selesai
+akhir

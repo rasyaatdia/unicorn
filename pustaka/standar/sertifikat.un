@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.sertifikat
+# Pencipta dan pengembang: Rasya
+# Ringkasan: membaca bentuk PEM dan DER saja. TIDAK memeriksa keaslian sertifikat
+# API yang terinventarisasi: __b64_nilai, pem_ke_der, der_jenis, der_kepala, der_panjang
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.http
+# Pencipta dan pengembang: Rasya
+# Ringkasan: menyusun permintaan GET dan mengambil badan jawaban
+# API yang terinventarisasi: __h_tempel, __h_baris, __permintaan_get, __badan_jawaban, permintaan_get, badan_jawaban
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

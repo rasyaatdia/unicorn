@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.kompleks
+# Pencipta dan pengembang: Rasya
+# Ringkasan: bilangan kompleks bulat. k: [nyata][khayal]
+# API yang terinventarisasi: kompleks_baru, bagian_nyata, bagian_khayal, kompleks_tambah, kompleks_kali, modulus_kuadrat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

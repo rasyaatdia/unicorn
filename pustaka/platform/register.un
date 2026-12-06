@@ -1,0 +1,6 @@
+# VieUnicorn 26 — platform.register
+# Pencipta dan pengembang: Rasya
+# Ringkasan: nama register umum arm64 ke nomornya
+# API yang terinventarisasi: register_penunjuk_bingkai, register_tautan, register_tumpukan, register_sah
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

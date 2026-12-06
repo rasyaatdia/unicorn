@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.antrean
+# Pencipta dan pengembang: Rasya
+# Ringkasan: antrean: yang pertama masuk keluar duluan. q: [muat][isi][depan]...
+# API yang terinventarisasi: antrean_baru, panjang_antrean, masuk_antrean, keluar_antrean
+# Status: runtime bootstrap parsial
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

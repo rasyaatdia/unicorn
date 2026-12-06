@@ -1,0 +1,6 @@
+# VieUnicorn 26 — linux.ruangpengguna
+# Pencipta dan pengembang: Rasya
+# Ringkasan: —
+# API yang terinventarisasi: id_grup, id_pengguna_efektif, id_grup_efektif
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

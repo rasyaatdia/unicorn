@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.trigonometri
+# Pencipta dan pengembang: Rasya
+# Ringkasan: sudut dalam derajat, hasil dikali 1000 (perkiraan Bhaskara)
+# API yang terinventarisasi: __sin_setengah, sin_derajat, cos_derajat, tan_derajat
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.

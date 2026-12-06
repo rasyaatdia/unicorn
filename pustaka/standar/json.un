@@ -1,0 +1,6 @@
+# VieUnicorn 26 — standar.json
+# Pencipta dan pengembang: Rasya
+# Ringkasan: pembaca sederhana: mencari "kunci": pertama, tidak memahami susunan bersarang
+# API yang terinventarisasi: __letak_json, json_ada, json_angka, __json_teks, json_teks
+# Status: katalog tersedia; implementasi belum dipindahkan
+# Isi generasi lama tidak disalin. Implementasi baru harus masuk ke runtime dan memiliki perilaku teruji.
