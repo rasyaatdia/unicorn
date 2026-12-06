@@ -1,9 +1,0 @@
-program "NATIVE":
-    :cetak: 3 + 4 * 5;
-    :cetak: 100 - 58;
-    :cetak: 0 - 12345;
-    :cetak: 99999 * 99999;
-    :cetak: 5 - 5;
-    :cetak: 9223372036854775807;
-:selesai
-:akhir

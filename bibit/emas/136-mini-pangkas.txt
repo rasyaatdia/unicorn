@@ -1,6 +1,0 @@
-[jalan]
-<div class='kartu'><h1>hai</h1><p>42</p></div>
-46
-0
-/beli
-[kode 0]

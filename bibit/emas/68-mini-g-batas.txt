@@ -1,4 +1,0 @@
-[jalan]
-0
-eror di baris 4: kocak, lu ngakses larik di luar batas wok
-[kode 1]

@@ -1,6 +1,0 @@
-:fungsi petakan_bersama(ukuran):
-    :kembalikan: sistem(222, 0, ukuran, 3, 33, 0 - 1, 0);
-:tutup:
-:fungsi lepas_bersama(alamat, ukuran):
-    :kembalikan: sistem(215, alamat, ukuran);
-:tutup:

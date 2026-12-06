@@ -1,9 +1,0 @@
-:fungsi id_grup():
-    :kembalikan: sistem(176);
-:tutup:
-:fungsi id_pengguna_efektif():
-    :kembalikan: sistem(175);
-:tutup:
-:fungsi id_grup_efektif():
-    :kembalikan: sistem(177);
-:tutup:

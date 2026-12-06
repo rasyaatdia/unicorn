@@ -1,7 +1,0 @@
-#masukan <standar.teks>
-program "Salah":
-:fungsi f(:standar:teks: a):
-:tutup:
-f(5);
-:selesai
-:akhir

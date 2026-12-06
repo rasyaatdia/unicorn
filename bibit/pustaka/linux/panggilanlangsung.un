@@ -1,4 +1,0 @@
-# panggilan kernel dengan enam isian
-:fungsi panggil6(nomor, a, b, c, d, e, f):
-    :kembalikan: sistem(nomor, a, b, c, d, e, f);
-:tutup:

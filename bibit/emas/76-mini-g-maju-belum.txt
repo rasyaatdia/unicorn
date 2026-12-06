@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 3: lah fungsi ( g ) mana wok? belum lu bikin

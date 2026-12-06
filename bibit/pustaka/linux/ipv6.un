@@ -1,4 +1,0 @@
-# kurang dari 0 kalau kernel tidak mengizinkan
-:fungsi buat_soket_ipv6():
-    :kembalikan: sistem(198, 10, 1, 0);
-:tutup:

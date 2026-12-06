@@ -1,9 +1,0 @@
-program "GM1":
-    :fungsi f():
-        :kembalikan: g(1, 2);
-    :tutup:
-    :fungsi g(a):
-        :kembalikan: a;
-    :tutup:
-:selesai
-:akhir

@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 2: lah mau dibandingin gimana wok? pake lebih dari, kurang dari, sama dengan, atau bukan

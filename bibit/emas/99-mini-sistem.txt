@@ -1,4 +1,0 @@
-[jalan]
-hi
-3
-[kode 7]

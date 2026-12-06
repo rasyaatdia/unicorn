@@ -1,7 +1,0 @@
-# rentang prioritas tiap kebijakan jadwal (0 biasa, 1 FIFO, 2 bergilir)
-:fungsi prioritas_tertinggi(kebijakan):
-    :kembalikan: sistem(125, kebijakan);
-:tutup:
-:fungsi prioritas_terendah(kebijakan):
-    :kembalikan: sistem(126, kebijakan);
-:tutup:

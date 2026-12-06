@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 32: pusing gue, blok di dalem blok mulu, maksimal 30 wok

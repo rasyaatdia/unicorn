@@ -1,7 +1,0 @@
-program "GF6":
-    buat m = 5;
-    :fungsi f():
-        :kembalikan: m;
-    :tutup:
-:selesai
-:akhir

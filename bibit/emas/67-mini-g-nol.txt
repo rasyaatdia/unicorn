@@ -1,4 +1,0 @@
-[jalan]
-1
-eror di baris 3: bjir, lu bagi angka sama nol wok, kagak bisa
-[kode 1]

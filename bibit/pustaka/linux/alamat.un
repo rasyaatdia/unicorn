@@ -1,7 +1,0 @@
-# urutan byte jaringan (besar dulu)
-:fungsi tukar_byte16(x):
-    :kembalikan: (x - x / 256 * 256) * 256 + x / 256;
-:tutup:
-:fungsi tukar_byte32(x):
-    :kembalikan: tukar_byte16(x - x / 65536 * 65536) * 65536 + tukar_byte16(x / 65536);
-:tutup:

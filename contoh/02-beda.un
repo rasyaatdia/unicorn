@@ -1,8 +1,0 @@
-program "BEDA_APLIKASI":
-    objek::(WhatsApp: jenis="komunikasi", pesan="ya");
-    objek::(Instagram: jenis="media sosial", pesan="ya");
-    persamaan= "WhatsApp" dengan "Instagram",
-    :jika sama:"WhatsApp dan Instagram sama."
-    :jika beda:"WhatsApp dan Instagram berbeda jenisnya."
-:selesai
-:akhir

@@ -1,8 +1,0 @@
-program "PERSAMAAN_APLIKASI":
-    objek::(WhatsApp: jenis="komunikasi", pesan="ya");
-    objek::(WeChat: jenis="komunikasi", pesan="ya");
-    persamaan= "WhatsApp" dengan "WeChat",
-    :jika sama:"WhatsApp dan WeChat sama-sama aplikasi komunikasi."
-    :jika beda:"WhatsApp dan WeChat berbeda."
-:selesai
-:akhir

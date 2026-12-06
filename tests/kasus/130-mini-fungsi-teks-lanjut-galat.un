@@ -1,5 +1,0 @@
-#masukan <standar.teks>
-program "Salah":
-:cetak: potong(5, 0, 1);
-:selesai
-:akhir

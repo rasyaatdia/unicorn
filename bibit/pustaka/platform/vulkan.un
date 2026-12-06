@@ -1,7 +1,0 @@
-# hanya memeriksa berkas pustakanya ada
-:fungsi ada_vulkan():
-    :jika sistem(48, 0 - 100, "/system/lib64/libvulkan.so" + 8, 0) sama dengan 0 atau sistem(48, 0 - 100, "/usr/lib/aarch64-linux-gnu/libvulkan.so.1" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

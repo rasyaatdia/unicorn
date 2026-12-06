@@ -1,6 +1,0 @@
-program "GALAT_OBJEK":
-    objek::(WhatsApp: jenis="komunikasi");
-    persamaan= "WhatsApp" dengan "Telegram",
-    :jika sama:"sama."
-:selesai
-:akhir

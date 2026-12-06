@@ -1,3 +1,0 @@
-program "U2":  :cetak: 1+2*3;:cetak:(1+2)*3;
-	:cetak:-(4-6);:cetak: 2*-3;
-:cetak:   7   ;:selesai :akhir

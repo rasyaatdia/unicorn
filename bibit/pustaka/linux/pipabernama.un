@@ -1,4 +1,0 @@
-# pipa yang punya nama di sistem berkas; 0 = berhasil
-:fungsi buat_pipa_bernama(jalur):
-    :kembalikan: sistem(33, 0 - 100, jalur + 8, 4516, 0);
-:tutup:

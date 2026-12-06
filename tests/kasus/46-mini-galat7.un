@@ -1,6 +1,0 @@
-program "G7":
-    :jika 1 lebih 2:
-        :cetak: 1;
-    :tutup:
-:selesai
-:akhir

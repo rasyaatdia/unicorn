@@ -1,4 +1,0 @@
-# kembalikan isi halaman ke kernel; halaman anonim jadi nol lagi
-:fungsi buang_halaman(alamat, ukuran):
-    :kembalikan: sistem(233, alamat, ukuran, 4);
-:tutup:

@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 770: bjir fungsi lu kebanyakan wok, maksimal 256

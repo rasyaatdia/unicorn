@@ -1,7 +1,0 @@
-# hanya memeriksa pustakanya ada, belum memakai perangkatnya
-:fungsi ada_pustaka_sensor():
-    :jika sistem(48, 0 - 100, "/system/lib64/libandroid.so" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

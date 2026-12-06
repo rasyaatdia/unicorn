@@ -1,7 +1,0 @@
-# 1 kalau proses itu ada dan boleh kita sinyali
-:fungsi ada_proses(pid):
-    :jika sistem(129, pid, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

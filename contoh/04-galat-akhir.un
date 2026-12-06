@@ -1,6 +1,0 @@
-program "GALAT_AKHIR":
-    objek::(WhatsApp: jenis="komunikasi");
-    objek::(WeChat: jenis="komunikasi");
-    persamaan= "WhatsApp" dengan "WeChat",
-    :jika sama:"sama."
-:selesai

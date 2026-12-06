@@ -1,6 +1,0 @@
-program "G_NEG":
-    buat a = larik(3);
-    ubah a[0 - 1] = 5;
-    :cetak: 9;
-:selesai
-:akhir

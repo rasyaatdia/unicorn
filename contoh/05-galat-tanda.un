@@ -1,5 +1,0 @@
-program "GALAT_TANDA":
-    objek::(WhatsApp: jenis="komunikasi");
-    persamaan "WhatsApp" dengan "WeChat",
-:selesai
-:akhir

@@ -1,6 +1,0 @@
-:fungsi tulis_keluaran(wadah, banyak):
-    :kembalikan: sistem(64, 1, wadah, banyak);
-:tutup:
-:fungsi tulis_galat(wadah, banyak):
-    :kembalikan: sistem(64, 2, wadah, banyak);
-:tutup:

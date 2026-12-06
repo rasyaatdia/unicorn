@@ -1,8 +1,0 @@
-# detik sejak perangkat menyala, termasuk saat tidur
-:fungsi detik_sejak_nyala():
-    buat w = larik(2);
-    buat r = sistem(113, 7, w + 8);
-    buat h = muat64(w + 8);
-    ubah r = sistem(215, w, 24);
-    :kembalikan: h;
-:tutup:

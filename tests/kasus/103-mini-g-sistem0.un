@@ -1,4 +1,0 @@
-program "G":
-    buat x = sistem();
-:selesai
-:akhir

@@ -1,7 +1,0 @@
-# hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
-:fungsi kelompok_proses():
-    :kembalikan: sistem(155, 0);
-:tutup:
-:fungsi sesi_kendali():
-    :kembalikan: sistem(156, 0);
-:tutup:

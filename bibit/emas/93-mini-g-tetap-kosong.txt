@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 2: lah abis ( = ) mana angkanya wok?

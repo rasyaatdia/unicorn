@@ -1,7 +1,0 @@
-# folder sementara di dalam folder kerja
-:fungsi buat_folder_sementara(nama):
-    :kembalikan: sistem(34, 0 - 100, nama + 8, 448);
-:tutup:
-:fungsi hapus_folder_sementara(nama):
-    :kembalikan: sistem(35, 0 - 100, nama + 8, 512);
-:tutup:

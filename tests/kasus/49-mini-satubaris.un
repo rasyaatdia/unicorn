@@ -1,1 +1,0 @@
-program "S": buat a = 3; :jika a lebih dari 2: :cetak: a; :lainnya: :cetak: 0; :tutup: :selesai :akhir

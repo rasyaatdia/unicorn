@@ -1,4 +1,0 @@
-# membangunkan yang menunggu di alamat (futex); hasil = banyaknya yang dibangunkan
-:fungsi bangunkan_penunggu(alamat, paling):
-    :kembalikan: sistem(98, alamat, 129, paling);
-:tutup:

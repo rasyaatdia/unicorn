@@ -1,7 +1,0 @@
-# apakah proses boleh dibuang isinya (core dump) dan ditelusuri
-:fungsi bisa_dibuang():
-    :kembalikan: sistem(167, 3, 0, 0, 0, 0);
-:tutup:
-:fungsi larang_dibuang():
-    :kembalikan: sistem(167, 4, 0, 0, 0, 0);
-:tutup:

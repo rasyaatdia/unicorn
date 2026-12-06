@@ -1,4 +1,0 @@
-# supaya baca atau terima tidak menunggu; 0 = berhasil
-:fungsi jadikan_tanpa_tunggu(fd):
-    :kembalikan: sistem(25, fd, 4, 2048);
-:tutup:

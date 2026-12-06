@@ -1,8 +1,0 @@
-# memeriksa tanda HMAC. perlu juga: standar.hmac dan standar.rahasia
-:fungsi tanda_cocok(tanda, kunci, nk, data, n):
-    buat b = larik(4);
-    buat r = hmac_ke(b + 8, kunci, nk, data, n);
-    buat h = sama_rahasia(tanda, b + 8, 32);
-    ubah r = sistem(215, b, 40);
-    :kembalikan: h;
-:tutup:

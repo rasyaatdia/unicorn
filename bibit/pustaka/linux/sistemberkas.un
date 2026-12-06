@@ -1,9 +1,0 @@
-:fungsi ganti_nama(lama, baru):
-    :kembalikan: sistem(38, 0 - 100, lama + 8, 0 - 100, baru + 8);
-:tutup:
-:fungsi pangkas_berkas(jalur, panjang_baru):
-    :kembalikan: sistem(45, jalur + 8, panjang_baru);
-:tutup:
-:fungsi sinkron_semua():
-    :kembalikan: sistem(81);
-:tutup:

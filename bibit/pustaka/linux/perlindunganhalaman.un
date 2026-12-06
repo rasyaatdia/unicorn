@@ -1,7 +1,0 @@
-# alamat kelipatan halaman; 0 = berhasil
-:fungsi jadikan_baca_saja(alamat, ukuran):
-    :kembalikan: sistem(226, alamat, ukuran, 1);
-:tutup:
-:fungsi jadikan_baca_tulis(alamat, ukuran):
-    :kembalikan: sistem(226, alamat, ukuran, 3);
-:tutup:

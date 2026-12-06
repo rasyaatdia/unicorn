@@ -1,7 +1,0 @@
-# fd harus sudah dibuka baca tulis; perubahan di memori ikut tersimpan ke berkas
-:fungsi petakan_berkas(fd, ukuran):
-    :kembalikan: sistem(222, 0, ukuran, 3, 1, fd, 0);
-:tutup:
-:fungsi lepas_berkas(alamat, ukuran):
-    :kembalikan: sistem(215, alamat, ukuran);
-:tutup:

@@ -1,9 +1,0 @@
-[jalan]
-<form action='/halo'><input name='nama' placeholder='nama lu' style='display:block;box-sizing:border-box;width:100%;padding:10px;margin:8px 0;font-size:16px'><button style='padding:10px 18px;border:0;border-radius:8px;background:black;color:white;font-size:16px'>Kirim</button></form>
-<nav style='display:flex;flex-wrap:wrap;gap:16px'>a</nav><ul><li>kopi</li><li>teh</li></ul>
-[Budi S!]
-[Bogor]
-[ b ]
-[]
-[%]
-[kode 0]

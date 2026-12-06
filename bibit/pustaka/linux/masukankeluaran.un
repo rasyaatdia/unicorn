@@ -1,7 +1,0 @@
-# baca tulis di posisi tertentu tanpa menggeser posisi berkas
-:fungsi baca_di(fd, wadah, banyak, posisi):
-    :kembalikan: sistem(67, fd, wadah, banyak, posisi);
-:tutup:
-:fungsi tulis_di(fd, wadah, banyak, posisi):
-    :kembalikan: sistem(68, fd, wadah, banyak, posisi);
-:tutup:

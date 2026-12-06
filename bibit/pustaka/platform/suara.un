@@ -1,7 +1,0 @@
-# hanya memeriksa pustaka suara Android ada, belum memutar suara
-:fungsi ada_aaudio():
-    :jika sistem(48, 0 - 100, "/system/lib64/libaaudio.so" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

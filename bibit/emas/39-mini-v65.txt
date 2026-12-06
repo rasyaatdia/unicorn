@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 66: bjir variabel lu kebanyakan wok, maksimal 64

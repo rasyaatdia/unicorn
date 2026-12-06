@@ -1,6 +1,0 @@
-:fungsi grup_proses():
-    :kembalikan: sistem(155, 0);
-:tutup:
-:fungsi sesi_proses():
-    :kembalikan: sistem(156, 0);
-:tutup:

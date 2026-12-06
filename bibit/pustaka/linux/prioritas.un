@@ -1,7 +1,0 @@
-# nilai nice: -20 paling didahulukan, 19 paling santai
-:fungsi prioritas():
-    :kembalikan: 20 - sistem(141, 0, 0);
-:tutup:
-:fungsi atur_prioritas(nilai):
-    :kembalikan: sistem(140, 0, 0, nilai);
-:tutup:

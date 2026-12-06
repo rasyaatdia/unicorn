@@ -1,7 +1,0 @@
-# 1 kalau program boleh menulis ke penyimpanan bersama Android
-:fungsi bisa_tulis_penyimpanan_bersama():
-    :jika sistem(48, 0 - 100, "/sdcard" + 8, 2) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

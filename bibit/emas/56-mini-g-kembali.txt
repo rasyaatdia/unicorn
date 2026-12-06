@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 2: kocak, ( kembalikan ) cuma bisa di dalem fungsi wok

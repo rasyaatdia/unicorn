@@ -1,9 +1,0 @@
-:fungsi buat_dir(jalur, izin):
-    :kembalikan: sistem(34, 0 - 100, jalur + 8, izin);
-:tutup:
-:fungsi hapus_dir(jalur):
-    :kembalikan: sistem(35, 0 - 100, jalur + 8, 512);
-:tutup:
-:fungsi pindah_dir(jalur):
-    :kembalikan: sistem(49, jalur + 8);
-:tutup:

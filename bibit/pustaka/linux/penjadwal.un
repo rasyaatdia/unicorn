@@ -1,7 +1,0 @@
-# beri giliran ke proses lain
-:fungsi beri_giliran():
-    :kembalikan: sistem(124);
-:tutup:
-:fungsi kebijakan_jadwal():
-    :kembalikan: sistem(120, 0);
-:tutup:

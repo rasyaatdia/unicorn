@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 2: aduh ( sistem ) butuh 1 sampe 7 isian wok

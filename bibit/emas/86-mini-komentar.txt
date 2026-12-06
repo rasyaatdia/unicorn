@@ -1,6 +1,0 @@
-[jalan]
-6
-pagar # di dalam teks5
-1
-9
-[kode 0]

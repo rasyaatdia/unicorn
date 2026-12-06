@@ -1,4 +1,0 @@
-# berkas yang hanya ada di memori (memfd), bisa dipetakan atau ditulis
-:fungsi berkas_memori(nama):
-    :kembalikan: sistem(279, nama + 8, 0);
-:tutup:

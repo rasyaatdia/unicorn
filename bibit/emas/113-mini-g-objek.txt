@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 3: lah objek ( B ) siapa tuh? belum lu bikin wok

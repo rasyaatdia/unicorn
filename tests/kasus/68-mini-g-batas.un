@@ -1,7 +1,0 @@
-program "G_BATAS":
-    buat a = larik(3);
-    :cetak: a[0];
-    :cetak: a[3];
-    :cetak: 9;
-:selesai
-:akhir

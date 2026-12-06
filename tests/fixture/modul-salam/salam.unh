@@ -1,5 +1,0 @@
-#arahan_sekali
-#masukan <standar.teks>
-tetap BATAS = 10;
-:bakal :standar:teks: salam(:standar:teks: nama);
-:bakal dobel(n);

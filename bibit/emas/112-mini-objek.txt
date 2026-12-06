@@ -1,8 +1,0 @@
-[jalan]
-serupa: sama-sama aplikasi komunikasi
-mirip tapi ga persis
-persis: urutan sifat tidak berpengaruh
-beda jenis
-hampir + dan
-variabel biasa tetap jalan
-[kode 0]

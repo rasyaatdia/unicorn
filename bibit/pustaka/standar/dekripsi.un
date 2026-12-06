@@ -1,4 +1,0 @@
-# perlu juga: #masukan <standar.enkripsi>. ChaCha20: membuka sama caranya dengan mengunci
-:fungsi dekripsi_chacha(keluar, data, n, kunci, nonce, hitung):
-    :kembalikan: enkripsi_chacha(keluar, data, n, kunci, nonce, hitung);
-:tutup:

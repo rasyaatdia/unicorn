@@ -1,4 +1,0 @@
-program "G":
-    :cetak: "x" + f("y");
-:selesai
-:akhir

@@ -1,2 +1,0 @@
-[galat kompilasi]
-eror di baris 2: bjir parameternya kebanyakan, gue cuma sanggup 8 wok

@@ -1,4 +1,0 @@
-# buka pasangan terminal semu sisi induk; kurang dari 0 kalau tidak diizinkan
-:fungsi buka_terminal_semu():
-    :kembalikan: sistem(56, 0 - 100, "/dev/ptmx" + 8, 258, 0);
-:tutup:

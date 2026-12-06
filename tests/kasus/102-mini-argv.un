@@ -1,6 +1,0 @@
-program "ARGV":
-    buat sp = awalsp();
-    :cetak: muat64(sp);
-    :cetak: muat64(sp + 16);
-:selesai
-:akhir

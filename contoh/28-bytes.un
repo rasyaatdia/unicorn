@@ -1,8 +1,0 @@
-program "BYTES":
-    buat i = 0;
-    :selama i kurang dari 256:
-        :tulisbyte: i;
-        ubah i = i + 1;
-    :tutup:
-:selesai
-:akhir

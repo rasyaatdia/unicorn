@@ -1,7 +1,0 @@
-# 1 kalau ada berkas perangkat grafis (Adreno, Mali, atau DRI)
-:fungsi ada_pengolah_grafis():
-    :jika sistem(48, 0 - 100, "/dev/kgsl-3d0" + 8, 0) sama dengan 0 atau sistem(48, 0 - 100, "/dev/mali0" + 8, 0) sama dengan 0 atau sistem(48, 0 - 100, "/dev/dri" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

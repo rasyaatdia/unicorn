@@ -1,9 +1,0 @@
-program "JIKA":
-    buat umur = 17;
-    :jika umur lebih dari 16:
-        :cetak: "boleh";
-    :lainnya:
-        :cetak: "belum boleh";
-    :tutup:
-:selesai
-:akhir

@@ -1,7 +1,0 @@
-# panjang instruksi Thumb dari setengah kata pertamanya: 2 atau 4 byte
-:fungsi panjang_thumb(setengah_kata):
-    :jika setengah_kata / 2048 lebih dari 28:
-        :kembalikan: 4;
-    :tutup:
-    :kembalikan: 2;
-:tutup:

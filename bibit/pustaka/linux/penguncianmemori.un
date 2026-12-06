@@ -1,7 +1,0 @@
-# tahan halaman di RAM supaya tidak dipindah ke swap; alamat kelipatan halaman
-:fungsi kunci_memori(alamat, ukuran):
-    :kembalikan: sistem(228, alamat, ukuran);
-:tutup:
-:fungsi buka_kunci_memori(alamat, ukuran):
-    :kembalikan: sistem(229, alamat, ukuran);
-:tutup:

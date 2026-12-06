@@ -1,4 +1,0 @@
-# baca mentah dari masukan standar, hasil = banyak byte
-:fungsi baca_masukan(wadah, paling):
-    :kembalikan: sistem(63, 0, wadah, paling);
-:tutup:

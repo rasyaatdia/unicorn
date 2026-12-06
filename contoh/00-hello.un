@@ -1,5 +1,0 @@
-#masukan <standar.layar>
-program "HELLO_WORLD":
-    :standar:layar: cetak("Hello, World!");
-:selesai
-:akhir

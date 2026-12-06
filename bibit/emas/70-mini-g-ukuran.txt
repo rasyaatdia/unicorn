@@ -1,4 +1,0 @@
-[jalan]
-1
-eror di baris 3: aduh, ukuran larik kudu 0 sampe 10000000 wok
-[kode 1]

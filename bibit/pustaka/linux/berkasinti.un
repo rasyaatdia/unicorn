@@ -1,7 +1,0 @@
-# paksa isi berkas ditulis ke penyimpanan; 0 = berhasil
-:fungsi sinkron_berkas(fd):
-    :kembalikan: sistem(82, fd);
-:tutup:
-:fungsi sinkron_data(fd):
-    :kembalikan: sistem(83, fd);
-:tutup:

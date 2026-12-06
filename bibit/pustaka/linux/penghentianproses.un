@@ -1,4 +1,0 @@
-# mengakhiri seluruh proses sekarang juga
-:fungsi akhiri_semua(kode):
-    :kembalikan: sistem(94, kode);
-:tutup:

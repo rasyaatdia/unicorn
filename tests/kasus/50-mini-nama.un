@@ -1,7 +1,0 @@
-program "NAMA":
-    buat jikalau = 3;
-    buat selamat = 4;
-    buat tutupan = jikalau * selamat;
-    :cetak: tutupan;
-:selesai
-:akhir

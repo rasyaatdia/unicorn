@@ -1,5 +1,0 @@
-program "GF7":
-    :fungsi f():
-        :kembalikan: 1;
-:selesai
-:akhir

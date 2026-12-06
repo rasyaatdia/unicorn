@@ -1,9 +1,0 @@
-#masukan <standar.layar>
-#masukan "salam.unh"
-#masukan "salam.un"
-program "Salam":
-    :standar:teks: pesan = salam("Vie");
-    :standar:layar: cetak(pesan);
-    :standar:layar: cetak("dobel: " + dobel(BATAS));
-:selesai
-:akhir

@@ -1,7 +1,0 @@
-# mode seccomp: 0 bebas, 2 disaring (biasa di Android)
-:fungsi mode_pembatasan():
-    :kembalikan: sistem(167, 21, 0, 0, 0, 0);
-:tutup:
-:fungsi tanpa_hak_baru():
-    :kembalikan: sistem(167, 39, 0, 0, 0, 0);
-:tutup:

@@ -1,6 +1,0 @@
-program "G":
-    objek::(A: jenis="x");
-    :jika A serupa B:
-    :tutup:
-:selesai
-:akhir

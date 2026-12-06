@@ -1,6 +1,0 @@
-program "G_NOL":
-    :cetak: 1;
-    :cetak: 10 / (5 - 5);
-    :cetak: 2;
-:selesai
-:akhir

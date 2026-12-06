@@ -1,5 +1,0 @@
-program "G":
-    tetap A = 1;
-    tetap A = 2;
-:selesai
-:akhir

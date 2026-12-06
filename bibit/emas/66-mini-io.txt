@@ -1,5 +1,0 @@
-[jalan]
-HALO VIESYA!
-BARIS 2
-21
-[kode 0]

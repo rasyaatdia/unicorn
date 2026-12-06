@@ -1,8 +1,0 @@
-program "SALIN":
-    buat c = bacabyte();
-    :selama c bukan 0 - 1:
-        :tulisbyte: c;
-        ubah c = bacabyte();
-    :tutup:
-:selesai
-:akhir

@@ -1,7 +1,0 @@
-:fungsi :standar:teks: salam(:standar:teks: nama):
-    :kembalikan: "halo " + nama;
-:tutup fungsi:
-
-:fungsi dobel(n):
-    :kembalikan: n * 2;
-:tutup fungsi:

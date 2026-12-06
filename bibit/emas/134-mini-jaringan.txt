@@ -1,9 +1,0 @@
-[jalan]
-jalur: /halo?x=1
-111
-9
-76
-<h1>Halo</h1>
-[]
--1
-[kode 0]

@@ -1,6 +1,0 @@
-program "G_UKURAN":
-    :cetak: 1;
-    buat a = larik(0 - 1);
-    :cetak: 2;
-:selesai
-:akhir

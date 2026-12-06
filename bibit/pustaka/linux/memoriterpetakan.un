@@ -1,4 +1,0 @@
-# simpan perubahan peta berkas ke penyimpanan; 0 = berhasil
-:fungsi sinkron_peta(alamat, ukuran):
-    :kembalikan: sistem(227, alamat, ukuran, 4);
-:tutup:

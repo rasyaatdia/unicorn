@@ -1,7 +1,0 @@
-# sekarang baru mengenali Android
-:fungsi di_perangkat_bergerak():
-    :jika sistem(48, 0 - 100, "/system/build.prop" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

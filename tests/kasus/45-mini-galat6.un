@@ -1,5 +1,0 @@
-program "G6":
-    :jika 1 sama dengan 1:
-        :cetak: 1;
-:selesai
-:akhir

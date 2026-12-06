@@ -1,6 +1,0 @@
-#masukan <standar.teks>
-program "Salah":
-:standar:teks: a = "q";
-ubah a = 5;
-:selesai
-:akhir

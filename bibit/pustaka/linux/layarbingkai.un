@@ -1,7 +1,0 @@
-# hanya membaca; -1 atau teks kosong kalau sistem tidak mengizinkan
-:fungsi ada_layar_bingkai():
-    :jika sistem(48, 0 - 100, "/dev/fb0" + 8, 0) sama dengan 0 atau sistem(48, 0 - 100, "/dev/graphics/fb0" + 8, 0) sama dengan 0:
-        :kembalikan: 1;
-    :tutup:
-    :kembalikan: 0;
-:tutup:

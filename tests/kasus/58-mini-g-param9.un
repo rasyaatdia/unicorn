@@ -1,6 +1,0 @@
-program "GF5":
-    :fungsi f(a, b, c, d, e, f, g, h, i):
-        :kembalikan: a;
-    :tutup:
-:selesai
-:akhir

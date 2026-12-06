@@ -1,7 +1,0 @@
-program "GAUL":
-    buat f = 1;
-    buat a = 2;
-    ubah a = 3;
-    f 8 + 7;
-:selesai
-:akhir

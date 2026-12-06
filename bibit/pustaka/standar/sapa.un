@@ -1,4 +1,0 @@
-# bawaan sapa
-:fungsi :standar:teks: halo(:standar:teks: nama):
-    :kembalikan: "halo " + nama;
-:tutup:

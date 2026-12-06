@@ -1,4 +1,0 @@
-# memperbesar petak memori, boleh pindah alamat
-:fungsi perbesar_petak(alamat, lama, baru):
-    :kembalikan: sistem(216, alamat, lama, baru, 1);
-:tutup:
