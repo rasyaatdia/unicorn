@@ -1,0 +1,140 @@
+# VieUnicorn 26 — B28 Compiler Driver (Stage 0 orchestration)
+# Pipeline frontend seed, IR, lowering, CFIR, artifact, dan VM ditulis dalam .un.
+# Go B27 masih menjadi host entrypoint; ini belum klaim self-hosting.
+
+# Frontend seed
+#masukan "lexer.un"
+#masukan "parser.un"
+#masukan "semantic.un"
+# AST seed IR
+#masukan "ir_writer.un"
+#masukan "ir_reader.un"
+# Graph dan validasi AST
+#masukan "ir_graph.un"
+#masukan "ir_transform.un"
+#masukan "ir_verify.un"
+# Lowering dan control-flow
+#masukan "ir_lower.un"
+#masukan "ir_vir_verify.un"
+#masukan "ir_cfg.un"
+#masukan "ir_jump.un"
+# Runtime CFIR-1
+#masukan "ir_value.un"
+#masukan "ir_function.un"
+#masukan "ir_object.un"
+#masukan "ir_array.un"
+# Host Call ABI v3: HostCallResult dan capability boundary
+#masukan "ir_host.un"
+# Interpreter CFIR-1
+#masukan "ir_vm.un"
+# Compiler source-level function lowering
+#masukan "ir_source_function.un"
+# Source module loader Stage 0/seed
+#masukan "ir_source_loader.un"
+# Writer/Reader portable CFIR-1
+#masukan "ir_cfir_artifact.un"
+# Host I/O Stage 0
+#masukan <standar.berkas>
+#masukan <standar.argumen>
+
+program "VieUnicorn 26 — B28 Stage 0 Compiler Driver"
+    buat jumlah_argumen_aktif = argumen_jumlah()
+    jika jumlah_argumen_aktif kurang dari 5
+        cetak "Penggunaan:"
+        cetak "  unicorn26 run bibit/compiler.un check <sumber.un>"
+        cetak "  unicorn26 run bibit/compiler.un run <sumber.un>"
+        cetak "  unicorn26 run bibit/compiler.un run-cap <sumber.un> <mask-0..127>"
+        cetak "  unicorn26 run bibit/compiler.un compile <sumber.un> <hasil.ucfir>"
+        cetak "  unicorn26 run bibit/compiler.un verify <hasil.ucfir>"
+        cetak "  unicorn26 run bibit/compiler.un exec <hasil.ucfir>"
+        cetak "  unicorn26 run bibit/compiler.un exec-cap <hasil.ucfir> <mask-0..127>"
+    lainnya
+        buat perintah = argumen_ke(3)
+        buat jalur_input = argumen_ke(4)
+        jika perintah sama dengan "check" atau perintah sama dengan "run" atau perintah sama dengan "run-cap" atau perintah sama dengan "compile"
+            jika perintah sama dengan "compile" dan jumlah_argumen_aktif kurang dari 6
+                cetak "compile membutuhkan jalur output .ucfir"
+            lainnya
+                buat sumber = irsl_baca_sumber(jalur_input)
+                buat jalur_ast = jalur_input + ".b28-stage0.uir"
+                buat status_kompilasi = 0
+                jika irsl_galat bukan ""
+                    ubah ir23_galat = "pemuatan sumber gagal: " + irsl_galat
+                lainnya
+                    ubah status_kompilasi = ir23_kompilasi_sumber(sumber, jalur_ast)
+                tutup jika
+                buat status_hapus = standar.berkas.hapus_berkas(jalur_ast)
+                jika status_kompilasi bukan 1
+                    cetak "KOMPILASI GAGAL: " + ir23_galat
+                lainnya
+                    cetak "KOMPILASI SEED BERHASIL"
+                    cetak "Sumber: " + jalur_input
+                    cetak "CFIR-1 instruksi: " + angka_ke_teks(ir19_instruction_count)
+                    cetak "Fungsi: " + angka_ke_teks(ir22_function_count)
+                    cetak "Stack maksimum: " + angka_ke_teks(ir23_max_stack)
+                    jika perintah sama dengan "compile"
+                        buat jalur_output = argumen_ke(5)
+                        jika ircf_tulis(sumber, jalur_output) < 1
+                            cetak "PENULISAN ARTEFAK GAGAL: " + ircf_galat
+                        lainnya
+                            cetak "ARTEFAK CFIR-1 TERSIMPAN: " + jalur_output
+                            cetak "Format: UNICORN26-SEED-CFIR 1.2.0 / Host ABI 3.0"
+                        tutup jika
+                    lainnya jika perintah sama dengan "run" atau perintah sama dengan "run-cap"
+                        buat mask_host = 127
+                        jika perintah sama dengan "run-cap"
+                            jika jumlah_argumen_aktif < 6
+                                cetak "run-cap membutuhkan capability mask 0..127"
+                                ubah mask_host = -1
+                            lainnya
+                                ubah mask_host = teks_ke_angka(argumen_ke(5))
+                            tutup jika
+                        tutup jika
+                        jika mask_host < 0 atau irh_kapabilitas_atur(mask_host) bukan 1
+                            cetak "KAPABILITAS GAGAL: " + irh_galat
+                        lainnya
+                            cetak "--- OUTPUT PROGRAM ---"
+                            jika ir23_jalankan() bukan 1
+                                cetak "EKSEKUSI GAGAL: " + ir23_galat
+                            lainnya
+                                cetak "--- EKSEKUSI SELESAI ---"
+                            tutup jika
+                        tutup jika
+                    tutup jika
+                tutup jika
+            tutup jika
+        lainnya jika perintah sama dengan "verify" atau perintah sama dengan "exec" atau perintah sama dengan "exec-cap"
+            jika ircf_baca_berkas(jalur_input) bukan 1
+                cetak "ARTEFAK CFIR-1 DITOLAK: " + ircf_galat
+            lainnya
+                cetak "ARTEFAK CFIR-1 VALID"
+                cetak "Instruksi: " + angka_ke_teks(ir19_instruction_count)
+                cetak "Fungsi: " + angka_ke_teks(ir22_function_count)
+                jika perintah sama dengan "exec" atau perintah sama dengan "exec-cap"
+                    buat mask_host = 127
+                    jika perintah sama dengan "exec-cap"
+                        jika jumlah_argumen_aktif < 6
+                            cetak "exec-cap membutuhkan capability mask 0..127"
+                            ubah mask_host = -1
+                        lainnya
+                            ubah mask_host = teks_ke_angka(argumen_ke(5))
+                        tutup jika
+                    tutup jika
+                    jika mask_host < 0 atau irh_kapabilitas_atur(mask_host) bukan 1
+                        cetak "KAPABILITAS GAGAL: " + irh_galat
+                    lainnya
+                        cetak "--- OUTPUT PROGRAM ---"
+                        jika ir22_jalankan() bukan 1
+                            cetak "EKSEKUSI ARTEFAK GAGAL: " + ir22_galat
+                        lainnya
+                            cetak "--- EKSEKUSI SELESAI ---"
+                        tutup jika
+                    tutup jika
+                tutup jika
+            tutup jika
+        lainnya
+            cetak "Perintah Stage 0 tidak dikenal: " + perintah
+        tutup jika
+    tutup jika
+selesai
+akhir
