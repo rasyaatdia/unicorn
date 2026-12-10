@@ -56,4 +56,4 @@
 
 ## Checkpoint Git
 
-Commit implementasi dan dokumen: `6e4e962` (`Complete Unicorn mega milestone checkpoint`), sesudah seluruh gate lokal yang tercantum lulus. Commit provenance dokumen ini akan dicatat sebagai commit berikutnya; tree bersih diverifikasi setelahnya.
+Commit implementasi dan dokumen: `6e4e962` (`Complete Unicorn mega milestone checkpoint`), sesudah seluruh gate lokal yang tercantum lulus. Commit provenance checkpoint: `1f31884` (`Record final Unicorn checkpoint provenance`). Final HEAD setelah pembaruan provenance tercantum pada laporan penutup sesi; tree bersih diverifikasi.
