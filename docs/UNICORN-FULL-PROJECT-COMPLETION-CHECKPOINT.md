@@ -12,6 +12,13 @@
 - Empat inventory mutasi dijalankan ulang terhadap source ini di workspace sementara: 18 MUT + 10 PRM + 9 RSM + 8 PCM; semua 45 KILLED, tidak ada survivor/invalid/equivalent/harness error. Traceable rerun 18 kasus disimpan di `tests/differential/P2.6_MUTATION_RERUN.toml`; empat bukti source-terbaru di `tests/differential/*CURRENT-3D830EF.toml`. Artefak historis validator dipertahankan tanpa mengubah denominator.
 - Formatting dan `cargo clippy --workspace --all-targets` lulus.
 
+## Delta optimizer setelah checkpoint `933bff5`
+
+- HIR constant folding diperluas untuk unary integer/boolean, perbandingan integer, operasi boolean, dan aritmetika yang memakai lebar tipe hasil i32/i64. Division/remainder yang tidak terdefinisi tidak dilipat. Dead-code cleanup menghapus statement setelah terminator yang dibuktikan dari control flow lokal.
+- Regresi memeriksa node HIR hasil fold sekaligus membangun dan menjalankan executable native.
+- `cargo test --workspace`: 116 lulus; strict-HIR workspace: 48 lulus. `cargo clippy --workspace --all-targets` dan `cargo fmt --all -- --check` lulus.
+- Semua 45 mutation direrun pada source ini dan KILLED (MUT 18, PRM 10, RSM 9, PCM 8). Bukti tersimpan di `tests/differential/*CURRENT-DCE.toml`; artefak validator sebelumnya tidak ditimpa.
+
 ## Status per bagian
 
 | Bagian | Status | Keadaan aktual |
@@ -40,7 +47,7 @@
 - Oracle: 340 hasil ACCEPT/REJECT individual (60/280); total evidence kontrak 1.309. Manifest AST/HIR mempunyai 997 baris dan mencatat 0 mismatch tak terjelaskan/false acceptance/false rejection dalam corpus tersebut.
 - Reproduksi binary pada host/toolchain sama: dua build `contoh/halo.un` byte-identical; SHA-256 `13aae4bc57e01acf9ea44336a17adc0f58e518d2bc5bcc535a050714105fbd1b`.
 - Smoke platform: `vie doctor` reports `aarch64-android`, Clang target `aarch64-unknown-linux-android24`; default and strict sample run print `Halo dari Unicorn` and `16`. This is native host Android execution, not cross-compilation.
-- Git baseline `475336f1bdd1aa8c004a589747023e821cc97f5b`, prior implementation checkpoint `98b87188918cae854bb96b42dc3303ecdea76402`, prior documentation provenance `dfa8a198a4a56341a0078ad6e0494795ccb1d01e`. Current changes are to be committed after this report. Repository diinisialisasi dalam pekerjaan sebelumnya; tidak ada klaim clean checkout eksternal.
+- Git baseline `475336f1bdd1aa8c004a589747023e821cc97f5b`, prior implementation checkpoint `98b87188918cae854bb96b42dc3303ecdea76402`, prior documentation provenance `dfa8a198a4a56341a0078ad6e0494795ccb1d01e`. Checkpoint kerja optimizer setelah commit tersebut masih berada di working tree. Repository diinisialisasi dalam pekerjaan sebelumnya; tidak ada klaim clean checkout eksternal.
 
 ## Blocker dan batas desain
 

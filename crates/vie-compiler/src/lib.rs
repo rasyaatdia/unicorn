@@ -782,12 +782,51 @@ fn fold_hir_block(block: &mut HirBlock) {
             _ => {}
         }
     }
+    if let Some(index) = block
+        .statements
+        .iter()
+        .position(|stmt| hir_stmt_terminates_block(&stmt.kind))
+    {
+        block.statements.truncate(index + 1);
+    }
 }
+
+fn hir_stmt_terminates_block(kind: &HirStmtKind) -> bool {
+    match kind {
+        HirStmtKind::Return(_) | HirStmtKind::Break | HirStmtKind::Continue => true,
+        HirStmtKind::If { yes, no, .. } => hir_block_terminates(yes) && hir_block_terminates(no),
+        _ => false,
+    }
+}
+
+fn hir_block_terminates(block: &HirBlock) -> bool {
+    block
+        .statements
+        .last()
+        .is_some_and(|stmt| hir_stmt_terminates_block(&stmt.kind))
+}
+
 fn fold_hir_expr(expr: &mut HirExpr) {
     match &mut expr.kind {
-        HirExprKind::Unary { value, .. }
-        | HirExprKind::Move(value)
-        | HirExprKind::Borrow { value, .. } => fold_hir_expr(value),
+        HirExprKind::Unary { op, value } => {
+            fold_hir_expr(value);
+            let folded = match (&value.kind, op, &expr.ty) {
+                (HirExprKind::Int(value), UnaryOp::Neg, Type::I32) => {
+                    Some(HirExprKind::Int((*value as i32).wrapping_neg() as i64))
+                }
+                (HirExprKind::Int(value), UnaryOp::Neg, Type::I64) => {
+                    Some(HirExprKind::Int(value.wrapping_neg()))
+                }
+                (HirExprKind::Bool(value), UnaryOp::Not, Type::Bool) => {
+                    Some(HirExprKind::Bool(!value))
+                }
+                _ => None,
+            };
+            if let Some(folded) = folded {
+                expr.kind = folded;
+            }
+        }
+        HirExprKind::Move(value) | HirExprKind::Borrow { value, .. } => fold_hir_expr(value),
         HirExprKind::Call { args, .. } => {
             for arg in args {
                 fold_hir_expr(arg);
@@ -796,36 +835,59 @@ fn fold_hir_expr(expr: &mut HirExpr) {
         HirExprKind::Binary { op, left, right } => {
             fold_hir_expr(left);
             fold_hir_expr(right);
-            if let (HirExprKind::Int(a), HirExprKind::Int(b)) = (&left.kind, &right.kind) {
-                let narrow = i32::try_from(*a).is_ok() && i32::try_from(*b).is_ok();
-                let result = match op {
-                    BinaryOp::Add => Some(if narrow {
-                        ((*a as i32).wrapping_add(*b as i32)) as i64
-                    } else {
-                        a.wrapping_add(*b)
-                    }),
-                    BinaryOp::Sub => Some(if narrow {
-                        ((*a as i32).wrapping_sub(*b as i32)) as i64
-                    } else {
-                        a.wrapping_sub(*b)
-                    }),
-                    BinaryOp::Mul => Some(if narrow {
-                        ((*a as i32).wrapping_mul(*b as i32)) as i64
-                    } else {
-                        a.wrapping_mul(*b)
-                    }),
-                    BinaryOp::Div => a.checked_div(*b),
-                    BinaryOp::Mod => a.checked_rem(*b),
-                    _ => None,
-                };
-                if let Some(n) = result {
-                    expr.kind = HirExprKind::Int(n);
-                }
+            let folded = fold_binary(*op, left, right, &expr.ty);
+            if let Some(folded) = folded {
+                expr.kind = folded;
             }
         }
         _ => {}
     }
 }
+
+fn fold_binary(
+    op: BinaryOp,
+    left: &HirExpr,
+    right: &HirExpr,
+    result: &Type,
+) -> Option<HirExprKind> {
+    use BinaryOp::*;
+    match (&left.kind, &right.kind) {
+        (HirExprKind::Int(a), HirExprKind::Int(b)) => match op {
+            Add | Sub | Mul | Div | Mod => {
+                let value = match (op, result) {
+                    (Add, Type::I32) => Some((*a as i32).wrapping_add(*b as i32) as i64),
+                    (Sub, Type::I32) => Some((*a as i32).wrapping_sub(*b as i32) as i64),
+                    (Mul, Type::I32) => Some((*a as i32).wrapping_mul(*b as i32) as i64),
+                    (Div, Type::I32) => (*a as i32).checked_div(*b as i32).map(i64::from),
+                    (Mod, Type::I32) => (*a as i32).checked_rem(*b as i32).map(i64::from),
+                    (Add, Type::I64) => Some(a.wrapping_add(*b)),
+                    (Sub, Type::I64) => Some(a.wrapping_sub(*b)),
+                    (Mul, Type::I64) => Some(a.wrapping_mul(*b)),
+                    (Div, Type::I64) => a.checked_div(*b),
+                    (Mod, Type::I64) => a.checked_rem(*b),
+                    _ => None,
+                }?;
+                Some(HirExprKind::Int(value))
+            }
+            Eq => Some(HirExprKind::Bool(a == b)),
+            Ne => Some(HirExprKind::Bool(a != b)),
+            Lt => Some(HirExprKind::Bool(a < b)),
+            Le => Some(HirExprKind::Bool(a <= b)),
+            Gt => Some(HirExprKind::Bool(a > b)),
+            Ge => Some(HirExprKind::Bool(a >= b)),
+            And | Or => None,
+        },
+        (HirExprKind::Bool(a), HirExprKind::Bool(b)) => match op {
+            Eq => Some(HirExprKind::Bool(a == b)),
+            Ne => Some(HirExprKind::Bool(a != b)),
+            And => Some(HirExprKind::Bool(*a && *b)),
+            Or => Some(HirExprKind::Bool(*a || *b)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
     verify_ir(m)?;
     let mut g = AstGenerator {
@@ -1580,6 +1642,57 @@ mod native_tests {
         assert!(r.status.success());
         assert_eq!(String::from_utf8_lossy(&r.stdout), "0\n1\n2\n")
     }
+    #[test]
+    fn hir_removes_statements_after_return_and_fully_terminating_if() {
+        let program = parse(
+            "fungsi nilai(pilih: bool) hasil i32 { jika pilih { kembalikan 1 } jika tidak { kembalikan 2 } kembalikan 3 } fungsi awal() hasil i32 { kembalikan 7; kembalikan 9 } fungsi utama() hasil void { vout(nilai(benar)); vout(awal()) }",
+        )
+        .unwrap();
+        let ir = compile(&program).unwrap();
+        assert_eq!(ir.hir.functions[0].body.statements.len(), 1);
+        assert!(matches!(
+            ir.hir.functions[0].body.statements[0].kind,
+            HirStmtKind::If { .. }
+        ));
+        assert_eq!(ir.hir.functions[1].body.statements.len(), 1);
+        assert!(matches!(
+            ir.hir.functions[1].body.statements[0].kind,
+            HirStmtKind::Return(Some(_))
+        ));
+        let llvm = llvm_ir(&ir).unwrap();
+        assert!(!llvm.contains("ret i32 3"));
+        assert!(!llvm.contains("ret i32 9"));
+    }
+
+    #[test]
+    fn hir_folds_boolean_unary_comparison_and_i64_arithmetic() {
+        let source = "fungsi utama() hasil void { jika bukan (1 >= 2 dan 4 < 3) { vout(5000000000 + 5000000007) } jika tidak { vout(0) } }";
+        let program = parse(source).unwrap();
+        let ir = compile(&program).unwrap();
+        let HirStmtKind::If { cond, yes, .. } = &ir.hir.functions[0].body.statements[0].kind else {
+            panic!("expected conditional in optimized HIR");
+        };
+        assert_eq!(cond.kind, HirExprKind::Bool(true));
+        let HirStmtKind::Print(value) = &yes.statements[0].kind else {
+            panic!("expected output in selected branch");
+        };
+        assert_eq!(value.kind, HirExprKind::Int(10_000_000_007));
+
+        let out = std::env::temp_dir().join(format!(
+            "vie-hir-fold-mixed-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        build_native(&ir, &out).unwrap();
+        let run = std::process::Command::new(&out).output().unwrap();
+        let _ = std::fs::remove_file(out);
+        assert!(run.status.success());
+        assert_eq!(String::from_utf8_lossy(&run.stdout).trim(), "10000000007");
+    }
+
     #[test]
     fn i32_constant_folding_wraps_at_32_bits() {
         let p = parse("fungsi utama() hasil void { vout(2147483647 + 1) }").unwrap();

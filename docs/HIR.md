@@ -33,3 +33,10 @@ Verifier memeriksa keunikan identitas node/binding, referensi local di dalam lin
 Codegen produksi (`llvm_ir`) membaca `HirModule`, `HirFunction`, dan `HirStmt`/`HirExpr` langsung. Storage lokal dan alias borrow dipetakan melalui `BindingId`. Backend AST lama tersedia melalui `llvm_ir_ast` dan `build_native_ast` untuk uji differential. `IrModule.functions` masih dipertahankan sebagai adapter AST terverifikasi untuk kompatibilitas API internal dan pembanding, tetapi tidak menjadi input generator HIR-native. Adapter belum dihapus.
 
 Uji differential membangkitkan LLVM dari kedua backend, meminta Clang membangun keduanya, lalu membandingkan stdout, stderr, dan status proses. Cakupan pemetaan tercatat di `docs/HIR-LLVM-MATRIX.md`. Perify tetap dijalankan di AST sebelum lowering; algoritmanya tidak berubah.
+
+
+## Constant folding HIR
+
+Constant folding berjalan setelah pemeriksaan tipe dan Perify, sebelum verifier akhir/codegen. Folder mengevaluasi unary negasi integer dengan wrapping sesuai tipe `i32`/`i64`, negasi boolean, operasi aritmetika integer (pembagian/remainder hanya jika hasil terdefinisi), perbandingan integer, equality boolean, serta operasi `dan`/`atau` boolean. Pembagian dengan nol dan overflow division tidak dilipat sehingga perilakunya tetap ditentukan oleh backend. Operasi dilipat berdasarkan tipe HIR hasil, bukan lebar angka literal.
+
+Regresi `hir_folds_boolean_unary_comparison_and_i64_arithmetic` memeriksa HIR hasil dan menjalankan executable native; `i32_constant_folding_wraps_at_32_bits` menjaga semantik wrapping i32. `hir_removes_statements_after_return_and_fully_terminating_if` memeriksa penghapusan statement mati dari HIR dan LLVM.
