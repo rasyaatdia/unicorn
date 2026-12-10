@@ -44,3 +44,11 @@ No historical checkpoint archive/hash was available to independently verify in t
 - Android AArch64 host smoke: `cargo run -q -p vie -- run contoh/halo.un` PASS; output `Halo dari Unicorn`, `16`. This is execution on native Android AArch64, not a cross-target build.
 - Mega cleanup/projection mutation runner: 7/7 KILLED, individual TOML artifact hash `92f0082700039d9978f522e293d243658d8dfade2911da71f453f4e50f8d1579`.
 - Git metadata remains unavailable. No clean checkout, commit hash, or clean-worktree claim is made. Mutation runners build temporary workspace copies but do not establish a clean Git checkout. Reproduce from workspace root with commands above and `python3 tests/differential/perify_completeness_mutation_suite.py`.
+
+## Mega milestone native artifact check — 2026-12-11
+
+Two separate `vie build` invocations for `contoh/halo.un` on the same Android AArch64 Termux host/toolchain produced byte-identical executables after the compiler began using a stable LLVM input basename inside unique temporary directories. SHA-256: `13aae4bc57e01acf9ea44336a17adc0f58e518d2bc5bcc535a050714105fbd1b`. A CLI regression reruns the check. This does not establish cross-machine reproducibility; NDK/Clang versions and host remain part of the build inputs.
+
+## Rerun mega-milestone terbaru — 2026-12-11
+
+Catatan awal di atas merekam keadaan sebelum Git metadata tersedia. Repository kemudian diinisialisasi pada fase baseline; ini tidak mengubah catatan historis. Rerun terbaru: workspace 112 test lulus; strict-HIR workspace 44 test lulus; fmt, Clippy kedua konfigurasi, 340 case oracle, validator manifest/kontrak, audit strict-HIR, dan inventori mutation 45/45 terpilih lulus. Mutation individual berada pada empat artefak `*-FINAL-RERUN-2.toml`. Host adalah Termux Android AArch64 dengan Rust/Cargo 1.99.1 dan LLVM 21.1.8. Tidak ada clean clone eksternal atau cross-target Android build yang diklaim. Lihat `UNICORN-MEGA-MILESTONE-REPRODUCIBILITY-2026-12-11.md` untuk command lengkap dan batas bukti.

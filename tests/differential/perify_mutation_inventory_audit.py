@@ -9,7 +9,7 @@ import tomllib
 import mutation_suite
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+OUT = ROOT / "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11-FINAL-RERUN-2.toml"
 ARCHIVE = tomllib.loads((ROOT / "tests/differential/MUTATION_RESULTS.toml").read_text())
 P26 = tomllib.loads((ROOT / "tests/differential/P2.6_MUTATION_RERUN.toml").read_text())
 OLD = {row["id"]: row["status"] for row in ARCHIVE["mutation"]}

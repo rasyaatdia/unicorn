@@ -1,3 +1,5 @@
+#![cfg(not(feature = "strict-hir"))]
+
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use vie_compiler::{build_native, build_native_ast, compile, perify_shadow};

@@ -6,7 +6,7 @@ use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
     eprintln!(
-        "Penggunaan:\n  vie new NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doctor\n  vie version"
+        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK (belum tersedia: belum ada kontrak test source)\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doctor\n  vie version"
     );
     std::process::exit(2)
 }
@@ -21,6 +21,29 @@ fn run() -> Result<(), String> {
     let command = a.next().unwrap_or_else(|| usage());
     if command == "version" || command == "versi" {
         println!("Unicorn bootstrap 0.1.0-dev (Rust, backend native LLVM)");
+        return Ok(());
+    }
+    if command == "target" {
+        if a.next().is_some() {
+            return Err(
+                "target saat ini melaporkan host saja; argumen tambahan tidak didukung".into(),
+            );
+        }
+        let clang = clang();
+        let output = Command::new(&clang)
+            .arg("-dumpmachine")
+            .output()
+            .map_err(|e| format!("Clang tidak tersedia ({clang}): {e}"))?;
+        if !output.status.success() {
+            return Err("Clang gagal melaporkan target host".into());
+        }
+        let triple = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if triple.is_empty() {
+            return Err("Clang mengembalikan target host kosong".into());
+        }
+        println!("Host: {}-{}", std::env::consts::ARCH, std::env::consts::OS);
+        println!("Clang target: {triple}");
+        println!("Status Unicorn: native host path tersedia; cross-target belum dijanjikan");
         return Ok(());
     }
     if command == "doctor" {
@@ -43,7 +66,7 @@ fn run() -> Result<(), String> {
         );
         return Ok(());
     }
-    if command == "new" {
+    if command == "new" || command == "init" {
         let name = a.next().unwrap_or_else(|| usage());
         if name.is_empty()
             || !name

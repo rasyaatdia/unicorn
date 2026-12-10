@@ -1,0 +1,120 @@
+use std::process::Command;
+
+fn vie() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_vie"))
+}
+
+#[test]
+fn target_reports_detected_clang_host_without_claiming_cross_support() {
+    let output = vie().arg("target").output().expect("run vie target");
+    assert!(output.status.success());
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("Clang target:"));
+    assert!(stdout.contains("cross-target belum dijanjikan"));
+}
+
+#[test]
+fn init_creates_a_real_project_scaffold() {
+    let parent = std::env::temp_dir().join(format!(
+        "vie-init-cli-parent-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&parent).unwrap();
+    let name = "sample_project";
+    let root = parent.join(name);
+    let output = vie()
+        .current_dir(&parent)
+        .args(["init", name])
+        .output()
+        .expect("run vie init");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(root.join("project.vie").is_file());
+    assert!(root.join("src/main.un").is_file());
+    std::fs::remove_dir_all(parent).unwrap();
+}
+
+#[test]
+fn cyclic_local_import_graph_is_visited_once_and_checked_as_one_program() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-cycle-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(
+        root.join("project.vie"),
+        "[project]\nname = \"cycle\"\n[build]\ntarget = \"host\"\nmode = \"debug\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("src/main.un"),
+        "masukan <a>\nfungsi utama() hasil void { vout(nilai()) }",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("src/a.un"),
+        "masukan <main>\nfungsi nilai() hasil i32 { kembalikan 42 }",
+    )
+    .unwrap();
+    let output = vie()
+        .args(["check", root.to_str().unwrap()])
+        .output()
+        .expect("run vie check");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn repeated_native_builds_are_byte_identical_on_the_same_host() {
+    let workspace = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .unwrap();
+    let source = workspace.join("contoh/halo.un");
+    let scratch = workspace.join("target").join(format!(
+        "vie-repro-test-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&scratch).unwrap();
+    let first = scratch.join("first");
+    let second = scratch.join("second");
+    for output in [&first, &second] {
+        let result = vie()
+            .args([
+                "build",
+                source.to_str().unwrap(),
+                "-o",
+                output.to_str().unwrap(),
+            ])
+            .output()
+            .expect("run vie build");
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+    let a = std::fs::read(&first).unwrap();
+    let b = std::fs::read(&second).unwrap();
+    std::fs::remove_dir_all(scratch).unwrap();
+    assert_eq!(a, b, "same source/toolchain should produce identical bytes");
+}

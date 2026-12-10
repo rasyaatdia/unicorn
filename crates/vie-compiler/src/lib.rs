@@ -310,14 +310,13 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
         .functions
         .iter()
         .find(|function| function.name == "utama")
+        && (!main.params.is_empty() || main.result != Type::Void)
     {
-        if !main.params.is_empty() || main.result != Type::Void {
-            return Err(diag(
-                "VUE-SEM-003",
-                "entry point harus utama() hasil void",
-                main.span,
-            ));
-        }
+        return Err(diag(
+            "VUE-SEM-003",
+            "entry point harus utama() hasil void",
+            main.span,
+        ));
     }
     for function in &hir.functions {
         perify::analyze_hir(function)?;
@@ -1358,14 +1357,17 @@ fn build_native_with(
     }
     let triple = String::from_utf8_lossy(&target.stdout).trim().to_string();
     text.insert_str(0, &format!("target triple = \"{triple}\"\n"));
-    let temp = std::env::temp_dir().join(format!(
-        "vie-{}-{}.ll",
+    let temp_dir = std::env::temp_dir().join(format!(
+        "vie-{}-{}",
         std::process::id(),
         NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed)
     ));
+    std::fs::create_dir(&temp_dir).map_err(|e| e.to_string())?;
+    // Keep the LLVM input basename stable: Android Clang records it in .debug_line.
+    let temp = temp_dir.join("module.ll");
     std::fs::write(&temp, text).map_err(|e| e.to_string())?;
     let mut command = Command::new(clang);
-    command.args(["-x", "ir"]);
+    command.args(["-x", "ir", "-g0"]);
     command.arg(if release { "-O2" } else { "-O0" });
     let result = command
         .arg(temp.to_str().unwrap())
@@ -1374,6 +1376,7 @@ fn build_native_with(
         .status()
         .map_err(|e| e.to_string());
     let _ = std::fs::remove_file(&temp);
+    let _ = std::fs::remove_dir(&temp_dir);
     let status = result?;
     if status.success() {
         Ok(())
@@ -1382,7 +1385,7 @@ fn build_native_with(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "strict-hir")))]
 mod tests {
     use super::*;
     use vie_syntax::parse;

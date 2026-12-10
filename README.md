@@ -35,3 +35,7 @@ Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; con
 ## Status
 
 Pipeline dasar telah menghasilkan dan menjalankan executable ARM64 pada host pengembangan. Ini belum merupakan seluruh bahasa atau ekosistem blueprint. Perify memeriksa peminjaman bersama (`vpin`), peminjaman eksklusif (`vpinm`), pemindahan kepemilikan (`vlih`), pengakhiran peminjaman (`vakh`), konflik peminjaman, peminjaman ulang, dan penggunaan setelah pemindahan pada subset compiler yang diuji. Sintaks lama tetap diterima sebagai alias sementara. Grammar masa hidup (`vum`), FFI, keamanan utas, pustaka lengkap, pengelola paket, kompilasi silang, serta self-hosting belum tersedia. Lihat `docs/STATUS.md` dan `docs/BLUEPRINT_AUDIT.md`.
+
+## Target dan scaffold
+
+`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie test`, `lint`, dan `doc` belum memiliki kontrak bahasa/toolchain yang disepakati; CLI tidak menampilkan sukses palsu untuk command tersebut.

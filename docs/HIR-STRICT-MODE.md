@@ -17,3 +17,11 @@ grep -nE 'check_block|perify::analyze\(|hir::to_ast|verify_ir\(|optimize\(|llvm_
 ```
 
 Hasil perlu diklasifikasikan per fungsi; `compile` default/compatibility dan AST backend masih ada untuk mode default/reference. Batas penting: strict feature mengecualikan AST semantic checker, AST Perify entry/CFG builder, dan shadow comparator melalui cfg, tetapi shared CFG solver, frontend AST input, serta AST compatibility codegen masih dikompilasi. Source audit memastikan tidak ada edge tersebut pada compile→Perify HIR→LLVM strict path; ini bukan bukti object-file menyeluruh. Karena itu test ini membuktikan jalur native HIR yang terpilih, bukan pemisahan modul penuh atau promosi produksi.
+
+Strict package suite also runs with:
+
+```sh
+cargo test --workspace --no-default-features --features strict-hir
+```
+
+It passes on the recorded host. AST-only differential/pipeline test modules are cfg-excluded in this mode; the default workspace suite runs those separately. Strict result therefore establishes that the opt-in HIR route builds/tests without AST analysis code paths, not that HIR/AST equivalence was tested under the strict feature.

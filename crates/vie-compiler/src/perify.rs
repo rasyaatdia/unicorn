@@ -8,7 +8,7 @@ use vie_syntax::{Expr, Function, Stmt};
 use crate::Diagnostic;
 mod hir;
 mod loan;
-#[cfg(test)]
+#[cfg(all(test, not(feature = "strict-hir")))]
 #[path = "perify/loan_oracle.rs"]
 mod loan_oracle;
 mod place;
@@ -1636,7 +1636,7 @@ fn galat_perify(code: &'static str, message: impl Into<String>, span: Span) -> D
     galat_cfg(code, message, span)
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "strict-hir")))]
 mod tests {
     use super::*;
     use vie_syntax::parse;

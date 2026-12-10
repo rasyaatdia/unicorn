@@ -24,7 +24,7 @@ Baseline date: 2026-12-11. Root commit: `475336f1bdd1aa8c004a589747023e821cc97f5
 - Current source-feature subset and exact feature denominator are **not yet frozen**. Existing `VERIFICATION_CONTRACT.toml` is P2.6-oriented and lacks stable feature/test/case/mutation records for this milestone.
 - Git baseline commit verified by `git rev-parse`; clean working tree verified immediately after commit. Rust baseline: 1.99.1; Cargo: 1.99.1; host `aarch64-linux-android`.
 
-## Phase progress
+## Phase progress — snapshot awal sebelum implementasi checkpoint 98b8718
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -52,6 +52,8 @@ Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pendin
 
 ## Mega milestone implementation checkpoint — 2026-12-11
 
+Bagian phase awal di atas dipertahankan sebagai rekaman kondisi sebelum implementasi. Hasil terbaru pada tabel dan bagian berikutnya menggantikannya untuk status saat ini; angka historis tidak ditimpa.
+
 | Phase | Status | Current evidence / remaining limit |
 |---|---|---|
 | 0. Baseline/governance | PASS | Baseline/root, phase 0, and contract commits recorded above; repo was initialized during this work, no upstream clean checkout claimed. |
@@ -59,13 +61,13 @@ Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pendin
 | 2. Perify completion | PARTIAL | Added 340 individual owner/root-place/loan outcomes; fixed move-then-borrow false acceptance; 8 cleanup CFG remain bounded and projection grammar is absent. |
 | 3. Independent oracle | PARTIAL | Path/sequence reference implementation and own state; no production transfer call. Shared language contract/solver comparison premises remain; bounded domain does not prove universal completeness. |
 | 4. AST/HIR equivalence | PARTIAL | 997 manifest cases validated; 27 pipeline tests; 12 old diagnostic-code variances resolved by source-location priority. Zero unexplained mismatch/false acceptance/false rejection in recorded corpus only. |
-| 5. Mutation testing | PARTIAL | 45 inventory records (44 historical + PCM-008 current delta); 8/8 current cleanup round-two mutants killed. Full rerun of all 45 on final tree not performed. P2.5/P2.6 archives retained. |
+| 5. Mutation testing | PARTIAL | 45/45 mutants rerun on current compiler source after backend reproducibility fix: 18 baseline, 10 place, 9 reborrow, 8 cleanup; 45 KILLED, 0 SURVIVED/INVALID/EQUIVALENT/HARNESS_ERROR. P2.5/P2.6 archives retained. |
 | 6. HIR production migration | BLOCKED | Default `compile()` still selects AST semantic and Perify decisions. No promotion. |
 | 7. Strict HIR/no fallback | PARTIAL | `strict-hir` wired through compiler and CLI; AST semantic checker, AST Perify entry/CFG builder, and shadow comparator are cfg-excluded. Strict test runs parse→HIR verifier/Perify→HIR fold→LLVM→native. Shared solver/frontend and AST compatibility code remain compiled; strict mode is opt-in, not production default. |
 | 8. Compiler stabilization | PARTIAL | Default workspace, fmt, clippy pass; strict native and Android host smoke pass. Broader malformed-input fuzzing, dependency/security review, and HIR-default CLI compatibility are open. |
 | 9. Self-host readiness | PARTIAL | Capability inventory and bootstrap-repeat design documented. No compiler source in Unicorn or self-build yet; struct, general collection and file-I/O needs are gaps. |
 | 10. Multi-target | PARTIAL | Android AArch64 host smoke only. Other architecture/OS triples, ABI, linker and runtime portability are not verified. |
-| 11. Final quality gates | PASS_HOST | `cargo test --workspace`: 107; fmt/clippy pass; strict check and native test pass; `vie doctor` + sample run pass on Android AArch64 host. No cross-target smoke claim. |
+| 11. Final quality gates | PASS_HOST | `cargo test --workspace`: 112; strict workspace tests: 44; fmt/clippy and strict clippy pass; oracle/contract/source audits pass; `vie doctor` + sample run pass on Android AArch64 host. No cross-target smoke claim. |
 | 12. Final documentation | PASS | Purpose, contract, Perify reports, strict mode, stabilization, self-host, multi-target, reproducibility and checkpoint updated/created. Historical audit docs retained and current updates appended. |
 
 ### Recorded outcomes
@@ -73,16 +75,17 @@ Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pendin
 - HIR structural lowering map: 45/45 (100% mapping; tests remain aggregate).
 - Oracle: 1,309 total counted evidence cases; latest individually generated combined subset 340/340 (60 accept, 280 reject). Cleanup CFG: 8; projection pairs are internal-only, prior bound 342,225.
 - Shadow: 997 manifest cases; 27 pipeline tests. Within recorded corpus: 0 unexplained mismatch, 0 false acceptance, 0 false rejection.
-- Mutation: contract has 45 unique records, 45 historically/currently classified KILLED; recent round-two 8/8 killed. Do not interpret the aggregate as 45 fresh reruns on this final tree.
-- Workspace: 107 passed; fmt/clippy pass. Strict HIR check/test pass. Native borrow regression pass. Android AArch64 host smoke pass; cross-target build NOT RUN.
+- Mutation: contract has 45 unique mutants freshly rerun on current compiler source: 18 MUT + 10 PRM + 9 RSM + 8 PCM; all 45 KILLED, no other categories.
+- Workspace: 112 lulus; fmt/clippy lulus. Strict HIR check/test lulus. Regresi native borrowing lulus. Smoke host Android AArch64 lulus; cross-target build TIDAK DIJALANKAN.
+- Reproduksi final pada 2026-12-11: `cargo test --workspace` 112/112; `cargo test --workspace --no-default-features --features strict-hir` 44/44; kedua mode Clippy, format check, oracle case runner (340), manifest/contract validators, serta strict-HIR call-path audit lulus.
 - Git HEAD before this implementation batch was `47aa5887d3c3dcbdb25f6c30ac7d914a8505f1e6`; this is not the final checkpoint commit hash. No external clean checkout claimed.
 
 ### Final decision
 
-**Mega milestone status: PARTIAL. HIR promotion: NOT PROMOTED.** The primary blocker is that normal production still returns AST semantic/Perify decisions; strict HIR is opt-in. Additional promotion blockers: all mutation inventory entries not rerun on final source; shared solver and semantic-contract premises limit oracle independence; AST compatibility code remains compiled in strict mode; source-level projections remain unsupported; repeated clean-build/cross-target evidence is absent. Rust bootstrap and AST frontend/reference remain intact.
+**Mega milestone status: PARTIAL. HIR promotion: NOT PROMOTED.** The primary blocker is that normal production still returns AST semantic/Perify decisions; strict HIR is opt-in. Additional promotion blockers: bounded oracle/grammar gaps remain; shared solver and semantic-contract premises limit oracle independence; AST compatibility code remains compiled in strict mode; source-level projections remain unsupported; repeated clean-build/cross-target evidence is absent. Rust bootstrap and AST frontend/reference remain intact.
 
 ### Next required milestone
 
-Rerun the complete mutation set after the final source split, remove or isolate AST analysis/codegen compatibility from the strict production crate while retaining frontend parsing, provide verified HIR optimizer/verifier and CLI default routing, expand feature-specific lowering/diagnostic differential cases from the frozen contract, then repeat every quality gate from a documented clean clone and evaluate Android cross-target plus other target triples.
+Continue the source/grammar coverage defined by accepted language RFCs, route the default compiler to HIR only after decision parity and diagnostics gates hold, isolate the remaining AST compatibility code, then repeat all gates from a documented clean clone and test Android cross-target plus other target triples.
 
 Implementation checkpoint commit: `98b87188918cae854bb96b42dc3303ecdea76402`. Git working tree was clean immediately after this commit. The phase 0 baseline commit remains `475336f1bdd1aa8c004a589747023e821cc97f5b`.

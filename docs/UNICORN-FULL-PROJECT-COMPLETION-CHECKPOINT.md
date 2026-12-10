@@ -1,0 +1,59 @@
+# Unicorn full-project completion checkpoint — 2026-12-11
+
+## Status keseluruhan
+
+**PARTIAL.** Unicorn belum menjadi ekosistem bahasa yang selesai atau self-hosted. Implementasi dan bukti di bawah merujuk source repository saat checkpoint ini. Tidak ada perubahan grammar/API bahasa yang belum disahkan.
+
+## Status per bagian
+
+| Bagian | Status | Keadaan aktual |
+|---|---|---|
+| I. Perify/semantic foundation | PARTIAL | 45 mutant yang dipilih direrun: 45 KILLED, 0 kategori lainnya. Oracle menghasilkan 1.309 evidence count dan 340 hasil individual root-place/owner/loan. Shared CFG solver, subset bounded, dan direct-binding grammar tetap membatasi klaim. |
+| II. HIR production | PARTIAL | `strict-hir` membangun HIR, menjalankan verifier/Perify/constant folding/LLVM dan native executable. AST semantic/Perify tetap jalur default `compile()`, jadi HIR belum dipromosikan. |
+| III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/bool/teks/void, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. Float, char, struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
+| IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
+| V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr; API vin/vfin/vfout/vferr belum punya grammar/signature yang terverifikasi di repository. |
+| VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |
+| VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `test` tetap eksplisit belum tersedia karena tidak ada test syntax/expectation contract; `lint` dan `doc` belum diimplementasikan. |
+| VIII. UIS installer | NOT STARTED | Tidak ada paket distribusi/release manifest, signature, platform installer, GUI wizard, locale resources, upgrade/repair/uninstall logic. Tidak mengklaim dukungan 102 bahasa. |
+| IX. VPM | NOT STARTED | Belum ada package metadata/lockfile/registry/cache/integrity implementation. Local module imports bukan package manager. |
+| X. Multi-target | PARTIAL | Host Android AArch64 native build/run diverifikasi. `clang --print-targets` menyediakan backend untuk arsitektur AArch64, ARM, x86/x86-64, RISC-V32/64; itu hanya ketersediaan backend LLVM, bukan target triple+ABI+linker+runtime support Unicorn. OS lain belum dibuild. |
+| XI. Quality/security/reliability | PARTIAL | Workspace tests, strict workspace tests, fmt, clippy, bounded parser no-panic generation, full selected 45 mutation inventory, dan same-host reproducible executable check lulus. Belum ada libFuzzer corpus, cargo-audit/advisory review, clean-clone build, atau cross-host reproducibility. |
+| XII. Dokumentasi/DX | PARTIAL | Status sintaks/bootstrap, arsitektur, Perify, strict mode, platform, self-hosting, dan checkpoint terdokumentasi. Gap spesifikasi/API tetap terbuka. |
+| XIII. Integrasi akhir | PARTIAL | Integrasi host lulus; arsitektur produksi, API bahasa lengkap, self-hosting, UIS/VPM, dan cakupan target belum selesai. |
+
+## Integrasi dan bukti terkini
+
+- `cargo test --workspace`: **112 lulus**; 63 unit compiler, 27 pipeline, 4 build, 2 runtime, 1 stdlib, 11 syntax, dan 4 CLI.
+- `cargo fmt --all -- --check`: LULUS.
+- `cargo clippy --workspace --all-targets`: LULUS.
+- `cargo test --workspace --no-default-features --features strict-hir`: LULUS, 44 test; test pipeline AST-only dan comparator dikecualikan oleh cfg, jalur strict dan regresi native berjalan.
+- Inventori mutasi terpilih: MUT 18/18, PRM 10/10, RSM 9/9, PCM 8/8 terbunuh; total **45 KILLED**, 0 SURVIVED/INVALID/EQUIVALENT/HARNESS_ERROR. Log individual: `tests/differential/*FINAL-RERUN-2.toml`.
+- Oracle: 340 hasil ACCEPT/REJECT individual (60/280); total evidence kontrak 1.309. Manifest AST/HIR mempunyai 997 baris dan mencatat 0 mismatch tak terjelaskan/false acceptance/false rejection dalam corpus tersebut.
+- Reproduksi binary pada host/toolchain sama: dua build `contoh/halo.un` byte-identical; SHA-256 `13aae4bc57e01acf9ea44336a17adc0f58e518d2bc5bcc535a050714105fbd1b`.
+- Smoke platform: `vie doctor` reports `aarch64-android`, Clang target `aarch64-unknown-linux-android24`; default and strict sample run print `Halo dari Unicorn` and `16`. This is native host Android execution, not cross-compilation.
+- Git baseline `475336f1bdd1aa8c004a589747023e821cc97f5b`, prior implementation checkpoint `98b87188918cae854bb96b42dc3303ecdea76402`, prior documentation provenance `dfa8a198a4a56341a0078ad6e0494795ccb1d01e`. Current changes are to be committed after this report. Repository diinisialisasi dalam pekerjaan sebelumnya; tidak ada klaim clean checkout eksternal.
+
+## Blocker dan batas desain
+
+`docs/BLUEPRINT_AUDIT.md` dan `dokumen/SYNTAX.md` masih mencatat pilihan grammar/API yang belum disahkan. API input stream/file dan tipe yang lebih luas belum memiliki signature/semantik lengkap. Permintaan produk menyebut `vin`, `vfout`, `vfin`, dan `vferr` sebagai API publik yang dipertahankan, tetapi spesifikasi tersimpan belum menetapkan tipe, ownership, error, atau lifetime handle file; API itu belum diimplementasikan daripada menebak kontraknya. UIS dan VPM belum memiliki protokol repository atau artefak rilis yang disepakati.
+
+## Langkah berikutnya
+
+1. Approve/specify stream/file API signatures, runtime ownership, and error behavior; then implement syntax, HIR, Perify, runtime, and tests as one vertical slice.
+2. Move the default `compile()` decision to HIR only after production diagnostics and semantic parity gates hold; continue isolating AST compatibility paths.
+3. Define accepted language milestones for aggregate types, collections, and module visibility before implementing them.
+4. Build an actual self-host compiler source only after file I/O, strings/collections, types, and build integration are available; retain Rust bootstrap through repeated bootstrap checks.
+5. Define signed distribution artifacts before UIS and registry/lockfile protocols before VPM.
+6. Tambahkan cross-target build setelah sysroot/linker/runtime tersedia; validasi satu target triple end-to-end sebelum menyebutnya didukung.
+
+## Matriks platform ringkas
+
+| CPU/OS | Ketersediaan LLVM backend | Build Unicorn teruji | Runtime terverifikasi | Status |
+|---|---|---|---|---|
+| AArch64 / Android Termux | Ya | Ya, host native | Ya, smoke program dan output native | Host baseline saja |
+| AArch64, ARMv7, x86-64, x86, RISC-V64, RISC-V32 / OS lain | Backend arsitektur LLVM terdeteksi | Tidak | Tidak | Direncanakan; belum didukung |
+
+## Checkpoint Git
+
+Commit hasil implementasi dan dokumentasi untuk checkpoint ini dicatat setelah validasi final. Hash final dicantumkan pada laporan ini setelah commit dibuat; tree bersih diverifikasi sesudahnya.

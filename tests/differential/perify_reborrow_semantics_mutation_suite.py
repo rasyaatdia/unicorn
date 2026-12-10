@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+OUT = ROOT / "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-RERUN-2.toml"
 LOAN = "crates/vie-compiler/src/perify/loan.rs"
 HIR = "crates/vie-compiler/src/perify/hir.rs"
 PIPELINE = "crates/vie-compiler/tests/pipeline.rs"

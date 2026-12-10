@@ -1139,4 +1139,30 @@ mod tests {
         assert!(formatted.contains("vpin y"));
         assert!(formatted.contains("vakh r"));
     }
+
+    #[test]
+    fn bounded_generated_source_never_panics_the_frontend() {
+        let alphabet = [
+            'a', 'Z', '_', '0', '9', ' ', '\n', '{', '}', '(', ')', '[', ']', '<', '>', ':', ';',
+            ',', '.', '+', '-', '*', '/', '=', '!', '&', '|', '"', '\'', '\\', 'λ', '界', '🙂',
+        ];
+        let mut seed = 0x9e37_79b9_u64;
+        for _ in 0..1024 {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            let length = (seed as usize) % 96;
+            let mut source = String::new();
+            for _ in 0..length {
+                seed ^= seed << 13;
+                seed ^= seed >> 7;
+                seed ^= seed << 17;
+                source.push(alphabet[(seed as usize) % alphabet.len()]);
+            }
+            assert!(
+                std::panic::catch_unwind(|| parse(&source)).is_ok(),
+                "frontend panicked on {source:?}"
+            );
+        }
+    }
 }

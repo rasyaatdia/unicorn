@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+OUT = ROOT / "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-FINAL-RERUN-2.toml"
 TEST = "independent_place_and_reborrow_contract_matrix"
 CLEANUP_TEST = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
 PLACE = "crates/vie-compiler/src/perify/place.rs"

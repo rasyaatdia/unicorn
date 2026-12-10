@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-ROUND2.toml"
+OUT = ROOT / "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL-RERUN-2.toml"
 AST = "crates/vie-compiler/src/perify.rs"
 HIR = "crates/vie-compiler/src/perify/hir.rs"
 ORACLE = "crates/vie-compiler/src/perify/loan_oracle.rs"
