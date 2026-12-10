@@ -41,3 +41,11 @@ Baseline date: 2026-12-11. Root commit: `475336f1bdd1aa8c004a589747023e821cc97f5
 | 10. Multi-target preparation | NOT STARTED | Android AArch64 host baseline exists. |
 | 11. Final quality gates | NOT STARTED | Rerun after implementation. |
 | 12. Final documentation | IN PROGRESS | This living checkpoint is retained and appended by phase. |
+
+## Phase 1 — verification contract
+
+Status: **PARTIAL IMPLEMENTED**. `VERIFICATION_CONTRACT.toml` is v2 and retains all P2.6 root fields/history. The additive contract freezes 45 AST/HIR structural units and records stable feature IDs, linked tests, case sets, expected/actual values, evidence, status, six gate rows, and all 44 individually recorded mutation rows. `tests/differential/build_mega_contract.py` deterministically rebuilds the additive inventory from archived result files; `validate_mega_contract.py` checks IDs, evidence paths, denominators, case totals, mutation totals and gate IDs. Both legacy contract/manifest validators still pass.
+
+Baseline measured case groups: 777 loan CFG states, 182 linear semantics cases, 10 reborrow cases, 19 pipeline borrowing cases, 9 pipeline cleanup cases (997 manifest rows). Oracle subset is 969. Feature representation audit maps 45/45 structural units; lower tests remain aggregate. Stored mutation evidence has 44 KILLED rows, but a fresh combined rerun remains pending. Cleanup/place combined configurations are only 8 joint hand-authored CFGs against the 200 threshold. 12 direct-loan expected diagnostic codes differ from current generic production code while accept/reject decision parity holds; recorded as diagnostic variance, not AST/HIR mismatch.
+
+Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pending fresh rerun and independence limits; bounded source equivalence PASS for current corpus; cleanup/place PARTIAL (combined denominator below 200); final quality-gate rerun pending; no-fallback BLOCKED (no strict feature/test). Overall contract status remains `PARTIAL`; denominator was not reduced.

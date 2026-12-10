@@ -1,5 +1,5 @@
-contract_version = 1
-status = "IMPLEMENTED"
+contract_version = 2
+status = "PARTIAL"
 
 [assumptions]
 borrower_escape = "NOT_SUPPORTED; local let-bound borrower only in current syntax"
@@ -25,3 +25,1379 @@ required = ["audit contract against AST and lowering", "extend independent oracl
 
 [sensitive_files]
 paths = ["crates/vie-syntax/src/lib.rs", "crates/vie-compiler/src/perify.rs", "crates/vie-compiler/src/perify/loan.rs", "crates/vie-compiler/src/perify/place.rs", "crates/vie-compiler/src/perify/loan_oracle.rs", "crates/vie-compiler/tests/pipeline.rs", "tests/differential/MANIFEST.toml", "tests/differential/GENERATOR.toml", "VERIFICATION_CONTRACT.toml"]
+
+# Contract additive; historical P2.6 fields above are preserved.
+
+[mega_milestone]
+baseline_commit = "475336f1bdd1aa8c004a589747023e821cc97f5b"
+baseline_checkpoint_commit = "0f1d9a8f604e0598b5be74c9cd96bb3d8e08fbe"
+source_subset = "45 AST/HIR structural features enumerated below; no source-level place projection"
+feature_denominator = 45
+manifest_case_denominator = 997
+
+[thresholds]
+hir_lowering_percent = 95
+oracle_differential_cases = 200
+killed_mutants = 18
+critical_survived = 0
+critical_invalid = 0
+critical_harness_error = 0
+unexplained_ast_hir_mismatch = 0
+false_acceptance = 0
+false_rejection = 0
+cleanup_place_category_coverage_percent = 100
+combined_ownership_place_loan_cases = 200
+workspace_test_pass_percent = 100
+quality_gate_failures = 0
+production_ast_fallback_edges = 0
+
+[actual]
+hir_lowering_features_mapped = 45
+hir_lowering_coverage_percent = 100
+oracle_cases = 969
+oracle_status = "PARTIAL"
+oracle_note = "CFG and semantic case families pass; shared contract premises and incomplete combined ownership/place/loan enumeration remain"
+mutation_inventory_denominator = 44
+mutation_killed = 44
+mutation_survived = 0
+mutation_invalid = 0
+mutation_equivalent = 0
+mutation_harness_error = 0
+ast_hir_unexplained_mismatch = 0
+ast_hir_false_acceptance = 0
+ast_hir_false_rejection = 0
+known_oracle_diagnostic_variances = 12
+known_oracle_diagnostic_variance_status = "decision parity; expected direct-loan code versus current generic Perify code"
+cleanup_place_category_coverage_percent = 100
+combined_ownership_place_loan_cases = 8
+combined_ownership_place_loan_status = "PARTIAL"
+quality_gates = "PASS at baseline; final rerun pending"
+strict_hir = "NOT IMPLEMENTED"
+no_ast_analysis_test = "NOT IMPLEMENTED"
+
+[[gate]]
+gate_id = "GATE-LOWER-01"
+feature_id = "FEAT-HIR-LOWERING"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-HIR-LOWERING-45"
+denominator = 45
+expected_result = "at least 95 percent of frozen source feature units map to HIR"
+actual_result = "45/45 (100 percent) structural mapping"
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "PASS_STRUCTURAL_MAPPING"
+
+[[gate]]
+gate_id = "GATE-ORACLE-02"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-ORACLE-CFG-001"
+case_id = "CASE-ORACLE-CFG-777"
+denominator = 969
+expected_result = "at least 200 oracle cases and 18 killed mutants with 0 critical invalid/survived/harness error"
+actual_result = "969 oracle cases and 44 recorded killed mutants; current full rerun pending"
+evidence_path = ["tests/differential/MANIFEST.toml", "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"]
+status = "PARTIAL_RERUN_PENDING"
+
+[[gate]]
+gate_id = "GATE-EQUIV-03"
+feature_id = "FEAT-HIR-PERIFY"
+test_id = "TEST-HIR-SHADOW-001"
+case_id = "CASE-SHADOW-CORPUS-BASELINE"
+denominator = 36
+expected_result = "0 unexplained mismatch, false acceptance, false rejection"
+actual_result = "0 reported for bounded source corpus; final rerun pending"
+evidence_path = ["crates/vie-compiler/tests/pipeline.rs", "docs/PERIFY-HIR-SHADOW.md"]
+status = "PARTIAL_BOUNDED"
+
+[[gate]]
+gate_id = "GATE-CLEAN-PLACE-04"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEANUP-JOINT-001..008"
+denominator = 8
+expected_result = "100 percent in-scope category tests and at least 200 combined ownership/place/loan configurations"
+actual_result = "8 cleanup CFGs; combined configuration denominator is below 200"
+evidence_path = ["crates/vie-compiler/src/perify/loan_oracle.rs", "docs/PERIFY-CLEANUP-OWNERSHIP-COMPLETENESS.md"]
+status = "BLOCKED_THRESHOLD"
+
+[[gate]]
+gate_id = "GATE-QUALITY-05"
+feature_id = "FEAT-COMPILER"
+test_id = "TEST-QUALITY-BASELINE-001"
+case_id = "CASE-BASELINE-QUALITY"
+denominator = 4
+expected_result = "100 percent workspace tests pass and 0 quality gate failures"
+actual_result = "baseline tests/fmt/clippy pass; final complete gates pending"
+evidence_path = ["docs/UNICORN-MEGA-MILESTONE-CHECKPOINT.md"]
+status = "PARTIAL_RERUN_PENDING"
+
+[[gate]]
+gate_id = "GATE-NOFALLBACK-06"
+feature_id = "FEAT-NO-AST-FALLBACK"
+test_id = "TEST-STRICT-HIR-001"
+case_id = "CASE-HIR-PRODUCTION-NO-AST-NOT-IMPLEMENTED"
+denominator = 1
+expected_result = "0 production AST-analysis edges and strict/no-AST targets pass"
+actual_result = "compile() calls AST semantic and Perify paths"
+evidence_path = ["crates/vie-compiler/src/lib.rs::compile"]
+status = "BLOCKED"
+
+[[test]]
+test_id = "TEST-HIR-LOWERING-AGG"
+feature_id = "FEAT-HIR-LOWERING"
+case_id = "CASE-HIR-LOWERING-45"
+denominator = 45
+expected_result = "each frozen AST structural feature maps to HIR"
+actual_result = "45 mappings found; aggregate lowering tests pass"
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/src/lib.rs::tests::hir_lowering_preserves_types_bindings_spans_and_control_flow", "crates/vie-compiler/tests/pipeline.rs::hir_shadow_supported_statement_expression_feature_matrix"]
+status = "VERIFIED_STRUCTURAL_MAPPING; feature-specific test gap tracked"
+
+[[test]]
+test_id = "TEST-ORACLE-CFG-001"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+case_id = "DIFF-CFG-001..DIFF-CFG-777"
+denominator = 777
+expected_result = "independent path projection matches solver state at each CFG node"
+actual_result = "777 cases executed and passed at baseline"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs::bounded_cfgs_match_independent_whole_graph_oracle"]
+status = "VERIFIED_BOUNDED"
+
+[[test]]
+test_id = "TEST-ORACLE-LINEAR-001"
+feature_id = "FEAT-BORROWING"
+case_id = "DIFF-LIN-001..DIFF-LIN-182"
+denominator = 182
+expected_result = "independent reference and production checker agree on expected operation sequence"
+actual_result = "182 cases executed; 12 diagnostic-code variances, decision parity retained"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs::independent_semantic_oracle_differentially_checks_linear_operations"]
+status = "PARTIAL_DIAGNOSTIC_VARIANCE"
+
+[[test]]
+test_id = "TEST-ORACLE-REB-001"
+feature_id = "FEAT-REBORROW"
+case_id = "DIFF-REB-001..DIFF-REB-010"
+denominator = 10
+expected_result = "reborrow contract outcomes match reference cases"
+actual_result = "10 cases executed and passed at baseline"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs::independent_oracle_differentially_checks_reborrow_and_suspension"]
+status = "VERIFIED_BOUNDED"
+
+[[test]]
+test_id = "TEST-HIR-SHADOW-001"
+feature_id = "FEAT-HIR-PERIFY"
+case_id = "CASE-SHADOW-CORPUS-BASELINE"
+denominator = 36
+expected_result = "AST/HIR acceptance, diagnostics, CFG and states agree for recorded source corpus"
+actual_result = "bounded source matrices pass; no unexplained mismatch recorded"
+evidence_path = ["crates/vie-compiler/src/lib.rs::perify_shadow", "crates/vie-compiler/tests/pipeline.rs", "docs/PERIFY-HIR-SHADOW.md"]
+status = "VERIFIED_BOUNDED"
+
+[[test]]
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+feature_id = "FEAT-CLEANUP"
+case_id = "CASE-CLEANUP-JOINT-001..008"
+denominator = 8
+expected_result = "ownership and loan may/must checked per node and terminal path"
+actual_result = "8 bounded CFG pass; two paths pruned"
+evidence_path = ["crates/vie-compiler/src/perify/loan_oracle.rs::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node", "docs/PERIFY-CLEANUP-OWNERSHIP-COMPLETENESS.md"]
+status = "PARTIAL_BOUNDED"
+
+[[test]]
+test_id = "TEST-PLACE-PROJECTION-001"
+feature_id = "FEAT-PLACE"
+case_id = "CASE-PLACE-PATH-PAIR-342225"
+denominator = 342225
+expected_result = "reference overlap class agrees with internal Place overlap model"
+actual_result = "342225 internal path pairs pass; source grammar supports direct places only"
+evidence_path = ["crates/vie-compiler/src/perify/loan_oracle.rs::independent_nested_projection_overlap_exhaustive_depth_three", "docs/PERIFY-NESTED-PROJECTION.md"]
+status = "PARTIAL_SOURCE_COVERAGE"
+
+[[test]]
+test_id = "TEST-QUALITY-BASELINE-001"
+feature_id = "FEAT-COMPILER"
+case_id = "CASE-BASELINE-QUALITY"
+denominator = 4
+expected_result = "workspace test, fmt, clippy, native and Android smoke pass"
+actual_result = "workspace 106 pass, fmt/clippy pass; prior Android smoke recorded"
+evidence_path = ["docs/UNICORN-MEGA-MILESTONE-CHECKPOINT.md", "docs/PERIFY-HIR-REPRODUCIBILITY.md"]
+status = "PARTIAL_FINAL_RERUN_PENDING"
+
+[[test]]
+test_id = "TEST-STRICT-HIR-001"
+feature_id = "FEAT-NO-AST-FALLBACK"
+case_id = "CASE-STRICT-HIR-NOT-IMPLEMENTED"
+denominator = 1
+expected_result = "strict-hir configuration builds production route without AST analysis"
+actual_result = "no strict-hir feature exists"
+evidence_path = ["crates/vie-compiler/Cargo.toml", "crates/vie-compiler/src/lib.rs"]
+status = "NOT_IMPLEMENTED"
+
+[[test]]
+test_id = "TEST-NO-AST-ANALYSIS-001"
+feature_id = "FEAT-NO-AST-FALLBACK"
+case_id = "CASE-HIR-PRODUCTION-NO-AST-NOT-IMPLEMENTED"
+denominator = 1
+expected_result = "parse, HIR lower, semantic/Perify, LLVM, native executable without AST analysis module"
+actual_result = "AST semantic checker and AST Perify are called by compile()"
+evidence_path = ["crates/vie-compiler/src/lib.rs::compile"]
+status = "BLOCKED"
+
+[[case_set]]
+case_id = "CASE-ORACLE-CFG-777"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-ORACLE-CFG-001"
+denominator = 777
+expected_result = "oracle CFG states match at every node"
+actual_result = "777 cases pass"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[case_set]]
+case_id = "CASE-ORACLE-LINEAR-182"
+feature_id = "FEAT-BORROWING"
+test_id = "TEST-ORACLE-LINEAR-001"
+denominator = 182
+expected_result = "reference and production decisions agree"
+actual_result = "182 pass; 12 target diagnostic-code variances remain documented; decision parity holds"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs"]
+status = "PARTIAL_DIAGNOSTIC_VARIANCE"
+
+[[case_set]]
+case_id = "CASE-ORACLE-REB-010"
+feature_id = "FEAT-REBORROW"
+test_id = "TEST-ORACLE-REB-001"
+denominator = 10
+expected_result = "reborrow reference outcomes match"
+actual_result = "10 pass"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[case_set]]
+case_id = "CASE-PIPE-BORROW-019"
+feature_id = "FEAT-BORROWING"
+test_id = "TEST-PIPELINE-BORROW-001"
+denominator = 19
+expected_result = "source acceptance and expected diagnostic agree"
+actual_result = "19 recorded cases"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/tests/pipeline.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[case_set]]
+case_id = "CASE-PIPE-CLEAN-009"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-PIPELINE-CLEANUP-001"
+denominator = 9
+expected_result = "source cleanup behavior matches expected"
+actual_result = "9 recorded cases"
+evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/tests/pipeline.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[feature]]
+feature_id = "FEAT-TYPE-VOID"
+category = "TYPE"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-TYPE-VOID"
+denominator = 1
+expected_result = "Type::Void lowers to Type::Void"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-TYPE-I32"
+category = "TYPE"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-TYPE-I32"
+denominator = 1
+expected_result = "Type::I32 lowers to Type::I32"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-TYPE-I64"
+category = "TYPE"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-TYPE-I64"
+denominator = 1
+expected_result = "Type::I64 lowers to Type::I64"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-TYPE-BOOL"
+category = "TYPE"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-TYPE-BOOL"
+denominator = 1
+expected_result = "Type::Bool lowers to Type::Bool"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-TYPE-TEXT"
+category = "TYPE"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-TYPE-TEXT"
+denominator = 1
+expected_result = "Type::Text lowers to Type::Text"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-LET"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-LET"
+denominator = 1
+expected_result = "Stmt::Let lowers to HirStmtKind::Let"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-ASSIGN"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-ASSIGN"
+denominator = 1
+expected_result = "Stmt::Assign lowers to HirStmtKind::Assign"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-RETURN"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-RETURN"
+denominator = 1
+expected_result = "Stmt::Return lowers to HirStmtKind::Return"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-PRINT"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-PRINT"
+denominator = 1
+expected_result = "Stmt::Print lowers to HirStmtKind::Print"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-PRINTERR"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-PRINTERR"
+denominator = 1
+expected_result = "Stmt::PrintErr lowers to HirStmtKind::PrintErr"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-IF"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-IF"
+denominator = 1
+expected_result = "Stmt::If lowers to HirStmtKind::If"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-WHILE"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-WHILE"
+denominator = 1
+expected_result = "Stmt::While lowers to HirStmtKind::Loop"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-BREAK"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-BREAK"
+denominator = 1
+expected_result = "Stmt::Break lowers to HirStmtKind::Break"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-CONTINUE"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-CONTINUE"
+denominator = 1
+expected_result = "Stmt::Continue lowers to HirStmtKind::Continue"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-ENDBORROW"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-ENDBORROW"
+denominator = 1
+expected_result = "Stmt::EndBorrow lowers to HirStmtKind::EndBorrow"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-LIBRARYCALL"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-LIBRARYCALL"
+denominator = 1
+expected_result = "Stmt::LibraryCall lowers to HirStmtKind::LibraryCall"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-STMT-EXPR"
+category = "STMT"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-STMT-EXPR"
+denominator = 1
+expected_result = "Stmt::Expr lowers to HirStmtKind::Expr"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-INT"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-INT"
+denominator = 1
+expected_result = "Expr::Int lowers to HirExprKind::Int"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-TEXT"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-TEXT"
+denominator = 1
+expected_result = "Expr::Text lowers to HirExprKind::Text"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-BOOL"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-BOOL"
+denominator = 1
+expected_result = "Expr::Bool lowers to HirExprKind::Bool"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-NAME"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-NAME"
+denominator = 1
+expected_result = "Expr::Name lowers to HirExprKind::Name"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-CALL"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-CALL"
+denominator = 1
+expected_result = "Expr::Call lowers to HirExprKind::Call"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-UNARY"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-UNARY"
+denominator = 1
+expected_result = "Expr::Unary lowers to HirExprKind::Unary"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-MOVE"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-MOVE"
+denominator = 1
+expected_result = "Expr::Move lowers to HirExprKind::Move"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-BORROW"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-BORROW"
+denominator = 1
+expected_result = "Expr::Borrow lowers to HirExprKind::Borrow"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-EXPR-BINARY"
+category = "EXPR"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-EXPR-BINARY"
+denominator = 1
+expected_result = "Expr::Binary lowers to HirExprKind::Binary"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-UNARY-NEG"
+category = "UNARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-UNARY-NEG"
+denominator = 1
+expected_result = "UnaryOp::Neg lowers to UnaryOp::Neg"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-UNARY-NOT"
+category = "UNARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-UNARY-NOT"
+denominator = 1
+expected_result = "UnaryOp::Not lowers to UnaryOp::Not"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-ADD"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-ADD"
+denominator = 1
+expected_result = "BinaryOp::Add lowers to BinaryOp::Add"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-SUB"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-SUB"
+denominator = 1
+expected_result = "BinaryOp::Sub lowers to BinaryOp::Sub"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-MUL"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-MUL"
+denominator = 1
+expected_result = "BinaryOp::Mul lowers to BinaryOp::Mul"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-DIV"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-DIV"
+denominator = 1
+expected_result = "BinaryOp::Div lowers to BinaryOp::Div"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-MOD"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-MOD"
+denominator = 1
+expected_result = "BinaryOp::Mod lowers to BinaryOp::Mod"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-EQ"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-EQ"
+denominator = 1
+expected_result = "BinaryOp::Eq lowers to BinaryOp::Eq"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-NE"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-NE"
+denominator = 1
+expected_result = "BinaryOp::Ne lowers to BinaryOp::Ne"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-LT"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-LT"
+denominator = 1
+expected_result = "BinaryOp::Lt lowers to BinaryOp::Lt"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-LE"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-LE"
+denominator = 1
+expected_result = "BinaryOp::Le lowers to BinaryOp::Le"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-GT"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-GT"
+denominator = 1
+expected_result = "BinaryOp::Gt lowers to BinaryOp::Gt"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-GE"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-GE"
+denominator = 1
+expected_result = "BinaryOp::Ge lowers to BinaryOp::Ge"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-AND"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-AND"
+denominator = 1
+expected_result = "BinaryOp::And lowers to BinaryOp::And"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-BINARY-OR"
+category = "BINARY"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-BINARY-OR"
+denominator = 1
+expected_result = "BinaryOp::Or lowers to BinaryOp::Or"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-CONTAINER-PROGRAM"
+category = "CONTAINER"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-CONTAINER-PROGRAM"
+denominator = 1
+expected_result = "Program lowers to HirModule"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-CONTAINER-MODULE-IMPORTS"
+category = "CONTAINER"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-CONTAINER-MODULE-IMPORTS"
+denominator = 1
+expected_result = "Program.modul/imports lowers to HirModule.modul/imports"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-CONTAINER-FUNCTION"
+category = "CONTAINER"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-CONTAINER-FUNCTION"
+denominator = 1
+expected_result = "Function lowers to HirFunction"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[feature]]
+feature_id = "FEAT-CONTAINER-PARAMETER"
+category = "CONTAINER"
+test_id = "TEST-HIR-LOWERING-AGG"
+case_id = "CASE-FEAT-CONTAINER-PARAMETER"
+denominator = 1
+expected_result = "Param lowers to HirBinding"
+actual_result = "mapping present in HIR lowering/representation; aggregate regression linked" 
+evidence_path = ["crates/vie-compiler/src/hir.rs", "crates/vie-compiler/tests/pipeline.rs"]
+status = "IMPLEMENTED_BOUNDED_TEST"
+
+[[mutation_case]]
+mutation_id = "MUT-001"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-001"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-002"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-002"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-003"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-003"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-004"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-004"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-005"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-005"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-006"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-006"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-007"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-007"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-008"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-008"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-009"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-LOAN-CONFLICTS-ARE-REJECTED-BY-CFG-DATAFLOW"
+case_id = "MCASE-MUT-009"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "loan_conflicts_are_rejected_by_cfg_dataflow"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-010"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-010"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-011"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-011"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-012"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-ENDED-PARENT-CANNOT-BE-REBORROWED"
+case_id = "MCASE-MUT-012"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "ended_parent_cannot_be_reborrowed"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-013"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-SUSPENDED-ENDED-AND-MOVED-THROUGH-BORROWERS-ARE-REJECTED"
+case_id = "MCASE-MUT-013"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "suspended_ended_and_moved_through_borrowers_are_rejected"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-014"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-SCOPE-AND-CONTROL-FLOW-CLEANUP-MATRIX"
+case_id = "MCASE-MUT-014"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_scope_and_control_flow_cleanup_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-015"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-BOUNDED-CFGS-MATCH-INDEPENDENT-WHOLE-GRAPH-ORACLE"
+case_id = "MCASE-MUT-015"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-016"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-BOUNDED-CFGS-MATCH-INDEPENDENT-WHOLE-GRAPH-ORACLE"
+case_id = "MCASE-MUT-016"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-017"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-P24-REBORROW-PARENT-STATE-AND-BORROWING-MATRIX"
+case_id = "MCASE-MUT-017"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "MUT-018"
+inventory_id = "MUTATION-BASELINE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-EXCLUSIVE-DENIES-OWNER-ACCESS-BUT-ALLOWS-BORROWER-READ-AND-WRITE"
+case_id = "MCASE-MUT-018"
+denominator = 18
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-MUTATION-INVENTORY-RERUN-2026-12-11.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "exclusive_denies_owner_access_but_allows_borrower_read_and_write"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-001"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-001"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/place.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-002"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-002"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/place.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-003"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-003"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/place.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-004"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-004"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-005"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-005"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-006"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-006"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-007"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-007"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-008"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-008"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-009"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-PLACE-AND-REBORROW-CONTRACT-MATRIX"
+case_id = "MCASE-PRM-009"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "independent_place_and_reborrow_contract_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PRM-010"
+inventory_id = "MUTATION-PLACE"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-CLEANUP-OWNERSHIP-AND-LOAN-PATH-ORACLE-CHECKS-EVERY-NODE"
+case_id = "MCASE-PRM-010"
+denominator = 10
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-PLACE-REBORROW-MUTATIONS-2026-12-11-EXPANDED.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-001"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-SUSPENDED-ENDED-AND-MOVED-THROUGH-BORROWERS-ARE-REJECTED"
+case_id = "MCASE-RSM-001"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "suspended_ended_and_moved_through_borrowers_are_rejected"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-002"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-SUSPENDED-ENDED-AND-MOVED-THROUGH-BORROWERS-ARE-REJECTED"
+case_id = "MCASE-RSM-002"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "suspended_ended_and_moved_through_borrowers_are_rejected"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-003"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-SUSPENDED-ENDED-AND-MOVED-THROUGH-BORROWERS-ARE-REJECTED"
+case_id = "MCASE-RSM-003"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "suspended_ended_and_moved_through_borrowers_are_rejected"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-004"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-REBORROW-KIND-MATRIX-ACCEPTS-AND-REJECTS-BY-PARENT-KIND"
+case_id = "MCASE-RSM-004"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-005"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-PARENT-CHILD-RELATIONSHIP-REQUIRES-CORRECT-OWNER-AND-CLEANUP-ORDER"
+case_id = "MCASE-RSM-005"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "parent_child_relationship_requires_correct_owner_and_cleanup_order"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-006"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-REBORROW-KIND-MATRIX-ACCEPTS-AND-REJECTS-BY-PARENT-KIND"
+case_id = "MCASE-RSM-006"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-007"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-HIR-SHADOW-CLEANUP-OWNERSHIP-MULTIBINDING-DIFFERENTIAL-MATRIX"
+case_id = "MCASE-RSM-007"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/hir.rs"
+test_name = "hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-008"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-PARENT-CHILD-RELATIONSHIP-REQUIRES-CORRECT-OWNER-AND-CLEANUP-ORDER"
+case_id = "MCASE-RSM-008"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/loan.rs"
+test_name = "parent_child_relationship_requires_correct_owner_and_cleanup_order"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "RSM-009"
+inventory_id = "MUTATION-REB"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-HIR-SHADOW-CLEANUP-OWNERSHIP-MULTIBINDING-DIFFERENTIAL-MATRIX"
+case_id = "MCASE-RSM-009"
+denominator = 9
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-REBORROW-SEMANTICS-MUTATIONS-2026-12-11-FINAL-SHADOW.toml"
+source_path = "crates/vie-compiler/src/perify/hir.rs"
+test_name = "hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-001"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-NORMAL-FUNCTION-EXIT-CLEANS-ROOT-SCOPE-IN-AST-AND-HIR-CFGS"
+case_id = "MCASE-PCM-001"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-002"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-NORMAL-FUNCTION-EXIT-CLEANS-ROOT-SCOPE-IN-AST-AND-HIR-CFGS"
+case_id = "MCASE-PCM-002"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify/hir.rs"
+test_name = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-003"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-NORMAL-FUNCTION-EXIT-CLEANS-ROOT-SCOPE-IN-AST-AND-HIR-CFGS"
+case_id = "MCASE-PCM-003"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-004"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-CLEANUP-OWNERSHIP-AND-LOAN-PATH-ORACLE-CHECKS-EVERY-NODE"
+case_id = "MCASE-PCM-004"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+test_name = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-005"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-CLEANUP-OWNERSHIP-AND-LOAN-PATH-ORACLE-CHECKS-EVERY-NODE"
+case_id = "MCASE-PCM-005"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+test_name = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-006"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-NESTED-PROJECTION-OVERLAP-EXHAUSTIVE-DEPTH-THREE"
+case_id = "MCASE-PCM-006"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+test_name = "independent_nested_projection_overlap_exhaustive_depth_three"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-007"
+inventory_id = "MUTATION-CLEAN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-INDEPENDENT-CLEANUP-OWNERSHIP-AND-LOAN-PATH-ORACLE-CHECKS-EVERY-NODE"
+case_id = "MCASE-PCM-007"
+denominator = 7
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+source_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+test_name = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+status = "VERIFIED"
