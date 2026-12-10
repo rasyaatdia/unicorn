@@ -36,3 +36,4 @@ cargo run -q -p vie --no-default-features --features strict-hir -- run contoh/ha
 ```
 
 Mutation runner round two: 8/8 KILLED, 0 SURVIVED, 0 INVALID, 0 EQUIVALENT, 0 HARNESS_ERROR. This reruns cleanup mutant IDs PCM-001..008 only; 44 preceding inventory entries preserve historical evidence and are not represented as a full rerun against final source.
+- Implementation checkpoint commit: `98b87188918cae854bb96b42dc3303ecdea76402`; working tree was clean after commit.

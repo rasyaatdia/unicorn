@@ -84,3 +84,5 @@ Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pendin
 ### Next required milestone
 
 Rerun the complete mutation set after the final source split, remove or isolate AST analysis/codegen compatibility from the strict production crate while retaining frontend parsing, provide verified HIR optimizer/verifier and CLI default routing, expand feature-specific lowering/diagnostic differential cases from the frozen contract, then repeat every quality gate from a documented clean clone and evaluate Android cross-target plus other target triples.
+
+Implementation checkpoint commit: `98b87188918cae854bb96b42dc3303ecdea76402`. Git working tree was clean immediately after this commit. The phase 0 baseline commit remains `475336f1bdd1aa8c004a589747023e821cc97f5b`.
