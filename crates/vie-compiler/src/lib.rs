@@ -458,7 +458,10 @@ fn check_block(
             },
             Stmt::Print(e, span) | Stmt::PrintErr(e, span) => {
                 let ty = expr_type(e, env, sigs)?;
-                if !matches!(ty, Type::I32 | Type::I64 | Type::Bool | Type::Text) {
+                if !matches!(
+                    ty,
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                ) {
                     return Err(diag(
                         "VUE-TYPE-018",
                         "nilai ini tidak dapat dicetak ke stream",
@@ -567,6 +570,7 @@ fn expr_type(
                 Type::I64
             }
         }
+        Expr::Float(_, _) => Type::F64,
         Expr::Text(_, _) => Type::Text,
         Expr::Bool(_, _) => Type::Bool,
         Expr::Name(n, sp) => {
@@ -596,7 +600,10 @@ fn expr_type(
                     ));
                 }
                 let t = expr_type(&args[0], env, sigs)?;
-                if !matches!(t, Type::I32 | Type::I64 | Type::Bool | Type::Text) {
+                if !matches!(
+                    t,
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                ) {
                     return Err(diag("VUE-TYPE-009", "tipe ini belum dapat dicetak", *sp));
                 }
                 Type::Void
@@ -632,7 +639,7 @@ fn expr_type(
         Expr::Unary { op, value, span } => {
             let t = expr_type(value, env, sigs)?;
             match op {
-                UnaryOp::Neg if matches!(t, Type::I32 | Type::I64) => t,
+                UnaryOp::Neg if matches!(t, Type::I32 | Type::I64 | Type::F64) => t,
                 UnaryOp::Not if t == Type::Bool => Type::Bool,
                 _ => {
                     return Err(diag(
@@ -660,13 +667,13 @@ fn expr_type(
             }
             match op {
                 BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod
-                    if matches!(a, Type::I32 | Type::I64) =>
+                    if matches!(a, Type::I32 | Type::I64 | Type::F64) =>
                 {
                     a
                 }
                 BinaryOp::Eq | BinaryOp::Ne if a != Type::Void => Type::Bool,
                 BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
-                    if matches!(a, Type::I32 | Type::I64) =>
+                    if matches!(a, Type::I32 | Type::I64 | Type::F64) =>
                 {
                     Type::Bool
                 }
@@ -903,7 +910,7 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
         terminated: false,
         return_type: Type::Void,
     };
-    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
+    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
     for f in &m.functions {
         g.function(&f.source)?
     }
@@ -921,6 +928,17 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
 /// Menghasilkan LLVM IR dengan membaca HIR secara langsung.
 pub fn llvm_ir(m: &IrModule) -> Result<String, Diagnostic> {
     llvm_hir::generate(m)
+}
+
+pub(crate) fn llvm_float(value: f64) -> String {
+    let text = format!("{value:?}");
+    if let Some(index) = text.find(['e', 'E']) {
+        let (mantissa, exponent) = text.split_at(index);
+        if !mantissa.contains('.') {
+            return format!("{mantissa}.0{exponent}");
+        }
+    }
+    text
 }
 
 pub(crate) fn llvm_escape(s: &str) -> String {
@@ -1114,6 +1132,7 @@ impl AstGenerator {
                 match t {
                     Type::Text=>{let fmt=self.strptr("%s\n");self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr {fmt}, ptr {v})\n"))},
                     Type::I64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([6 x i8], ptr @.fmt_i64, i64 0, i64 0), i64 {v})\n")),
+                    Type::F64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([7 x i8], ptr @.fmt_f64, i64 0, i64 0), double {v})\n")),
                     Type::Bool=>{let widened=self.id();self.out.push_str(&format!("  {widened} = zext i1 {v} to i32\n  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {widened})\n"))},
                     _=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {v})\n")),
                 }
@@ -1225,6 +1244,7 @@ impl AstGenerator {
                     Type::I64
                 },
             ),
+            Expr::Float(value, _) => (llvm_float(*value), Type::F64),
             Expr::Bool(b, _) => ((if *b { "1" } else { "0" }).into(), Type::Bool),
             Expr::Text(s, _) => {
                 let idx = self.strings.len();
@@ -1279,6 +1299,9 @@ impl AstGenerator {
                 let (v, t) = self.expr(value, env)?;
                 let id = self.id();
                 match op {
+                    UnaryOp::Neg if t == Type::F64 => {
+                        self.out.push_str(&format!("  {id} = fneg double {v}\n"))
+                    }
                     UnaryOp::Neg => self
                         .out
                         .push_str(&format!("  {id} = sub {} 0, {v}\n", llty(&t))),
@@ -1295,7 +1318,19 @@ impl AstGenerator {
                 let (a, t) = self.expr(left, env)?;
                 let (b, _) = self.expr(right, env)?;
                 let id = self.id();
+                let floating = t == Type::F64;
                 let (ins, ty) = match op {
+                    BinaryOp::Add if floating => ("fadd", "double"),
+                    BinaryOp::Sub if floating => ("fsub", "double"),
+                    BinaryOp::Mul if floating => ("fmul", "double"),
+                    BinaryOp::Div if floating => ("fdiv", "double"),
+                    BinaryOp::Mod if floating => ("frem", "double"),
+                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
+                    BinaryOp::Ne if floating => ("fcmp une", "double"),
+                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
+                    BinaryOp::Le if floating => ("fcmp ole", "double"),
+                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
+                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
                     BinaryOp::Add => ("add", llty(&t)),
                     BinaryOp::Sub => ("sub", llty(&t)),
                     BinaryOp::Mul => ("mul", llty(&t)),
@@ -1337,6 +1372,7 @@ pub(crate) fn llty(t: &Type) -> &'static str {
         Type::Void => "void",
         Type::I32 => "i32",
         Type::I64 => "i64",
+        Type::F64 => "double",
         Type::Bool => "i1",
         Type::Text => "ptr",
     }
@@ -1353,6 +1389,7 @@ fn expr_guess(
             Type::I64
         }),
         Expr::Bool(..) => Ok(Type::Bool),
+        Expr::Float(..) => Ok(Type::F64),
         Expr::Text(..) => Ok(Type::Text),
         Expr::Name(n, s) => env
             .get(n)
@@ -1485,7 +1522,7 @@ mod tests {
             panic!("output diharapkan")
         };
         let span = match expr {
-            Expr::Int(_, span) => *span,
+            Expr::Int(_, span) | Expr::Float(_, span) => *span,
             _ => unreachable!(),
         };
         *expr = Expr::Name("hilang".into(), span);
@@ -1581,6 +1618,13 @@ mod tests {
         assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-001")
     }
     #[test]
+    fn f64_does_not_implicitly_convert_from_integer() {
+        let p = parse("fungsi utama() hasil void { buat x: f64 = 1 }").unwrap();
+        assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-001");
+        let p = parse("fungsi utama() hasil void { vout(1.0 + 1) }").unwrap();
+        assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-013");
+    }
+    #[test]
     fn void_value_cannot_be_printed() {
         let p = parse("fungsi kosong() hasil void {} fungsi utama() hasil void { vout(kosong()) }")
             .unwrap();
@@ -1642,6 +1686,30 @@ mod native_tests {
         assert!(r.status.success());
         assert_eq!(String::from_utf8_lossy(&r.stdout), "0\n1\n2\n")
     }
+    #[test]
+    fn f64_values_compile_and_run_natively() {
+        let source = "fungsi kaliDua(x: f64) hasil f64 { kembalikan x * 2.0 } fungsi utama() hasil void { buat dasar: f64 = 1.25; ubah keluaran: f64 = 3.5; keluaran = keluaran - dasar; vout(kaliDua(keluaran)); jika kaliDua(2.0) >= 3.0 { vout(-0.5) } vout(0.00000000000000000001); buat tidak_angka: f64 = 0.0 / 0.0; jika tidak_angka != tidak_angka { vout(1) } jika tidak { vout(0) } jika tidak_angka == tidak_angka { vout(0) } jika tidak { vout(1) } jika tidak_angka < tidak_angka { vout(0) } jika tidak { vout(1) } verr(-0.25) }";
+        let program = parse(source).unwrap();
+        let ir = compile(&program).unwrap();
+        let out = std::env::temp_dir().join(format!(
+            "vie-f64-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        build_native(&ir, &out).unwrap();
+        let run = std::process::Command::new(&out).output().unwrap();
+        let _ = std::fs::remove_file(out);
+        assert!(run.status.success());
+        assert_eq!(
+            String::from_utf8_lossy(&run.stdout),
+            "4.5\n-0.5\n9.9999999999999995e-21\n1\n1\n1\n"
+        );
+        assert_eq!(String::from_utf8_lossy(&run.stderr), "-0.25\n");
+    }
+
     #[test]
     fn hir_removes_statements_after_return_and_fully_terminating_if() {
         let program = parse(

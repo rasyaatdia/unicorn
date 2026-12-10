@@ -40,3 +40,10 @@ Uji differential membangkitkan LLVM dari kedua backend, meminta Clang membangun 
 Constant folding berjalan setelah pemeriksaan tipe dan Perify, sebelum verifier akhir/codegen. Folder mengevaluasi unary negasi integer dengan wrapping sesuai tipe `i32`/`i64`, negasi boolean, operasi aritmetika integer (pembagian/remainder hanya jika hasil terdefinisi), perbandingan integer, equality boolean, serta operasi `dan`/`atau` boolean. Pembagian dengan nol dan overflow division tidak dilipat sehingga perilakunya tetap ditentukan oleh backend. Operasi dilipat berdasarkan tipe HIR hasil, bukan lebar angka literal.
 
 Regresi `hir_folds_boolean_unary_comparison_and_i64_arithmetic` memeriksa HIR hasil dan menjalankan executable native; `i32_constant_folding_wraps_at_32_bits` menjaga semantik wrapping i32. `hir_removes_statements_after_return_and_fully_terminating_if` memeriksa penghapusan statement mati dari HIR dan LLVM.
+
+
+## `f64` bootstrap
+
+`f64` adalah IEEE-754 binary64. Literal menerima desimal dan eksponen desimal finite; literal NaN/infinity tidak diterima. Operasi `+ - * / %`, negasi, kesetaraan, dan perbandingan dilowerkan ke LLVM `double` (`fadd`/`fsub`/`fmul`/`fdiv`/`frem`, `fcmp`). Perbandingan mengikuti aturan ordered LLVM kecuali `!=` yang unordered-not-equal: nilai NaN membandingkan false untuk equality/order dan true untuk inequality. Nilai dicetak melalui `%.17g` ke stdout/stderr. Tidak ada konversi implisit integer↔`f64`; operand numerik harus sama tipe. Constant folding floating belum diaktifkan.
+
+`f64_values_compile_and_run_natively` menguji signature parameter/return, local mutable, aritmetika, comparison, negation, eksponen kecil, dan kedua stream pada native executable. Differential pipeline menjalankan program yang sama lewat backend AST dan HIR.

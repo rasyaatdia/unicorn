@@ -87,6 +87,7 @@ pub struct HirExpr {
 #[derive(Clone, Debug, PartialEq)]
 pub enum HirExprKind {
     Int(i64),
+    Float(f64),
     Text(String),
     Bool(bool),
     Local(BindingId),
@@ -323,6 +324,7 @@ fn lower_expr(
             },
             HirExprKind::Int(*n),
         ),
+        Expr::Float(v, s) => (*s, Type::F64, HirExprKind::Float(*v)),
         Expr::Text(v, s) => (*s, Type::Text, HirExprKind::Text(v.clone())),
         Expr::Bool(v, s) => (*s, Type::Bool, HirExprKind::Bool(*v)),
         Expr::Name(n, s) => {
@@ -672,7 +674,10 @@ fn verify_block(
             },
             HirStmtKind::Print(e) | HirStmtKind::PrintErr(e) => {
                 verify_expr(e, scopes, nodes, sigs)?;
-                if !matches!(e.ty, Type::I32 | Type::I64 | Type::Bool | Type::Text) {
+                if !matches!(
+                    e.ty,
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                ) {
                     return Err(diag(
                         "VUE-HIR-033",
                         "nilai tidak dapat dicetak menurut tipe HIR",
@@ -770,6 +775,13 @@ fn verify_expr(
                 ));
             }
         }
+        HirExprKind::Float(value) if e.ty != Type::F64 || !value.is_finite() => {
+            return Err(diag(
+                "VUE-HIR-035",
+                "literal f64 HIR harus finite dan bertipe f64",
+                e.span,
+            ));
+        }
         HirExprKind::Text(_) if e.ty != Type::Text => {
             return Err(diag(
                 "VUE-HIR-017",
@@ -829,7 +841,9 @@ fn verify_expr(
         HirExprKind::Unary { op, value } => {
             verify_expr(value, scopes, nodes, sigs)?;
             let t = match op {
-                UnaryOp::Neg if matches!(value.ty, Type::I32 | Type::I64) => value.ty.clone(),
+                UnaryOp::Neg if matches!(value.ty, Type::I32 | Type::I64 | Type::F64) => {
+                    value.ty.clone()
+                }
                 UnaryOp::Not if value.ty == Type::Bool => Type::Bool,
                 _ => {
                     return Err(diag(
@@ -869,13 +883,13 @@ fn verify_expr(
             }
             let t = match op {
                 BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod
-                    if matches!(left.ty, Type::I32 | Type::I64) =>
+                    if matches!(left.ty, Type::I32 | Type::I64 | Type::F64) =>
                 {
                     left.ty.clone()
                 }
                 BinaryOp::Eq | BinaryOp::Ne if left.ty != Type::Void => Type::Bool,
                 BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
-                    if matches!(left.ty, Type::I32 | Type::I64) =>
+                    if matches!(left.ty, Type::I32 | Type::I64 | Type::F64) =>
                 {
                     Type::Bool
                 }
@@ -1017,6 +1031,7 @@ fn lookup_id(
 fn expr_ast(e: &HirExpr, names: &HashMap<BindingId, String>) -> Result<Expr, Diagnostic> {
     Ok(match &e.kind {
         HirExprKind::Int(n) => Expr::Int(*n, e.span),
+        HirExprKind::Float(n) => Expr::Float(*n, e.span),
         HirExprKind::Text(s) => Expr::Text(s.clone(), e.span),
         HirExprKind::Bool(b) => Expr::Bool(*b, e.span),
         HirExprKind::Local(id) => Expr::Name(lookup_id(names, *id, e.span)?, e.span),

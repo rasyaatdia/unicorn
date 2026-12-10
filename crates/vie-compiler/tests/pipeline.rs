@@ -307,6 +307,11 @@ fn differential_backend_ast_dan_hir_mencakup_konstruksi_codegen() {
             b"13\n".as_slice(),
             b"".as_slice(),
         ),
+        (
+            "fungsi kaliDua(x: f64) hasil f64 { kembalikan x * 2.0 } fungsi utama() hasil void { buat dasar: f64 = 1.25; ubah keluaran: f64 = 3.5; keluaran = keluaran - dasar; vout(kaliDua(keluaran)); jika kaliDua(2.0) >= 3.0 { vout(-0.5) } verr(-0.25) }",
+            b"4.5\n-0.5\n".as_slice(),
+            b"-0.25\n".as_slice(),
+        ),
     ];
     for (index, (source, expected_out, expected_err)) in programs.into_iter().enumerate() {
         let ast = jalankan_native_backend(source, true);

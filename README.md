@@ -31,7 +31,7 @@ cargo run -p vie -- build contoh/halo.un -o target/halo
 cargo test --workspace
 ```
 
-Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler Unicorn tahap bootstrap memakai lexer/parser Rust, pemeriksaan tipe dan Perify subset pada AST, lowering ke HIR bertipe dengan verifier, lalu optimasi konstan dan codegen LLVM langsung dari HIR menghasilkan executable native host. Backend AST lama masih tersedia sebagai pembanding differential sementara. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
+Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler Unicorn tahap bootstrap memakai lexer/parser Rust, pemeriksaan tipe skalar `i32/i64/f64/bool/teks` dan Perify subset pada AST, lowering ke HIR bertipe dengan verifier, lalu optimasi konstan dan codegen LLVM langsung dari HIR menghasilkan executable native host. Backend AST lama masih tersedia sebagai pembanding differential sementara. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
 
 ## Status
 

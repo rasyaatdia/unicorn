@@ -28,6 +28,7 @@ impl std::error::Error for Galat {}
 pub enum TokenKind {
     Identifier(String),
     Integer(i64),
+    Float(f64),
     String(String),
     Modul,
     Impor,
@@ -46,6 +47,7 @@ pub enum TokenKind {
     Void,
     I32,
     I64,
+    F64,
     Bool,
     Teks,
     Hentikan,
@@ -114,18 +116,72 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
         let kind = if c.is_ascii_digit() {
             while i < b.len() && b[i].is_ascii_digit() {
                 i += 1;
-                col += 1
             }
-            let n = source[start..i].parse::<i64>().map_err(|_| Galat {
-                pesan: "bilangan di luar rentang i64".into(),
-                span: Span {
-                    mulai: start,
-                    akhir: i,
-                    baris: sl,
-                    kolom: sc,
-                },
-            })?;
-            TokenKind::Integer(n)
+            let mut floating = false;
+            if b.get(i) == Some(&b'.') && b.get(i + 1).is_some_and(u8::is_ascii_digit) {
+                floating = true;
+                i += 1;
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1;
+                }
+            }
+            if matches!(b.get(i), Some(b'e' | b'E')) {
+                floating = true;
+                i += 1;
+                if matches!(b.get(i), Some(b'+' | b'-')) {
+                    i += 1;
+                }
+                let exponent_start = i;
+                while i < b.len() && b[i].is_ascii_digit() {
+                    i += 1;
+                }
+                if exponent_start == i {
+                    return Err(Galat {
+                        pesan: "eksponen float memerlukan digit".into(),
+                        span: Span {
+                            mulai: start,
+                            akhir: i,
+                            baris: sl,
+                            kolom: sc,
+                        },
+                    });
+                }
+            }
+            col += i - start;
+            if floating {
+                let value = source[start..i].parse::<f64>().map_err(|_| Galat {
+                    pesan: "literal f64 tidak valid".into(),
+                    span: Span {
+                        mulai: start,
+                        akhir: i,
+                        baris: sl,
+                        kolom: sc,
+                    },
+                })?;
+                if !value.is_finite() {
+                    return Err(Galat {
+                        pesan: "literal f64 harus bernilai finite".into(),
+                        span: Span {
+                            mulai: start,
+                            akhir: i,
+                            baris: sl,
+                            kolom: sc,
+                        },
+                    });
+                }
+                TokenKind::Float(value)
+            } else {
+                let n = source[start..i].parse::<i64>().map_err(|_| Galat {
+                    pesan: "bilangan di luar rentang i64".into(),
+                    span: Span {
+                        mulai: start,
+                        akhir: i,
+                        baris: sl,
+                        kolom: sc,
+                    },
+                })?;
+                TokenKind::Integer(n)
+            }
         } else if c == b'"' {
             i += 1;
             col += 1;
@@ -213,6 +269,7 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
                 "void" => TokenKind::Void,
                 "i32" => TokenKind::I32,
                 "i64" => TokenKind::I64,
+                "f64" => TokenKind::F64,
                 "bool" => TokenKind::Bool,
                 "teks" => TokenKind::Teks,
                 "hentikan" => TokenKind::Hentikan,
@@ -313,6 +370,7 @@ pub enum Type {
     Void,
     I32,
     I64,
+    F64,
     Bool,
     Text,
 }
@@ -381,6 +439,7 @@ pub enum Stmt {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
     Int(i64, Span),
+    Float(f64, Span),
     Text(String, Span),
     Bool(bool, Span),
     Name(String, Span),
@@ -543,6 +602,7 @@ impl Parser {
             TokenKind::Void => Ok(Type::Void),
             TokenKind::I32 => Ok(Type::I32),
             TokenKind::I64 => Ok(Type::I64),
+            TokenKind::F64 => Ok(Type::F64),
             TokenKind::Bool => Ok(Type::Bool),
             TokenKind::Teks => Ok(Type::Text),
             _ => Err(Galat {
@@ -743,6 +803,7 @@ impl Parser {
         let t = self.bump();
         let mut left = match t.kind {
             TokenKind::Integer(n) => Expr::Int(n, t.span),
+            TokenKind::Float(n) => Expr::Float(n, t.span),
             TokenKind::String(s) => Expr::Text(s, t.span),
             TokenKind::Benar => Expr::Bool(true, t.span),
             TokenKind::Salah => Expr::Bool(false, t.span),
@@ -880,6 +941,7 @@ fn format_type(t: &Type) -> &'static str {
         Type::Void => "void",
         Type::I32 => "i32",
         Type::I64 => "i64",
+        Type::F64 => "f64",
         Type::Bool => "bool",
         Type::Text => "teks",
     }
@@ -994,6 +1056,7 @@ fn format_block(body: &[Stmt], level: usize, out: &mut String) {
 fn format_expr(expr: &Expr, parent: u8, out: &mut String) {
     match expr {
         Expr::Int(n, _) => out.push_str(&n.to_string()),
+        Expr::Float(n, _) => out.push_str(&format!("{n:?}")),
         Expr::Bool(v, _) => out.push_str(if *v { "benar" } else { "salah" }),
         Expr::Text(s, _) => {
             out.push('"');
@@ -1094,6 +1157,28 @@ mod tests {
         assert!(parse(&formatted).is_ok());
         assert!(formatted.contains("ubah x: i32 = 1"));
     }
+    #[test]
+    fn f64_literals_and_type_roundtrip_through_formatter() {
+        let p = parse("fungsi nilai(x: f64) hasil f64 { kembalikan x + 1.25e1 }").unwrap();
+        assert_eq!(p.functions[0].params[0].ty, Type::F64);
+        assert_eq!(p.functions[0].result, Type::F64);
+        let formatted = format_program(&p);
+        assert!(formatted.contains("12.5"));
+        let reparsed = parse(&formatted).unwrap();
+        assert_eq!(reparsed.functions[0].params[0].ty, Type::F64);
+        let Stmt::Return(Some(Expr::Binary { right, .. }), _) = &reparsed.functions[0].body[0]
+        else {
+            panic!("formatted float expression was not preserved");
+        };
+        assert!(matches!(right.as_ref(), Expr::Float(value, _) if *value == 12.5));
+    }
+
+    #[test]
+    fn rejects_non_finite_float_literals() {
+        assert!(lex("1e999").is_err());
+        assert!(lex("1e+").is_err());
+    }
+
     #[test]
     fn parse_galat() {
         assert!(parse("fungsi utama( hasil void {").is_err())

@@ -55,7 +55,7 @@ impl HirGenerator {
         self.id().trim_start_matches('%').to_owned()
     }
     fn module(mut self, m: &HirModule) -> Result<String, Diagnostic> {
-        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
+        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
         for f in &m.functions {
             self.function(f)?;
         }
@@ -342,7 +342,7 @@ impl HirGenerator {
         } else {
             ("printf", String::new())
         };
-        match ty{Type::Text=>{let fmt=self.strptr("%s\n");self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr {fmt}, ptr {value})\n"));},Type::I64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([6 x i8], ptr @.fmt_i64, i64 0, i64 0), i64 {value})\n")),Type::Bool=>{let wide=self.id();self.out.push_str(&format!("  {wide} = zext i1 {value} to i32\n  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {wide})\n"));},_=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {value})\n"))}
+        match ty{Type::Text=>{let fmt=self.strptr("%s\n");self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr {fmt}, ptr {value})\n"));},Type::I64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([6 x i8], ptr @.fmt_i64, i64 0, i64 0), i64 {value})\n")),Type::F64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([7 x i8], ptr @.fmt_f64, i64 0, i64 0), double {value})\n")),Type::Bool=>{let wide=self.id();self.out.push_str(&format!("  {wide} = zext i1 {value} to i32\n  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {wide})\n"));},_=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {value})\n"))}
         Ok(())
     }
     fn strptr(&mut self, s: &str) -> String {
@@ -360,6 +360,7 @@ impl HirGenerator {
     ) -> Result<(String, Type), Diagnostic> {
         Ok(match &e.kind {
             HirExprKind::Int(n) => (n.to_string(), e.ty.clone()),
+            HirExprKind::Float(n) => (super::llvm_float(*n), Type::F64),
             HirExprKind::Bool(b) => ((if *b { "1" } else { "0" }).into(), Type::Bool),
             HirExprKind::Text(s) => {
                 let idx = self.strings.len();
@@ -425,6 +426,9 @@ impl HirGenerator {
                 let (v, ty) = self.expr(value, env)?;
                 let result = self.id();
                 match op {
+                    UnaryOp::Neg if ty == Type::F64 => self
+                        .out
+                        .push_str(&format!("  {result} = fneg double {v}\n")),
                     UnaryOp::Neg => self
                         .out
                         .push_str(&format!("  {result} = sub {} 0, {v}\n", super::llty(&ty))),
@@ -438,7 +442,19 @@ impl HirGenerator {
                 let (a, ty) = self.expr(left, env)?;
                 let (b, _) = self.expr(right, env)?;
                 let result = self.id();
+                let floating = ty == Type::F64;
                 let (ins, llvm_ty) = match op {
+                    BinaryOp::Add if floating => ("fadd", "double"),
+                    BinaryOp::Sub if floating => ("fsub", "double"),
+                    BinaryOp::Mul if floating => ("fmul", "double"),
+                    BinaryOp::Div if floating => ("fdiv", "double"),
+                    BinaryOp::Mod if floating => ("frem", "double"),
+                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
+                    BinaryOp::Ne if floating => ("fcmp une", "double"),
+                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
+                    BinaryOp::Le if floating => ("fcmp ole", "double"),
+                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
+                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
                     BinaryOp::Add => ("add", super::llty(&ty)),
                     BinaryOp::Sub => ("sub", super::llty(&ty)),
                     BinaryOp::Mul => ("mul", super::llty(&ty)),

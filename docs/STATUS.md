@@ -25,16 +25,16 @@ Histori dokumentasi sebelum hardening ini tidak direkam di changelog. Entri beri
 | Komponen | Keadaan terukur |
 |---|---|
 | Workspace Cargo | 6 paket Rust, dependency internal saja. |
-| Lexer | Keyword inti, identifier ASCII, integer i64, string/escape dasar, operator, komentar satu baris dan source span. |
+| Lexer | Keyword inti, identifier ASCII, integer i64 dan literal finite f64 desimal/eksponen, string/escape dasar, operator, komentar satu baris dan source span. |
 | Parser/AST | Fungsi, parameter, tipe skalar, binding, assignment, return, if/else, while, break/continue, call, output, dan library chain. |
 | Resolver/semantic | Nama fungsi/variabel, signature, duplicate name, entry point, scope dasar dan konteks loop. Import lokal `.un` dimuat rekursif di dalam root source; `mtk` dan `streaming` dikenali sebagai builtin. |
 | VBM | Memuat `project.vie`, validasi nama/target/mode/output directory, menemukan `src/main.un`, menentukan artifact host dan membersihkan output proyek. Build graph lokal mendukung impor source rekursif; manifest, alias/visibilitas, dan dependency graph package belum lengkap. |
-| Type checker | `void/i32/i64/bool/teks`, ekspresi dasar, panggilan dan argumen, kondisi boolean, mutability dasar. |
+| Type checker | `void/i32/i64/f64/bool/teks`, aritmetika binary64 tanpa integer conversion implicit, ekspresi dasar, panggilan dan argumen, kondisi boolean, mutability dasar. |
 | Perify | `crates/vie-compiler/src/perify.rs` membangun CFG eksplisit untuk statement sequential, `jika`, `selama`, `kembalikan`, `hentikan`, dan `lanjutkan`. Verifier memeriksa terminator, target edge, successor/predecessor, serta entry/exit. Solver forward-worklist mencapai fixed point pada CFG terjangkau; join state `Hidup/Dipindah/MungkinDipindah`. BindingId lokal per fungsi membedakan shadowing scope bersarang. Ini CFG subset, bukan CFG semua bahasa atau IR compiler umum. P2.1: event `CreateSharedLoan`, `CreateExclusiveLoan`, `ReborrowPlace`, `EndLoan`, `ReadPlace`, `WritePlace`, dan `MovePlace` masuk CFG. Solver forward fixed-point memakai may-active (union) dan definitely-active (intersection) pada merge. `vakh` mengakhiri LoanId peminjam terkait; loan lokal juga berakhir pada lexical scope normal, return, break, dan continue. Konflik owner access/move, loan overlap, borrower setelah resign, parent suspension, dan loan aktif pada jalur branch diuji. Backend mengarahkan borrower ke storage owner. Place source saat ini hanya binding langsung; field/index/pointer belum ada di grammar/tipe. Lifetime inference penuh, thread, dan FFI belum tersedia. |
 | HIR/backend | AST diturunkan ke HIR bertipe dengan identitas node/binding; verifier memeriksa lingkup, tipe, panggilan, return, dan alur terstruktur. Optimasi konstan dan codegen LLVM langsung berjalan pada HIR. Backend AST lama tetap tersedia sebagai pembanding; adapter internal belum dihapus. |
-| Optimizer | Constant-folding aritmetika integer dasar berjalan pada HIR dengan wrapping konstanta. |
+| Optimizer | HIR melipat aritmetika i32/i64, operasi unary/boolean/perbandingan; DCE memangkas ekor setelah terminator lokal. f64 dijalankan native tetapi belum di-fold. |
 | Backend/linker | LLVM IR dihasilkan langsung Rust; Clang LLVM backend membuat executable host native. Target triple diambil dari Clang. Tidak ada transpile ke C. |
-| CLI | `vie new`, `check/periksa`, `build/bangun`, `run/jalankan`, `clean`, `fmt`, `doctor`, `version`. |
+| CLI | `vie new`, `check/periksa`, `build/bangun`, `run/jalankan`, `clean`, `fmt`, `doc`, `doctor`, `version`; `test` dan `lint` belum tersedia. |
 | Pustaka baku | Crate Rust `vie-stdlib` mendaftarkan kontrak dan lowering intrinsik `mtk.tambah/kurang` (i32, wrapping). Stream `vout/verr` dilower langsung ke ABI libc; API umum lainnya belum tersedia. |
 | Tes | 75 tes Cargo terbaru: 4 VBM, 47 compiler unit, 13 compiler integration, 2 runtime, 1 pustaka, dan 8 sintaks. Fixture mencakup compile-pass/fail cabang, return, loop, shadowing, fixed-point dan kode diagnostic; native integration menguji output/exit status termasuk break/continue; native tests memeriksa output/exit status. Jalur CLI `new → build → run → clean` juga pernah dijalankan end-to-end. |
 | Runtime crate | ABI Rust untuk abort dan alokasi/dealokasi teruji; belum ditautkan ke executable compiler. |
@@ -218,3 +218,8 @@ The reborrow contract for the current local-binding subset is explicitly documen
 ## CLI documentation generation (2026-12-11)
 
 `vie doc <SUMBER.un|PROYEK>` kini memuat graph source dengan resolver yang sama seperti `check/build`, memvalidasi graph melalui compiler, dan menghasilkan Markdown signature fungsi ke stdout. Tes CLI mencakup signature dan penolakan compile yang gagal. Cakupan dokumentasi mengikuti tipe parser yang ada; doc-comment, visibility, dan agregat belum didukung. `vie test` dan `vie lint` tetap belum tersedia.
+
+
+## Scalar `f64` pipeline (2026-12-11)
+
+Lexer/parser menerima literal desimal dan eksponen finite serta tipe `f64`. Type checker/HIR verifier menolak implicit integer conversion; Perify mempertahankan scalar sebagai literal; AST/HIR LLVM backend melower operasi dan stdout/stderr native. `f64` binary64, tidak ada float constant folding, dan belum ada format/conversion stdlib. Native dan AST-HIR differential regression telah ditambahkan. Mutation rerun source setelah ekspansi f64: seluruh 45 KILLED, bukti terbaru `tests/differential/*CURRENT-F64-NAN.toml`.

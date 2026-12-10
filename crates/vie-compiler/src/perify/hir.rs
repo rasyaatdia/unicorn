@@ -182,7 +182,10 @@ impl Builder {
                 self.lower_expr(left)?;
                 self.lower_expr(right)?;
             }
-            HirExprKind::Int(_) | HirExprKind::Text(_) | HirExprKind::Bool(_) => {}
+            HirExprKind::Int(_)
+            | HirExprKind::Float(_)
+            | HirExprKind::Text(_)
+            | HirExprKind::Bool(_) => {}
         }
         Ok(())
     }

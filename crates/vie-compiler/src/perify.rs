@@ -530,7 +530,7 @@ impl PembentukCfg {
                 self.lower_expr(left)?;
                 self.lower_expr(right)?;
             }
-            Expr::Int(..) | Expr::Text(..) | Expr::Bool(..) => {}
+            Expr::Int(..) | Expr::Float(..) | Expr::Text(..) | Expr::Bool(..) => {}
         }
         Ok(())
     }

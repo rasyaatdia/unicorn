@@ -19,15 +19,22 @@
 - `cargo test --workspace`: 116 lulus; strict-HIR workspace: 48 lulus. `cargo clippy --workspace --all-targets` dan `cargo fmt --all -- --check` lulus.
 - Semua 45 mutation direrun pada source ini dan KILLED (MUT 18, PRM 10, RSM 9, PCM 8). Bukti tersimpan di `tests/differential/*CURRENT-DCE.toml`; artefak validator sebelumnya tidak ditimpa.
 
+## Delta scalar `f64` setelah checkpoint `4f29dd2`
+
+- `f64` dan literal desimal/eksponen finite tersedia dari lexer/parser, AST, pemeriksaan tipe, HIR/verifier, Perify scalar leaf, dan LLVM AST/HIR sampai executable native.
+- Arithmetic/negation/comparison IEEE binary64, `vout`/`verr` dengan format `%.17g`, signature parameter/hasil, local mutable, dan panggilan fungsi diuji. Integer↔f64 conversion implicit ditolak; constant folding f64 belum diimplementasikan.
+- Native AST/HIR differential regression cocok. F64 format/parser round-trip dan nonfinite literal reject juga diuji.
+- `cargo test --workspace`: 120 lulus; strict-HIR workspace: 51 lulus; clippy/fmt lulus. Mutation rerun source ini selesai: MUT 18/18, PRM 10/10, RSM 9/9, PCM 8/8 KILLED; hasil terakhir setelah assertion NaN ada di `tests/differential/*CURRENT-F64-NAN.toml` (snapshot sebelumnya tetap tersimpan).
+
 ## Status per bagian
 
 | Bagian | Status | Keadaan aktual |
 |---|---|---|
 | I. Perify/semantic foundation | PARTIAL | 45 mutant yang dipilih direrun: 45 KILLED, 0 kategori lainnya. Oracle menghasilkan 1.309 evidence count dan 340 hasil individual root-place/owner/loan. Shared CFG solver, subset bounded, dan direct-binding grammar tetap membatasi klaim. |
 | II. HIR production | PARTIAL | `strict-hir` membangun HIR, menjalankan verifier/Perify/constant folding/LLVM dan native executable. AST semantic/Perify tetap jalur default `compile()`, jadi HIR belum dipromosikan. |
-| III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/bool/teks/void, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. Float, char, struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
+| III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/f64/bool/teks/void, literal float finite, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. char, struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
 | IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
-| V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr; API vin/vfin/vfout/vferr belum punya grammar/signature yang terverifikasi di repository. |
+| V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr untuk i32/i64/f64/bool/teks; `vout`/`verr` bekerja, sementara `vin`/`vfin`/`vfout`/`vferr` belum punya grammar/signature terverifikasi. |
 | VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |
 | VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `doc` menghasilkan Markdown dari source graph yang lolos compile; `test` dan `lint` tetap belum tersedia karena belum ada kontrak source/expectation. |
 | VIII. UIS installer | NOT STARTED | Tidak ada paket distribusi/release manifest, signature, platform installer, GUI wizard, locale resources, upgrade/repair/uninstall logic. Tidak mengklaim dukungan 102 bahasa. |

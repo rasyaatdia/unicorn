@@ -252,6 +252,7 @@ fn type_name(ty: &vie_syntax::Type) -> &'static str {
         vie_syntax::Type::Void => "void",
         vie_syntax::Type::I32 => "i32",
         vie_syntax::Type::I64 => "i64",
+        vie_syntax::Type::F64 => "f64",
         vie_syntax::Type::Bool => "bool",
         vie_syntax::Type::Text => "teks",
     }
