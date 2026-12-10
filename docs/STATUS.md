@@ -213,3 +213,8 @@ Implementasi menambahkan model referensi bounded untuk empat BindingId dan tiga 
 ## Perify reborrow semantics resolution — 2026-12-11
 
 The reborrow contract for the current local-binding subset is explicitly documented in `PERIFY-REBORROW-SEMANTICS.md`. The historical child-read discrepancy was rooted in `LoanRegistry::check_access` treating an exclusive suspended ancestor as an unrelated overlapping loan when access was via its active child. The helper now excludes that via loan's ancestor chain; the AST CFG decision path already accepted child reads and rejected parent access while suspended. The reproduced helper case, direct/source evidence, and limitations are in `PERIFY-REBORROW-DISCREPANCY.md`. This helper-only repair does not change production AST decisions or HIR shadow status.
+
+
+## CLI documentation generation (2026-12-11)
+
+`vie doc <SUMBER.un|PROYEK>` kini memuat graph source dengan resolver yang sama seperti `check/build`, memvalidasi graph melalui compiler, dan menghasilkan Markdown signature fungsi ke stdout. Tes CLI mencakup signature dan penolakan compile yang gagal. Cakupan dokumentasi mengikuti tipe parser yang ada; doc-comment, visibility, dan agregat belum didukung. `vie test` dan `vie lint` tetap belum tersedia.

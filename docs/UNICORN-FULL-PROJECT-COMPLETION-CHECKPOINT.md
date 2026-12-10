@@ -4,6 +4,14 @@
 
 **PARTIAL.** Unicorn belum menjadi ekosistem bahasa yang selesai atau self-hosted. Implementasi dan bukti di bawah merujuk source repository saat checkpoint ini. Tidak ada perubahan grammar/API bahasa yang belum disahkan.
 
+## Delta implementasi setelah checkpoint HEAD `3d830ef`
+
+- CLI `vie doc <SUMBER.un|PROYEK>` menghasilkan dokumentasi Markdown dari graph `.un` yang telah lolos compile. Signature parameter/hasil memakai tipe yang tersedia pada frontend. Output dikirim ke stdout; belum ada komentar dokumentasi, visibility, atau tipe agregat untuk dirender.
+- Tes CLI mencakup signature berhasil dan penolakan program yang gagal semantic compile.
+- Verifikasi pada source baru: `cargo test --workspace` lulus sebelum CLI update akhir; `cargo test --workspace --no-default-features --features strict-hir` lulus sesudah update akhir (strict pipeline termasuk 6 tes CLI, 3 tes strict HIR, dan suite runtime/syntax/build).
+- Empat inventory mutasi dijalankan ulang terhadap source ini di workspace sementara: 18 MUT + 10 PRM + 9 RSM + 8 PCM; semua 45 KILLED, tidak ada survivor/invalid/equivalent/harness error. Traceable rerun 18 kasus disimpan di `tests/differential/P2.6_MUTATION_RERUN.toml`; empat bukti source-terbaru di `tests/differential/*CURRENT-3D830EF.toml`. Artefak historis validator dipertahankan tanpa mengubah denominator.
+- Formatting dan `cargo clippy --workspace --all-targets` lulus.
+
 ## Status per bagian
 
 | Bagian | Status | Keadaan aktual |
@@ -14,7 +22,7 @@
 | IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
 | V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr; API vin/vfin/vfout/vferr belum punya grammar/signature yang terverifikasi di repository. |
 | VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |
-| VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `test` tetap eksplisit belum tersedia karena tidak ada test syntax/expectation contract; `lint` dan `doc` belum diimplementasikan. |
+| VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `doc` menghasilkan Markdown dari source graph yang lolos compile; `test` dan `lint` tetap belum tersedia karena belum ada kontrak source/expectation. |
 | VIII. UIS installer | NOT STARTED | Tidak ada paket distribusi/release manifest, signature, platform installer, GUI wizard, locale resources, upgrade/repair/uninstall logic. Tidak mengklaim dukungan 102 bahasa. |
 | IX. VPM | NOT STARTED | Belum ada package metadata/lockfile/registry/cache/integrity implementation. Local module imports bukan package manager. |
 | X. Multi-target | PARTIAL | Host Android AArch64 native build/run diverifikasi. `clang --print-targets` menyediakan backend untuk arsitektur AArch64, ARM, x86/x86-64, RISC-V32/64; itu hanya ketersediaan backend LLVM, bukan target triple+ABI+linker+runtime support Unicorn. OS lain belum dibuild. |

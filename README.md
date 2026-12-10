@@ -24,6 +24,7 @@ cargo run -p vie -- build aplikasi
 cargo run -p vie -- run aplikasi
 cargo run -p vie -- clean aplikasi
 cargo run -p vie -- fmt contoh/halo.un
+cargo run -p vie -- doc contoh/halo.un
 cargo run -p vie -- check contoh/halo.un
 cargo run -p vie -- build contoh/halo.un -o target/halo
 ./target/halo
@@ -38,4 +39,4 @@ Pipeline dasar telah menghasilkan dan menjalankan executable ARM64 pada host pen
 
 ## Target dan scaffold
 
-`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie test`, `lint`, dan `doc` belum memiliki kontrak bahasa/toolchain yang disepakati; CLI tidak menampilkan sukses palsu untuk command tersebut.
+`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie doc` menghasilkan Markdown dari signature modul yang telah lolos pemeriksaan compiler, ke stdout. `vie test` dan `lint` belum memiliki kontrak source yang disepakati dan tetap menolak dengan pesan eksplisit.

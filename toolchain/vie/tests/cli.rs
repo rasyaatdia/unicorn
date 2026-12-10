@@ -118,3 +118,48 @@ fn repeated_native_builds_are_byte_identical_on_the_same_host() {
     std::fs::remove_dir_all(scratch).unwrap();
     assert_eq!(a, b, "same source/toolchain should produce identical bytes");
 }
+
+#[test]
+fn doc_generates_signatures_from_a_validated_module_graph() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-doc-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("main.un");
+    std::fs::write(&source, "modul contoh\nfungsi jumlah(a: i32, b: i64) hasil i64 { kembalikan b }\nfungsi utama() hasil void {}\n").unwrap();
+    let output = vie().arg("doc").arg(&source).output().expect("run vie doc");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let markdown = String::from_utf8(output.stdout).unwrap();
+    assert!(markdown.contains("Modul: `contoh`"));
+    assert!(markdown.contains("`fungsi jumlah(a: i32, b: i64) hasil i64`"));
+}
+
+#[test]
+fn doc_rejects_programs_that_fail_semantic_validation() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-doc-invalid-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("main.un");
+    std::fs::write(&source, "fungsi utama() hasil void { vout(tidak_ada) }\n").unwrap();
+    let output = vie().arg("doc").arg(&source).output().expect("run vie doc");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(!output.status.success());
+    assert!(!output.stderr.is_empty());
+    assert!(output.stdout.is_empty());
+}

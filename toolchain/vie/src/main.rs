@@ -6,7 +6,7 @@ use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
     eprintln!(
-        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK (belum tersedia: belum ada kontrak test source)\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doctor\n  vie version"
+        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK (belum tersedia: belum ada kontrak test source)\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
     );
     std::process::exit(2)
 }
@@ -120,6 +120,16 @@ mode = "debug"
         print!("{}", format_program(&ast));
         return Ok(());
     }
+    if command == "doc" {
+        if a.next().is_some() {
+            return Err("doc saat ini menulis Markdown ke stdout dan menerima satu input".into());
+        }
+        let (source, source_root) = source_and_root(&input)?;
+        let ast = load_sources(&source, &source_root).map_err(|e| e.to_string())?;
+        compile(&ast).map_err(|e| e.to_string())?;
+        print!("{}", render_docs(&ast));
+        return Ok(());
+    }
     if command == "clean" {
         let project = Project::load(&input).map_err(|e| e.to_string())?;
         let build = project.root.join(&project.output_directory);
@@ -191,6 +201,62 @@ mode = "debug"
     }
     Ok(())
 }
+fn source_and_root(input: &Path) -> Result<(PathBuf, PathBuf), String> {
+    if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+        let project = Project::load(input).map_err(|e| e.to_string())?;
+        let root = project.root.join("src");
+        Ok((project.source, root))
+    } else {
+        let root = input
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+            .to_path_buf();
+        Ok((input.to_path_buf(), root))
+    }
+}
+
+fn render_docs(program: &vie_syntax::Program) -> String {
+    let mut out = String::from("# Dokumentasi API Unicorn\n\n");
+    if let Some(module) = &program.modul {
+        out.push_str(&format!("Modul: `{module}`\n\n"));
+    }
+    if !program.imports.is_empty() {
+        out.push_str("## Impor\n\n");
+        for import in &program.imports {
+            out.push_str(&format!("- `{import}`\n"));
+        }
+        out.push('\n');
+    }
+    out.push_str("## Fungsi\n\n");
+    for function in &program.functions {
+        let params = function
+            .params
+            .iter()
+            .map(|p| format!("{}: {}", p.name, type_name(&p.ty)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out.push_str(&format!(
+            "### `{}`\n\n`fungsi {}({}) hasil {}`\n\n",
+            function.name,
+            function.name,
+            params,
+            type_name(&function.result)
+        ));
+    }
+    out
+}
+
+fn type_name(ty: &vie_syntax::Type) -> &'static str {
+    match ty {
+        vie_syntax::Type::Void => "void",
+        vie_syntax::Type::I32 => "i32",
+        vie_syntax::Type::I64 => "i64",
+        vie_syntax::Type::Bool => "bool",
+        vie_syntax::Type::Text => "teks",
+    }
+}
+
 fn clang() -> String {
     std::env::var("CLANG").unwrap_or_else(|_| "clang".into())
 }
