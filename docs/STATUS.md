@@ -255,3 +255,11 @@ Setelah karakter diintegrasikan, `cargo test --workspace` lulus 127 test dan str
 
 
 Setelah assertion builtin: `cargo test --workspace` 130 test PASS; strict-HIR 59 PASS; fmt dan Clippy PASS. 45/45 mutant KILLED pada source terkini dengan snapshot `tests/differential/*CURRENT-ASSERTION.toml`; validator 997 cases, contract, mega-contract, dan strict-HIR audit PASS.
+
+
+## Project formatter (2026-12-11)
+
+`vie fmt <SUMBER.un>` menulis hasil baku ke stdout; `vie fmt <SUMBER.un> --write` mengganti satu file, sedangkan `vie fmt <PROYEK> --write` memformat semua `.un` secara rekursif di `src/`. Seluruh file diparse/format sebelum penulisan dimulai; penggantian file menggunakan temporary sibling dan rename. CLI test memastikan format nested dan malformed source tidak mengubah file yang valid.
+
+
+Setelah project formatter, `cargo test --workspace` lulus 131 test dan strict-HIR 60 test; fmt, Clippy, dan git diff check lulus. Seluruh mutation 45/45 KILLED; hasil `tests/differential/*CURRENT-FMT.toml`; validators ownership/contract pass.

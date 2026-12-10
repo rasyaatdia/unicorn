@@ -6,7 +6,7 @@ use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
     eprintln!(
-        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie lint SUMBER.un|PROYEK\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
+        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un|PROYEK [--write]\n  vie lint SUMBER.un|PROYEK\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
     );
     std::process::exit(2)
 }
@@ -161,13 +161,43 @@ mode = "debug"
     }
     let input = PathBuf::from(a.next().unwrap_or_else(|| usage()));
     if command == "fmt" {
+        let write = match a.next().as_deref() {
+            None => false,
+            Some("--write") | Some("-w") => true,
+            Some(arg) => return Err(format!("argumen fmt tidak dikenal: {arg}")),
+        };
         if a.next().is_some() {
-            return Err("fmt saat ini menerima satu file source".into());
+            return Err("fmt menerima satu path dan opsi --write".into());
         }
-        let text = std::fs::read_to_string(&input)
-            .map_err(|e| format!("gagal membaca {}: {e}", input.display()))?;
-        let ast = parse(&text).map_err(|e| e.to_string())?;
-        print!("{}", format_program(&ast));
+        let sources = if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+            if !write {
+                return Err(
+                    "fmt proyek memerlukan --write; gunakan `vie fmt PROYEK --write`".into(),
+                );
+            }
+            let project = Project::load(&input).map_err(|e| e.to_string())?;
+            discover_tests(&project.root.join("src"))?
+        } else {
+            vec![input.clone()]
+        };
+        if sources.is_empty() {
+            return Err("tidak ada source `.un` untuk diformat".into());
+        }
+        let mut formatted = Vec::with_capacity(sources.len());
+        for source in sources {
+            let text = std::fs::read_to_string(&source)
+                .map_err(|e| format!("gagal membaca {}: {e}", source.display()))?;
+            let ast = parse(&text).map_err(|e| format!("{}: {e}", source.display()))?;
+            formatted.push((source, format_program(&ast)));
+        }
+        if write {
+            for (source, text) in &formatted {
+                atomic_write(source, text)?;
+            }
+            println!("{} source diformat", formatted.len());
+        } else {
+            print!("{}", formatted[0].1);
+        }
         return Ok(());
     }
     if command == "lint" {
@@ -288,6 +318,30 @@ mode = "debug"
     }
     Ok(())
 }
+
+fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let name = path
+        .file_name()
+        .ok_or_else(|| format!("path tanpa nama file: {}", path.display()))?;
+    let temp = parent.join(format!(
+        ".{}.vie-tmp-{}-{}",
+        name.to_string_lossy(),
+        std::process::id(),
+        NEXT_FORMAT_TEMP.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::write(&temp, content).map_err(|e| format!("gagal menulis {}: {e}", temp.display()))?;
+    if let Err(error) = std::fs::rename(&temp, path) {
+        let _ = std::fs::remove_file(&temp);
+        return Err(format!("gagal mengganti {}: {error}", path.display()));
+    }
+    Ok(())
+}
+static NEXT_FORMAT_TEMP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn discover_tests(root: &Path) -> Result<Vec<PathBuf>, String> {
     fn visit(dir: &Path, found: &mut Vec<PathBuf>) -> Result<(), String> {
         let entries =

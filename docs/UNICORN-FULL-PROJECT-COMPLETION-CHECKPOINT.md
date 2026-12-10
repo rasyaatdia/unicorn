@@ -32,6 +32,11 @@
 
 - Rerun semua 45 mutant terhadap source yang mencakup CLI runner ini: MUT 18, PRM 10, RSM 9, PCM 8 semuanya KILLED; snapshot `tests/differential/*CURRENT-VIE-TEST.toml`. Validator dataset 997 kasus, kontrak, mega-contract, dan strict-HIR audit lulus.
 
+## Delta project formatter setelah checkpoint `4da7b82`
+
+- `vie fmt` mempertahankan mode stdout untuk satu file, menambah `--write` untuk satu file, dan `--write` proyek untuk seluruh source `.un` di `src/` secara rekursif.
+- Seluruh project source diparse sebelum satu file diubah; test memastikan malformed source mencegah perubahan source lain. Setelah perubahan: 131 workspace test dan 60 strict-HIR test lulus; fmt/Clippy dan validator contract lulus. 45 mutation terbaru KILLED; snapshot `tests/differential/*CURRENT-FMT.toml`.
+
 ## Delta assertion `pastikan` setelah checkpoint `98b9d20`
 
 - `pastikan(bool)` bertipe `void`, arity/type diverifikasi di semantic/HIR, gagal melalui `llvm.trap`; condition hanya dievaluasi sekali. Nama fungsi dicadangkan.

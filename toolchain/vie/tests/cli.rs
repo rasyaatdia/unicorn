@@ -317,3 +317,61 @@ fn test_fails_when_un_program_assertion_traps() {
         "assertion failure must fail the suite"
     );
 }
+
+#[test]
+fn fmt_writes_all_project_sources_only_after_every_file_parses() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-fmt-project-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(root.join("src/nested")).unwrap();
+    std::fs::write(
+        root.join("project.vie"),
+        "[project]\nname = \"fmt_project\"\n[build]\ntarget = \"host\"\nmode = \"debug\"\n",
+    )
+    .unwrap();
+    let main_path = root.join("src/main.un");
+    let nested_path = root.join("src/nested/helper.un");
+    let original_main = "fungsi utama() hasil void { vout(1) }\n";
+    let original_nested = "fungsi helper() hasil i32 { kembalikan 2 }\n";
+    std::fs::write(&main_path, original_main).unwrap();
+    std::fs::write(&nested_path, original_nested).unwrap();
+    let preview = vie()
+        .args(["fmt", main_path.to_str().unwrap()])
+        .output()
+        .expect("run fmt preview");
+    assert!(preview.status.success());
+    assert_eq!(std::fs::read_to_string(&main_path).unwrap(), original_main);
+
+    let formatted = vie()
+        .args(["fmt", root.to_str().unwrap(), "--write"])
+        .output()
+        .expect("run project fmt");
+    assert!(
+        formatted.status.success(),
+        "{}",
+        String::from_utf8_lossy(&formatted.stderr)
+    );
+    assert_eq!(
+        std::fs::read_to_string(&main_path).unwrap(),
+        "fungsi utama() hasil void {\n    vout(1)\n}\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&nested_path).unwrap(),
+        "fungsi helper() hasil i32 {\n    kembalikan 2\n}\n"
+    );
+
+    std::fs::write(&main_path, original_main).unwrap();
+    std::fs::write(&nested_path, "fungsi (\n").unwrap();
+    let malformed = vie()
+        .args(["fmt", root.to_str().unwrap(), "--write"])
+        .output()
+        .expect("run fmt on malformed project");
+    assert!(!malformed.status.success());
+    assert_eq!(std::fs::read_to_string(&main_path).unwrap(), original_main);
+    let _ = std::fs::remove_dir_all(root);
+}
