@@ -1,0 +1,112 @@
+version = 1
+date = "2026-12-10"
+total = 9
+completed = 9
+
+# KILLED requires one target test to run and fail by assertion; baseline workspace suite passed.
+
+[[mutant]]
+id = "HMM-001"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "kolisi BindingId"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "   Compiling vie-syntax v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-syntax)\n   Compiling vie-stdlib v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-stdlib)\n   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.20s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (7196) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-CFG-019\", 1, 46)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; buat readA = vpin ownerA; buat readB = vpin ownerB; vout(readA); vout(readB); vakh readA; vakh readB; ownerA = 3; ownerB = 4 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-002"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "kolisi LoanId"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `vie-compiler` (lib) generated 1 warning (run `cargo fix --lib -p vie-compiler` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (7483) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-HIR-012\", 1, 89)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; buat readA = vpin ownerA; buat readB = vpin ownerB; vout(readA); vout(readB); vakh readA; vakh readB; ownerA = 3; ownerB = 4 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-003"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "relasi induk-anak loan salah"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (7780) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR lowering information loss\", ast_accepted: true, hir_accepted: true, ast_diagnostic: None, hir_diagnostic: None }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah parentA = vpinm ownerA; ubah parentB = vpinm ownerB; jika benar { buat childA = vpin parentA; vout(childA) } jika tidak {} parentA = 3; vakh parentA; parentB = 4; vakh parentB }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-004"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "cleanup satu loan mengakhiri semua loan"
+test = "independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --lib independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+detail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.61s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup stdout ----\n\nthread 'perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup' (8032) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:458:17:\nassertion `left == right` failed: multi-loan out edges=[[1], []] events=[[Create(0)], [EndId(1)]] node=1\n  left: Some(OracleState { may: {}, must: {0} })\n right: Some(OracleState { may: {0}, must: {0} })\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-005"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup scope terlalu dini"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `vie-compiler` (lib) generated 1 warning (run `cargo fix --lib -p vie-compiler` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (8294) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-LOAN-012\", 1, 191)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah parentA = vpinm ownerA; ubah parentB = vpinm ownerB; jika benar { buat childA = vpin parentA; vout(childA) } jika tidak {} parentA = 3; vakh parentA; parentB = 4; vakh parentB }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-006"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "merge may/must keliru"
+test = "independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --lib independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+detail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.37s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup stdout ----\n\nthread 'perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup' (8524) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:450:17:\nassertion `left == right` failed: multi-loan in edges=[[1, 2], [3], [3], []] events=[[Create(0)], [Create(1)], [], []] node=3\n  left: Some(OracleState { may: {0, 1}, must: {0, 1} })\n right: Some(OracleState { may: {0, 1}, must: {0} })\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.02s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-007"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup break dihilangkan"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.35s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (8827) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-LOAN-015\", 1, 201)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat loanA = vpin ownerA; buat loanB = vpin ownerB; jika benar { lanjutkan } jika tidak { hentikan } } ownerA = 7; ownerB = 8 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-008"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "owner beberapa binding tertukar"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `vie-compiler` (lib) generated 1 warning (run `cargo fix --lib -p vie-compiler` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.39s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (9105) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR lowering information loss\", ast_accepted: true, hir_accepted: true, ast_diagnostic: None, hir_diagnostic: None }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; buat readA = vpin ownerA; buat readB = vpin ownerB; vout(readA); vout(readB); vakh readA; vakh readB; ownerA = 3; ownerB = 4 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[[mutant]]
+id = "HMM-009"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup continue dihilangkan"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+classification = "target test ran and failed after mutation; baseline workspace test passed"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+detail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/hir-mut-reconcile-frymxi4e/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.45s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest hir_shadow_multi_owner_cleanup_and_binding_identity_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_multi_owner_cleanup_and_binding_identity_matrix stdout ----\n\nthread 'hir_shadow_multi_owner_cleanup_and_binding_identity_matrix' (9365) panicked at crates/vie-compiler/tests/pipeline.rs:514:9:\nmismatch=[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-LOAN-015\", 1, 201)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat loanA = vpin ownerA; buat loanB = vpin ownerB; jika benar { lanjutkan } jika tidak { hentikan } } ownerA = 7; ownerB = 8 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_multi_owner_cleanup_and_binding_identity_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_code = 101
+
+[summary]
+killed = 9
+survived = 0
+invalid = 0
+equivalent = 0
+score_denominator = 9

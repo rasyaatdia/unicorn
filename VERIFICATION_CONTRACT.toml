@@ -1,0 +1,27 @@
+contract_version = 1
+status = "IMPLEMENTED"
+
+[assumptions]
+borrower_escape = "NOT_SUPPORTED; local let-bound borrower only in current syntax"
+loan_identity = "Static LoanId per AST loan creation site; dynamic loop instances are not separately identified"
+place_model = "Source borrow lowering uses a direct BindingId with empty projections"
+cleanup = "Lexical cleanup emitted for normal scope exit, return, break, and continue; pipeline-only evidence"
+max_differential_reborrow_edges = 2
+closure_capture = "NOT_SUPPORTED"
+generic_lifetime = "NOT_SUPPORTED"
+
+[verified_cfg_bounds]
+state_flow_templates = ["linear", "diamond", "loop"]
+max_ops = 3
+branch_factor = 2
+state_flow_comparisons = 777
+linear_semantic_sequences = 182
+reborrow_scenarios = 10
+pipeline_regressions = 28
+
+[reverification_triggers]
+features = ["borrower escape/return/parameter", "closure capture", "generic lifetime", "dynamic place projection", "assignment of loan-bearing value", "change to lexical cleanup", "dynamic instance-sensitive loop behavior"]
+required = ["audit contract against AST and lowering", "extend independent oracle", "add differential manifest cases", "rerun mutation and quality gates", "regenerate VERIFICATION.md"]
+
+[sensitive_files]
+paths = ["crates/vie-syntax/src/lib.rs", "crates/vie-compiler/src/perify.rs", "crates/vie-compiler/src/perify/loan.rs", "crates/vie-compiler/src/perify/place.rs", "crates/vie-compiler/src/perify/loan_oracle.rs", "crates/vie-compiler/tests/pipeline.rs", "tests/differential/MANIFEST.toml", "tests/differential/GENERATOR.toml", "VERIFICATION_CONTRACT.toml"]

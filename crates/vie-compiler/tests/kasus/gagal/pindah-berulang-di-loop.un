@@ -1,0 +1,7 @@
+// DIAGNOSTIK: VUE-PERIFY-001
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    selama benar {
+        buat tujuan: teks = vlih sumber
+    }
+}

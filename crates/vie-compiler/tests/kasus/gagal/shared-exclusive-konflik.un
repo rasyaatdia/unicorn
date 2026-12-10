@@ -1,0 +1,6 @@
+// DIAGNOSTIK: VUE-LOAN-010
+fungsi utama() hasil void {
+    ubah nama = "Unicorn"
+    ubah tulis = vpinm nama
+    buat baca = vpin nama
+}

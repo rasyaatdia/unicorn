@@ -1,0 +1,10 @@
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    jika benar {
+        buat tujuan: teks = vlih sumber
+        vout(tujuan)
+    } jika tidak {
+        buat tujuan: teks = vlih sumber
+        vout(tujuan)
+    }
+}

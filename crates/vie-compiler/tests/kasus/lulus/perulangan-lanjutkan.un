@@ -1,0 +1,10 @@
+fungsi utama() hasil void {
+    ubah hitung: i32 = 0
+    selama hitung < 4 {
+        hitung = hitung + 1
+        jika hitung == 2 {
+            lanjutkan
+        }
+        vout(hitung)
+    }
+}

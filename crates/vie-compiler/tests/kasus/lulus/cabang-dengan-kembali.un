@@ -1,0 +1,8 @@
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    jika salah {
+        buat tujuan: teks = vlih sumber
+        kembalikan
+    }
+    vout(sumber)
+}

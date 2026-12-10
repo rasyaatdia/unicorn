@@ -1,0 +1,8 @@
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    selama benar {
+        buat tujuan: teks = vlih sumber
+        vout(tujuan)
+        hentikan
+    }
+}

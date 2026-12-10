@@ -1,0 +1,70 @@
+record_version = 1
+model_version = "NOT_AVAILABLE"
+generator_source = "crates/vie-compiler/src/perify/loan_oracle.rs"
+ordering = "Deterministic: source-array order; then nested loops in the exact alphabet order below. No random seed."
+id_policy = "IDs derive from template and sequence indices; never reuse a retired ID. Retain retired cases with status DEPRECATED."
+
+[state_flow_cfg]
+generator_version = "p2.3-v1"
+max_ops = 3
+max_nesting = 0
+branch_factor = 2
+event_types = ["Shared", "Exclusive", "End", "ReadOwner", "WriteOwner", "MoveOwner"]
+cfg_templates = [
+  "linear: edges [[1], []]",
+  "diamond: edges [[1, 2], [3], [3], []]",
+  "loop: edges [[1], [2, 3], [1], []]",
+]
+total_generated = 777
+total_executed = 777
+sequence_count_per_template = 259
+initial_setup_ops = 0
+sequence_rule = "All sequences of lengths 0 through 3 over event_types, in prefix order; events distributed round-robin by event index over blocks."
+source_test = "perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle"
+id_rule = "DIFF-CFG-(template_index * 259 + sequence_index + 1), both indices zero-based."
+
+[linear_semantics]
+generator_version = "p2.4-v1"
+max_ops = 2
+max_nesting = 0
+branch_factor = 0
+event_types = [
+  "BorrowSharedRoot", "BorrowExclusiveRoot", "EndLoan0",
+  "OwnerRead", "OwnerWrite", "OwnerMove",
+  "BorrowerRead0", "BorrowerWrite0", "BorrowerMove0",
+]
+cfg_templates = ["single straight-line function source"]
+total_generated = 182
+total_executed = 182
+initial_setup_ops = 1
+initial_states = ["Shared root", "Exclusive root"]
+ordering = "Shared initial then Exclusive initial; within each, empty sequence, every one-event sequence, then ordered pairs with first event outermost."
+source_test = "perify::loan_oracle::independent_semantic_oracle_differentially_checks_linear_operations"
+id_rule = "DIFF-LIN-(initial_index * 91 + sequence_index + 1), both indices zero-based."
+
+[reborrow_scenarios]
+generator_version = "p2.4-v1"
+max_ops = 6
+max_nesting = 2
+branch_factor = 0
+event_types = ["Borrow", "EndLoan", "OwnerRead", "BorrowerRead", "BorrowerWrite"]
+cfg_templates = ["10 fixed semantic scenarios, array order in independent_oracle_differentially_checks_reborrow_and_suspension"]
+total_generated = 10
+total_executed = 10
+initial_setup_ops = 1
+ordering = "Fixed case array order; no random seed. max_nesting counts parent-to-child edges (root, child, grandchild = 2)."
+source_test = "perify::loan_oracle::independent_oracle_differentially_checks_reborrow_and_suspension"
+id_rule = "DIFF-REB-(fixed case array index + 1), zero-based source index."
+
+[pipeline_regressions]
+generator_version = "not_generated"
+max_ops = "NOT_APPLICABLE"
+max_nesting = 2
+branch_factor = 2
+event_types = ["Borrow", "Reborrow", "EndLoan", "OwnerAccess", "BorrowerAccess", "ScopeExit", "Return", "Break", "Continue", "Branch", "Loop"]
+cfg_templates = ["static source cases in two pipeline matrix tests"]
+total_generated = "NOT_APPLICABLE"
+total_executed = 28
+ordering = "First matrix array order, then cleanup matrix array order. max_nesting counts parent-child reborrow edges/control constructs; deepest listed cases have two levels."
+source_test = "crates/vie-compiler/tests/pipeline.rs::p24_reborrow_parent_state_and_borrowing_matrix; p24_scope_and_control_flow_cleanup_matrix"
+id_rule = "Separate DIFF-PIPE and DIFF-CLEAN prefixes; one-based array case index."

@@ -1,0 +1,24 @@
+# Rust build output and native artifacts
+/target/
+**/target/
+**/build/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local tool caches
+__pycache__/
+.pytest_cache/
+.DS_Store

@@ -1,0 +1,6 @@
+modul aplikasi
+masukan <hitung>
+
+fungsi utama() hasil void {
+    vout(hitung(40, 2))
+}

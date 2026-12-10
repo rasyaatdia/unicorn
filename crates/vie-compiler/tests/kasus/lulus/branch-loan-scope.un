@@ -1,0 +1,9 @@
+fungsi utama() hasil void {
+    ubah nama = "Unicorn"
+    jika benar {
+        buat baca = vpin nama
+        vout(baca)
+    } jika tidak {
+    }
+    nama = "Baru"
+}

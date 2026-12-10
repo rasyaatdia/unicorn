@@ -1,0 +1,111 @@
+version = 1
+date = "2026-12-11"
+total = 9
+completed = 9
+
+
+[[mutant]]
+id = "PRM-001"
+source = "crates/vie-compiler/src/perify/place.rs"
+rule = "owner/root identity overlap filter"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (6782) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9: | assertion `left == right` failed | left: Overlapping | right: Disjoint | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (6782) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9:\nassertion `left == right` failed\n  left: Overlapping\n right: Disjoint\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-002"
+source = "crates/vie-compiler/src/perify/place.rs"
+rule = "tuple-place disjoint filtering"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7055) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9: | assertion `left == right` failed | left: Overlapping | right: Disjoint | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7055) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9:\nassertion `left == right` failed\n  left: Overlapping\n right: Disjoint\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-003"
+source = "crates/vie-compiler/src/perify/place.rs"
+rule = "unproved field disjointness"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7372) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9: | assertion `left == right` failed | left: Disjoint | right: Unknown | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7372) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3056:9:\nassertion `left == right` failed\n  left: Disjoint\n right: Unknown\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-004"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "shared/exclusive borrow conflict"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7610) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3099:5: | assertion failed: registry.borrow(production_loan(&exclusive, 2), | &production_layout(&layout)).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+output_tail = "test perify::loan_oracle::independent_place_and_reborrow_contract_matrix ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7610) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3099:5:\nassertion failed: registry.borrow(production_loan(&exclusive, 2),\n        &production_layout(&layout)).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-005"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "parent-child borrower relation"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7878) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3197:5: | assertion failed: tree_registry.borrow(production_loan(&child, 1), | &production_layout(&layout)).is_ok() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace | "
+output_tail = "test perify::loan_oracle::independent_place_and_reborrow_contract_matrix ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (7878) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3197:5:\nassertion failed: tree_registry.borrow(production_loan(&child, 1),\n        &production_layout(&layout)).is_ok()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-006"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "parent suspension on child creation"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8133) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3202:5: | assertion `left == right` failed | left: Active | right: Suspended | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8133) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3202:5:\nassertion `left == right` failed\n  left: Active\n right: Suspended\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-007"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "parent recovery after final child termination"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8346) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3222:5: | assertion `left == right` failed | left: Suspended | right: Active | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8346) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3222:5:\nassertion `left == right` failed\n  left: Suspended\n right: Active\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-008"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "invalid shared-to-exclusive reborrow"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8576) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3333:5: | assertion failed: invalid_registry.borrow(production_loan(&ref_loan(1, 2, base.clone(), | RefKind::Exclusive, Some(0)), 1), | &production_layout(&layout)).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8576) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3333:5:\nassertion failed: invalid_registry.borrow(production_loan(&ref_loan(1, 2, base.clone(),\n                    RefKind::Exclusive, Some(0)), 1),\n        &production_layout(&layout)).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PRM-009"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "parent end before child cleanup"
+test = "independent_place_and_reborrow_contract_matrix"
+command = "cargo test -p vie-compiler --lib independent_place_and_reborrow_contract_matrix"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8833) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3219:5: | assertion failed: tree_registry.end(LoanId(0)).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan_oracle::independent_place_and_reborrow_contract_matrix ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::independent_place_and_reborrow_contract_matrix stdout ----\n\nthread 'perify::loan_oracle::independent_place_and_reborrow_contract_matrix' (8833) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3219:5:\nassertion failed: tree_registry.end(LoanId(0)).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_place_and_reborrow_contract_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 57 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[summary]
+killed = 9
+survived = 0
+invalid = 0
+equivalent = 0
+harness_error = 0

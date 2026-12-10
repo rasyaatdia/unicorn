@@ -1,0 +1,6 @@
+// DIAGNOSTIK: VUE-LOAN-015
+fungsi utama() hasil void {
+    buat nama = "Unicorn"
+    buat baca = vpin nama
+    buat hilang = vlih nama
+}

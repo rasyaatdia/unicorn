@@ -1,0 +1,247 @@
+version = 1
+date = "2026-12-11"
+source_inventory = "tests/differential/mutation_suite.py; 18 recorded mutants"
+total = 18
+completed = 18
+
+
+[[mutant]]
+id = "MUT-001"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Ended-parent reborrow validation"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (16913) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-012: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-syntax v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-syntax)\n   Compiling vie-stdlib v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-stdlib)\n   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.19s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (16913) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-012: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-002"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Definitely-active parent validation at branch merge"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (17207) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-014: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.58s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (17207) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-014: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-003"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Shared/exclusive creation conflict"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (17510) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-002: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.53s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (17510) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-002: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-004"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Exclusive creation conflict"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (17920) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-002: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.75s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (17920) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-002: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-005"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Nested exclusive reborrow ancestor exemption"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (18205) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-010: manifest field mismatch: observed_diagnostics = [\"VUE-LOAN-010\"] | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "     |\n1220 | fn is_loan_ancestor(cfg: &ControlFlowGraph, ancestor: LoanId, loan: &Loan) -> bool {\n     |    ^^^^^^^^^^^^^^^^\n     |\n     = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `vie-compiler` (lib) generated 1 warning\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.94s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (18205) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-010: manifest field mismatch: observed_diagnostics = [\"VUE-LOAN-010\"]\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.05s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-006"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Shared sibling reborrow exemption"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (18749) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-013: manifest field mismatch: observed_decision = \"reject\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.62s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (18749) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-013: manifest field mismatch: observed_decision = \"reject\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.03s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-007"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Parent suspension during shared child"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (19219) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-010: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.04s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (19219) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-010: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-008"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "EndLoan must preserve unrelated loans"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (19495) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-016: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (19495) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-016: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.07s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-009"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Borrower definitely-active availability"
+test = "loan_conflicts_are_rejected_by_cfg_dataflow"
+command = "cargo test -p vie-compiler --test pipeline loan_conflicts_are_rejected_by_cfg_dataflow"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'loan_conflicts_are_rejected_by_cfg_dataflow' (19797) panicked at crates/vie-compiler/tests/pipeline.rs:640:38: | konflik loan harus ditolak: IrModule { functions: [IrFunction { source: Function { name: \"utama\", params: [], result: Void, body: [Let { name: \"nama\", mutable: false, ty: Some(Text), value: Text(\"Unicorn\", Span { mulai: 40, akhir: 49, baris: 1, kolom: 41 }), span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 } }, Let { name: \"baca\", mutable: false, ty: Some(Text), value: Borrow { mutable: false, value: Name(\"nama\", Span { mulai: 72, akhir: 76, baris: 1, kolom: 73 }), span: Span { mulai: 63, akhir: 71, baris: 1, kolom: 64 } }, span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 } }, EndBorrow { name: \"baca\", span: Span { mulai: 78, akhir: 84, baris: 1, kolom: 79 } }, Print(Name(\"baca\", Span { mulai: 96, akhir: 100, baris: 1, kolom: 97 }), Span { mulai: 91, akhir: 95, baris: 1, kolom: 92 })], span: Span { mulai: 0, akhir: 6, baris: 1, kolom: 1 } }, signature: Signature { params: [], result: Void } }], hir: HirModule { id: 0, modul: None, imports: [], functions: [HirFunction { id: 1, name: \"utama\", params: [], result: Void, body: HirBlock { id: 2, statements: [HirStmt { id: 3, span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 }, kind: Let { binding: HirBinding { id: 0, name: \"nama\", ty: Text, mutable: false, loan_id: None, span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 } }, value: HirExpr { id: 4, ty: Text, span: Span { mulai: 40, akhir: 49, baris: 1, kolom: 41 }, kind: Text(\"Unicorn\") } } }, HirStmt { id: 5, span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 }, kind: Let { binding: HirBinding { id: 1, name: \"baca\", ty: Text, mutable: false, loan_id: Some(0), span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 } }, value: HirExpr { id: 7, ty: Text, span: Span { mulai: 63, akhir: 71, baris: 1, kolom: 64 }, kind: Borrow { mutable: false, value: HirExpr { id: 6, ty: Text, span: Span { mulai: 72, akhir: 76, baris: 1, kolom: 73 }, kind: Local(0) } } } } }, HirStmt { id: 8, span: Span { mulai: 78, akhir: 84, baris: 1, kolom: 79 }, kind: EndBorrow { binding: 1 } }, HirStmt { id: 9, span: Span { mulai: 91, akhir: 95, baris: 1, kolom: 92 }, kind: Print(HirExpr { id: 10, ty: Text, span: Span { mulai: 96, akhir: 100, baris: 1, kolom: 97 }, kind: Local(1) }) }] }, span: Span { mulai: 0, akhir: 6, baris: 1, kolom: 1 } }] } } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest loan_conflicts_are_rejected_by_cfg_dataflow ... FAILED\n\nfailures:\n\n---- loan_conflicts_are_rejected_by_cfg_dataflow stdout ----\n\nthread 'loan_conflicts_are_rejected_by_cfg_dataflow' (19797) panicked at crates/vie-compiler/tests/pipeline.rs:640:38:\nkonflik loan harus ditolak: IrModule { functions: [IrFunction { source: Function { name: \"utama\", params: [], result: Void, body: [Let { name: \"nama\", mutable: false, ty: Some(Text), value: Text(\"Unicorn\", Span { mulai: 40, akhir: 49, baris: 1, kolom: 41 }), span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 } }, Let { name: \"baca\", mutable: false, ty: Some(Text), value: Borrow { mutable: false, value: Name(\"nama\", Span { mulai: 72, akhir: 76, baris: 1, kolom: 73 }), span: Span { mulai: 63, akhir: 71, baris: 1, kolom: 64 } }, span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 } }, EndBorrow { name: \"baca\", span: Span { mulai: 78, akhir: 84, baris: 1, kolom: 79 } }, Print(Name(\"baca\", Span { mulai: 96, akhir: 100, baris: 1, kolom: 97 }), Span { mulai: 91, akhir: 95, baris: 1, kolom: 92 })], span: Span { mulai: 0, akhir: 6, baris: 1, kolom: 1 } }, signature: Signature { params: [], result: Void } }], hir: HirModule { id: 0, modul: None, imports: [], functions: [HirFunction { id: 1, name: \"utama\", params: [], result: Void, body: HirBlock { id: 2, statements: [HirStmt { id: 3, span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 }, kind: Let { binding: HirBinding { id: 0, name: \"nama\", ty: Text, mutable: false, loan_id: None, span: Span { mulai: 28, akhir: 32, baris: 1, kolom: 29 } }, value: HirExpr { id: 4, ty: Text, span: Span { mulai: 40, akhir: 49, baris: 1, kolom: 41 }, kind: Text(\"Unicorn\") } } }, HirStmt { id: 5, span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 }, kind: Let { binding: HirBinding { id: 1, name: \"baca\", ty: Text, mutable: false, loan_id: Some(0), span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 } }, value: HirExpr { id: 7, ty: Text, span: Span { mulai: 63, akhir: 71, baris: 1, kolom: 64 }, kind: Borrow { mutable: false, value: HirExpr { id: 6, ty: Text, span: Span { mulai: 72, akhir: 76, baris: 1, kolom: 73 }, kind: Local(0) } } } } }, HirStmt { id: 8, span: Span { mulai: 78, akhir: 84, baris: 1, kolom: 79 }, kind: EndBorrow { binding: 1 } }, HirStmt { id: 9, span: Span { mulai: 91, akhir: 95, baris: 1, kolom: 92 }, kind: Print(HirExpr { id: 10, ty: Text, span: Span { mulai: 96, akhir: 100, baris: 1, kolom: 97 }, kind: Local(1) }) }] }, span: Span { mulai: 0, akhir: 6, baris: 1, kolom: 1 } }] } }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    loan_conflicts_are_rejected_by_cfg_dataflow\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-010"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner write permission"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (20079) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-007: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.60s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (20079) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-007: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-011"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner move permission"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (20335) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-008: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (20335) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-008: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-012"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Ended parent validation in registry API"
+test = "ended_parent_cannot_be_reborrowed"
+command = "cargo test -p vie-compiler --lib ended_parent_cannot_be_reborrowed"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::ended_parent_cannot_be_reborrowed' (20597) panicked at crates/vie-compiler/src/perify/loan.rs:357:9: | assertion failed: registry.borrow(child, &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.14s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan::tests::ended_parent_cannot_be_reborrowed ... FAILED\n\nfailures:\n\n---- perify::loan::tests::ended_parent_cannot_be_reborrowed stdout ----\n\nthread 'perify::loan::tests::ended_parent_cannot_be_reborrowed' (20597) panicked at crates/vie-compiler/src/perify/loan.rs:357:9:\nassertion failed: registry.borrow(child, &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::ended_parent_cannot_be_reborrowed\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+
+[[mutant]]
+id = "MUT-013"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Parent suspension access guard"
+test = "suspended_ended_and_moved_through_borrowers_are_rejected"
+command = "cargo test -p vie-compiler --lib suspended_ended_and_moved_through_borrowers_are_rejected"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (20825) panicked at crates/vie-compiler/src/perify/loan.rs:296:9: | assertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(0)), &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected ... FAILED\n\nfailures:\n\n---- perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected stdout ----\n\nthread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (20825) panicked at crates/vie-compiler/src/perify/loan.rs:296:9:\nassertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(0)), &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+
+[[mutant]]
+id = "MUT-014"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Scope cleanup emission"
+test = "p24_scope_and_control_flow_cleanup_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_scope_and_control_flow_cleanup_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_scope_and_control_flow_cleanup_matrix' (21084) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-CLEAN-001: manifest field mismatch: observed_decision = \"reject\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "    |\n537 |         let depth = self.scopes.len() - 1;\n    |             ^^^^^ help: if this is intentional, prefix it with an underscore: `_depth`\n    |\n    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default\n\nwarning: `vie-compiler` (lib) generated 1 warning (run `cargo fix --lib -p vie-compiler` to apply 1 suggestion)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.54s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_scope_and_control_flow_cleanup_matrix ... FAILED\n\nfailures:\n\n---- p24_scope_and_control_flow_cleanup_matrix stdout ----\n\nthread 'p24_scope_and_control_flow_cleanup_matrix' (21084) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-CLEAN-001: manifest field mismatch: observed_decision = \"reject\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_scope_and_control_flow_cleanup_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-015"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "May-active branch merge"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+command = "cargo test -p vie-compiler --lib bounded_cfgs_match_independent_whole_graph_oracle"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle' (21312) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:311:17: | assertion `left == right` failed: DIFF-CFG-269; edges=[[1, 2], [3], [3], []], events=[[Shared], [End], [], []], node=3 | left: Some(LoanFlow { maybe_active: {}, definitely_active: {} }) | right: Some(LoanFlow { maybe_active: {LoanId(0)}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.80s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle stdout ----\n\nthread 'perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle' (21312) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:311:17:\nassertion `left == right` failed: DIFF-CFG-269; edges=[[1, 2], [3], [3], []], events=[[Shared], [End], [], []], node=3\n  left: Some(LoanFlow { maybe_active: {}, definitely_active: {} })\n right: Some(LoanFlow { maybe_active: {LoanId(0)}, definitely_active: {} })\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.08s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+
+[[mutant]]
+id = "MUT-016"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Loop back-edge worklist propagation"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+command = "cargo test -p vie-compiler --lib bounded_cfgs_match_independent_whole_graph_oracle"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle' (21549) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:311:17: | assertion `left == right` failed: DIFF-CFG-001; edges=[[1], []], events=[[], []], node=1 | left: None | right: Some(LoanFlow { maybe_active: {}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.83s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle ... FAILED\n\nfailures:\n\n---- perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle stdout ----\n\nthread 'perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle' (21549) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:311:17:\nassertion `left == right` failed: DIFF-CFG-001; edges=[[1], []], events=[[], []], node=1\n  left: None\n right: Some(LoanFlow { maybe_active: {}, definitely_active: {} })\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+
+[[mutant]]
+id = "MUT-017"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner read under exclusive loan"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'p24_reborrow_parent_state_and_borrowing_matrix' (21844) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-006: manifest field mismatch: observed_decision = \"accept\" | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.24s\n     Running tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db)\n\nrunning 1 test\ntest p24_reborrow_parent_state_and_borrowing_matrix ... FAILED\n\nfailures:\n\n---- p24_reborrow_parent_state_and_borrowing_matrix stdout ----\n\nthread 'p24_reborrow_parent_state_and_borrowing_matrix' (21844) panicked at crates/vie-compiler/tests/pipeline.rs:44:9:\nDIFF-PIPE-006: manifest field mismatch: observed_decision = \"accept\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    p24_reborrow_parent_state_and_borrowing_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+
+[[mutant]]
+id = "MUT-018"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Borrower move permission"
+test = "exclusive_denies_owner_access_but_allows_borrower_read_and_write"
+command = "cargo test -p vie-compiler --lib exclusive_denies_owner_access_but_allows_borrower_read_and_write"
+historical_p25 = "KILLED"
+historical_p26 = "KILLED"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write' (22106) panicked at crates/vie-compiler/src/perify/loan.rs:253:9: | assertion failed: r.check_access(&p(1), Access::Move, Some(LoanId(0)), &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+exit_status = 101
+output_tail = "   Compiling vie-compiler v0.1.0 (/data/data/com.termux/files/home/VieUnicorn-Project/Unicorn/perify-inventory-audit-hhqekjjf/workspace/crates/vie-compiler)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.48s\n     Running unittests src/lib.rs (target/debug/deps/vie_compiler-a34d17946b2c41b0)\n\nrunning 1 test\ntest perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write ... FAILED\n\nfailures:\n\n---- perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write stdout ----\n\nthread 'perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write' (22106) panicked at crates/vie-compiler/src/perify/loan.rs:253:9:\nassertion failed: r.check_access(&p(1), Access::Move, Some(LoanId(0)), &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+
+[summary]
+killed = 18
+survived = 0
+invalid = 0
+equivalent = 0
+harness_error = 0

@@ -1,0 +1,8 @@
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    jika benar {
+        vout(sumber)
+    } jika tidak {
+        vout(sumber)
+    }
+}

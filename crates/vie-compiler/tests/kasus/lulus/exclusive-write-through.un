@@ -1,0 +1,7 @@
+fungsi utama() hasil void {
+    ubah nama = 1
+    ubah tulis = vpinm nama
+    tulis = 2
+    vakh tulis
+    vout(nama)
+}

@@ -1,0 +1,7 @@
+modul halo
+
+fungsi utama() hasil void {
+    buat angka = 8 + 8
+    vout("Halo dari Unicorn")
+    vout(angka)
+}

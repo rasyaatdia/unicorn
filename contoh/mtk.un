@@ -1,0 +1,11 @@
+modul demo_matematika
+
+fungsi utama() hasil void {
+    mtk.tambah(8, 8)
+        hasil vout()
+    selesai
+
+    mtk.kurang(8, 8)
+        hasil vout()
+    selesai
+}

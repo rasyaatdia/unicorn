@@ -1,0 +1,10 @@
+[package]
+name = "vie-compiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vie-syntax = { path = "../vie-syntax" }
+
+vie-stdlib = { path = "../vie-stdlib" }

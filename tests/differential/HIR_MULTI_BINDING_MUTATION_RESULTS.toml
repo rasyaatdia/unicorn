@@ -1,0 +1,82 @@
+version = 1
+total = 9
+completed = 9
+
+[[mutant]]
+id = "HMM-001"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "kolisi BindingId"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101; B; ownerA = 3; ownerB = 4 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-002"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "kolisi LoanId"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101; B; ownerA = 3; ownerB = 4 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-003"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "relasi induk-anak loan salah"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101; parentB = 4; vakh parentB } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-004"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "cleanup satu loan mengakhiri semua loan"
+test = "independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+status = "KILLED"
+evidence = "exit=101; 0} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HMM-005"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup scope terlalu dini"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101; parentB = 4; vakh parentB } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-006"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "merge may/must keliru"
+test = "independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup"
+status = "KILLED"
+evidence = "exit=101; 0} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 55 filtered out; finished in 0.03s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HMM-007"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup break dihilangkan"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101;  } ownerA = 7; ownerB = 8 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-008"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "owner beberapa binding tertukar"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101; B; ownerA = 3; ownerB = 4 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HMM-009"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "cleanup continue dihilangkan"
+test = "hir_shadow_multi_owner_cleanup_and_binding_identity_matrix"
+status = "KILLED"
+evidence = "exit=101;  } ownerA = 7; ownerB = 8 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_multi_owner_cleanup_and_binding_identity_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[summary]
+killed = 9
+survived = 0
+invalid = 0
+equivalent = 0
+score_denominator = 9

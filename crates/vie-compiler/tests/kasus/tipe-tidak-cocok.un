@@ -1,0 +1,4 @@
+// DIAGNOSTIK: VUE-TYPE-001
+fungsi utama() hasil void {
+    buat angka: i32 = benar
+}

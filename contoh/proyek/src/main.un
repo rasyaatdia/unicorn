@@ -1,0 +1,5 @@
+modul contoh_proyek
+
+fungsi utama() hasil void {
+    vout("Proyek Unicorn berhasil dibangun")
+}

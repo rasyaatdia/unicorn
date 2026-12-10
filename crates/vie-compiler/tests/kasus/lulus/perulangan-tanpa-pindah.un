@@ -1,0 +1,8 @@
+fungsi utama() hasil void {
+    buat sumber: teks = "data"
+    ubah hitung: i32 = 0
+    selama hitung < 2 {
+        vout(sumber)
+        hitung = hitung + 1
+    }
+}

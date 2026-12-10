@@ -1,0 +1,27 @@
+# Matriks Pemetaan AST, HIR, dan Codegen LLVM
+
+Matriks ini mencatat audit backend AST sebelum migrasi dan menjadi checklist regresi backend HIR-native.
+
+| AST construct | HIR construct | Perilaku LLVM lama | Tes pembuktian |
+|---|---|---|---|
+| `Program` dan daftar fungsi | `HirModule`, `HirFunction` | Emit satu fungsi per simbol; wrapper native memanggil `utama` | `native_ir_has_entry`, `program_valid_dilink_dan_dijalankan_native`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Parameter dan tipe hasil | `HirBinding` parameter, `HirFunction.result` | Parameter ABI ditaruh ke slot lokal; assignment parameter ditolak codegen lama (VUE-CG-002); tipe hasil menjadi return LLVM | `hir_lowering_preserves_types_bindings_spans_and_control_flow`, `differential_backend_menjaga_diagnostic_parameter_assignment_lama`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Deklarasi local | `HirStmtKind::Let` | Alokasi slot; ekspresi `Borrow` mengalias slot owner | `borrow_surface_compiles_and_runs_natively`, `hir_mempertahankan_operasi_perify_dan_native_berperilaku_sama`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Assignment | `HirStmtKind::Assign` dengan `BindingId` target | RHS dievaluasi sekali dan nilai yang sama disimpan; assignment ke borrower menulis ke slot owner | `native_executable_mempertahankan_scope_shadowing_dan_return_branch`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Integer, bool, teks | `HirExprKind::{Int,Bool,Text}` | Immediate value, `i1`, dan global string UTF-8 | `native_i64_literal_runs`, `native_executable_runs`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Local reference | `HirExprKind::Local(BindingId)` | Load dari slot/alias storage | `native_executable_mempertahankan_scope_shadowing_dan_return_branch`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Panggilan fungsi | `HirExprKind::Call` | Call simbol `@vie_<nama>` menurut signature | `native_executable_runs`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Unary | `HirExprKind::Unary` | Negasi integer atau `xor i1` untuk negasi boolean | `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Binary | `HirExprKind::Binary` | Aritmetika integer, perbandingan `icmp`, logika `and/or` | `i32_constant_folding_wraps_at_32_bits`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Pemindahan/peminjaman | `HirExprKind::{Move,Borrow}` | Tidak menghasilkan instruksi tambahan; borrow langsung berbagi slot owner | `hir_mempertahankan_operasi_perify_dan_native_berperilaku_sama`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Akhir peminjaman | `HirStmtKind::EndBorrow` | Tidak menghasilkan instruksi native | `hir_mempertahankan_operasi_perify_dan_native_berperilaku_sama`, tes Perify pipeline, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Output/error stream | `HirStmtKind::{Print,PrintErr}` | `printf`/`fprintf(stderr,...)`, format sesuai tipe | `native_error_stream_runs`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Intrinsic/library chain | `HirStmtKind::LibraryCall` | Intrinsic registry diturunkan ke operasi LLVM lalu dicetak | pipeline `mtk` dan `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Cabang | `HirStmtKind::If` dan dua `HirBlock` | `br i1`, blok yes/no, dan merge kecuali kedua jalur terminated | `native_executable_mempertahankan_scope_shadowing_dan_return_branch`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Loop, break, continue | `HirStmtKind::{Loop,Break,Continue}` | Header, body, exit block dan branch ke tujuan loop | `native_loop_runs`, fixture loop pipeline, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Return | `HirStmtKind::Return` | Return bertipe atau `ret void`; nilai wajib sesuai fungsi | `hir_verifier_menolak_kendali_loop_dan_jalur_return_yang_tidak_valid`, `differential_backend_ast_dan_hir_mencakup_konstruksi_codegen` |
+| Source location | `span` pada fungsi/statement/expression/binding | Diagnostic codegen membawa baris/kolom span HIR | tes diagnostic compiler dan HIR lowering |
+
+Parameter tidak memiliki penanda mutability pada grammar (`Param` hanya menyimpan nama, tipe, dan span); semantic analysis/lowering memperlakukan parameter sebagai mutable. Kedua backend kini membuat slot mutable dan mendukung assignment parameter. Sebelumnya, backend AST memanggil `expr(rhs)` sekali untuk memeriksa tipe dan sekali lagi untuk memperoleh nilai, sehingga efek samping RHS berulang; backend HIR sementara meniru bug tersebut demi parity. Kini keduanya memakai satu hasil evaluasi. Differential suite memuat 18 program dan membandingkan output, stderr, serta status executable; perbedaan bug lama tidak lagi dijadikan parity yang diharapkan. AST `modul` dan `imports` tidak memengaruhi LLVM lowering saat ini; loader dan resolver sudah menyatukan fungsi source sebelum codegen. `HirBlock` merepresentasikan scope bertingkat. Target parity dinilai dari keberhasilan verifikasi LLVM oleh Clang, output, stderr, dan status executable, bukan kesamaan teks temporer LLVM.
+
+`llvm_codegen_hir_tidak_membaca_ast_adapter` mengosongkan body adapter setelah compile lalu memastikan backend HIR tetap mengeluarkan LLVM, sementara backend AST pembanding menolak adapter yang sudah tidak cocok.

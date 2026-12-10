@@ -1,0 +1,11 @@
+[package]
+name = "vie"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+vie-syntax = { path = "../../crates/vie-syntax" }
+vie-compiler = { path = "../../crates/vie-compiler" }
+
+vie-build = { path = "../../crates/vie-build" }

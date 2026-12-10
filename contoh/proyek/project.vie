@@ -1,0 +1,11 @@
+[project]
+name = "contoh_proyek"
+version = "0.1.0"
+edition = "2027"
+
+[build]
+target = "host"
+mode = "debug"
+
+[output]
+directory = "build"

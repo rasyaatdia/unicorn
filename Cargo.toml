@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["crates/vie-syntax", "crates/vie-compiler", "crates/vie-runtime", "crates/vie-stdlib", "crates/vie-build", "toolchain/vie"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"

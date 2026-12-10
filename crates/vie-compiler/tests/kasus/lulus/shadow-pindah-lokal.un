@@ -1,0 +1,9 @@
+fungsi utama() hasil void {
+    buat nama: teks = "luar"
+    jika benar {
+        buat nama: teks = "dalam"
+        buat tujuan: teks = vlih nama
+        vout(tujuan)
+    }
+    vout(nama)
+}

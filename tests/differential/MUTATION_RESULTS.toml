@@ -1,0 +1,435 @@
+mutation_version = 1
+total = 18
+
+[[mutation]]
+id = "MUT-001"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Ended-parent reborrow validation"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (30765) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-012: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "ended-parent_reborrow_validation"
+source_location = "crates/vie-compiler/src/perify.rs::Ended-parent reborrow validation"
+description = "Manual source mutation: Ended-parent reborrow validation."
+reason_created = "Exercise the safety rule 'Reborrow from an ended parent is rejected with VUE-LOAN-021.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Reborrow from an ended parent is rejected with VUE-LOAN-021."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-012"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-012"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-002"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Definitely-active parent validation at branch merge"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (31011) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-014: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "definitely-active_parent_validation_at_branch_merge"
+source_location = "crates/vie-compiler/src/perify.rs::Definitely-active parent validation at branch merge"
+description = "Manual source mutation: Definitely-active parent validation at branch merge."
+reason_created = "Exercise the safety rule 'A parent not definitely active on every incoming path cannot be reborrowed.' by weakening its implementation and checking the linked regression."
+expected_behavior = "A parent not definitely active on every incoming path cannot be reborrowed."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-014"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-014"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-003"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Shared/exclusive creation conflict"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (31253) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-002: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "shared_exclusive_creation_conflict"
+source_location = "crates/vie-compiler/src/perify.rs::Shared/exclusive creation conflict"
+description = "Manual source mutation: Shared/exclusive creation conflict."
+reason_created = "Exercise the safety rule 'An overlapping shared/exclusive root-loan pair is rejected.' by weakening its implementation and checking the linked regression."
+expected_behavior = "An overlapping shared/exclusive root-loan pair is rejected."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-002"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-002"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-004"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Exclusive creation conflict"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (31498) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-002: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "exclusive_creation_conflict"
+source_location = "crates/vie-compiler/src/perify.rs::Exclusive creation conflict"
+description = "Manual source mutation: Exclusive creation conflict."
+reason_created = "Exercise the safety rule 'An overlapping exclusive loan conflicts with any active overlapping loan.' by weakening its implementation and checking the linked regression."
+expected_behavior = "An overlapping exclusive loan conflicts with any active overlapping loan."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-002"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-002"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-005"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Nested exclusive reborrow ancestor exemption"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; g/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (31744) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-010: manifest field mismatch: observed_diagnostics = ['VUE-LOAN-010'] | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "nested_exclusive_reborrow_ancestor_exemption"
+source_location = "crates/vie-compiler/src/perify.rs::Nested exclusive reborrow ancestor exemption"
+description = "Manual source mutation: Nested exclusive reborrow ancestor exemption."
+reason_created = "Exercise the safety rule 'Nested reborrow excludes its ancestor chain from sibling conflict checks.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Nested reborrow excludes its ancestor chain from sibling conflict checks."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-019"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-019"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-006"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Shared sibling reborrow exemption"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (32129) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-013: manifest field mismatch: observed_decision = 'reject' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "shared_sibling_reborrow_exemption"
+source_location = "crates/vie-compiler/src/perify.rs::Shared sibling reborrow exemption"
+description = "Manual source mutation: Shared sibling reborrow exemption."
+reason_created = "Exercise the safety rule 'Compatible shared siblings from an exclusive parent are accepted.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Compatible shared siblings from an exclusive parent are accepted."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-013"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-013"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-007"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Parent suspension during shared child"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (32370) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-010: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "parent_suspension_during_shared_child"
+source_location = "crates/vie-compiler/src/perify.rs::Parent suspension during shared child"
+description = "Manual source mutation: Parent suspension during shared child."
+reason_created = "Exercise the safety rule 'A parent remains suspended while a conflicting shared child is active.' by weakening its implementation and checking the linked regression."
+expected_behavior = "A parent remains suspended while a conflicting shared child is active."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-010"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-010"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-008"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "EndLoan must preserve unrelated loans"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (32694) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-016: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "endloan_must_preserve_unrelated_loans"
+source_location = "crates/vie-compiler/src/perify.rs::EndLoan must preserve unrelated loans"
+description = "Manual source mutation: EndLoan must preserve unrelated loans."
+reason_created = "Exercise the safety rule 'EndLoan removes only the targeted loan and preserves unrelated active loans.' by weakening its implementation and checking the linked regression."
+expected_behavior = "EndLoan removes only the targeted loan and preserves unrelated active loans."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-016"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-016"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-009"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Borrower definitely-active availability"
+test = "loan_conflicts_are_rejected_by_cfg_dataflow"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline loan_conflicts_are_rejected_by_cfg_dataflow"
+evidence = "exit=101; 64 } }, span: Span { mulai: 51, akhir: 55, baris: 1, kolom: 52 } }, EndBorrow { name: 'baca', span: Span { mulai: 78, akhir: 84, baris: 1, kolom: 79 } }, Print(Name('baca', Span { mulai: 96, akhir: 100, baris: 1, kolom: 97 }), Span { mulai: 91, akhir: 95, baris: 1, kolom: 92 })], span: Span { mulai: 0, akhir: 6, baris: 1, kolom: 1 } }, signature: Signature { params: [], result: Void } }] } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     loan_conflicts_are_rejected_by_cfg_dataflow |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "borrower_definitely-active_availability"
+source_location = "crates/vie-compiler/src/perify.rs::Borrower definitely-active availability"
+description = "Manual source mutation: Borrower definitely-active availability."
+reason_created = "Exercise the safety rule 'A borrower whose loan is not definitely active is rejected on use.' by weakening its implementation and checking the linked regression."
+expected_behavior = "A borrower whose loan is not definitely active is rejected on use."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "P2-REG-001"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "P2-REG-001"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-010"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner write permission"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; (target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (1942) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-007: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.02s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "owner_write_permission"
+source_location = "crates/vie-compiler/src/perify.rs::Owner write permission"
+description = "Manual source mutation: Owner write permission."
+reason_created = "Exercise the safety rule 'Owner write conflicts with any overlapping active loan.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Owner write conflicts with any overlapping active loan."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-007"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-007"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-011"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner move permission"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; (target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (2539) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-008: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "owner_move_permission"
+source_location = "crates/vie-compiler/src/perify.rs::Owner move permission"
+description = "Manual source mutation: Owner move permission."
+reason_created = "Exercise the safety rule 'Owner move conflicts with any overlapping active loan.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Owner move conflicts with any overlapping active loan."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-008"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-008"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-012"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Ended parent validation in registry API"
+test = "ended_parent_cannot_be_reborrowed"
+status = "KILLED"
+command = "cargo test -p vie-compiler --lib ended_parent_cannot_be_reborrowed"
+evidence = "exit=101; s/vie_compiler-a34d17946b2c41b0) |  | running 1 test | test perify::loan::tests::ended_parent_cannot_be_reborrowed ... FAILED |  | failures: |  | ---- perify::loan::tests::ended_parent_cannot_be_reborrowed stdout ---- |  | thread 'perify::loan::tests::ended_parent_cannot_be_reborrowed' (2933) panicked at crates/vie-compiler/src/perify/loan.rs:357:9: | assertion failed: registry.borrow(child, &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan::tests::ended_parent_cannot_be_reborrowed |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+name = "ended_parent_validation_in_registry_api"
+source_location = "crates/vie-compiler/src/perify/loan.rs::Ended parent validation in registry API"
+description = "Manual source mutation: Ended parent validation in registry API."
+reason_created = "Exercise the safety rule 'The registry rejects reborrow from an ended parent.' by weakening its implementation and checking the linked regression."
+expected_behavior = "The registry rejects reborrow from an ended parent."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "P2-REG-002"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "P2-REG-002"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-013"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Parent suspension access guard"
+test = "suspended_ended_and_moved_through_borrowers_are_rejected"
+status = "KILLED"
+command = "cargo test -p vie-compiler --lib suspended_ended_and_moved_through_borrowers_are_rejected"
+evidence = "exit=101; ed ... FAILED |  | failures: |  | ---- perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected stdout ---- |  | thread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (3278) panicked at crates/vie-compiler/src/perify/loan.rs:296:9: | assertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(0)), &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+name = "parent_suspension_access_guard"
+source_location = "crates/vie-compiler/src/perify/loan.rs::Parent suspension access guard"
+description = "Manual source mutation: Parent suspension access guard."
+reason_created = "Exercise the safety rule 'The registry rejects access through a suspended parent.' by weakening its implementation and checking the linked regression."
+expected_behavior = "The registry rejects access through a suspended parent."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "P2-REG-003"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "P2-REG-003"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-014"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Scope cleanup emission"
+test = "p24_scope_and_control_flow_cleanup_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_scope_and_control_flow_cleanup_matrix"
+evidence = "exit=101;  tests/pipeline.rs (target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_scope_and_control_flow_cleanup_matrix ... FAILED |  | failures: |  | ---- p24_scope_and_control_flow_cleanup_matrix stdout ---- |  | thread 'p24_scope_and_control_flow_cleanup_matrix' (3646) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-CLEAN-001: manifest field mismatch: observed_decision = 'reject' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_scope_and_control_flow_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "scope_cleanup_emission"
+source_location = "crates/vie-compiler/src/perify.rs::Scope cleanup emission"
+description = "Manual source mutation: Scope cleanup emission."
+reason_created = "Exercise the safety rule 'Lexical scope exit emits loan cleanup.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Lexical scope exit emits loan cleanup."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-CLEAN-001"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-CLEAN-001"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-015"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "May-active branch merge"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "KILLED"
+command = "cargo test -p vie-compiler --lib bounded_cfgs_match_independent_whole_graph_oracle"
+evidence = "exit=101; gs_match_independent_whole_graph_oracle' (4063) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:296:17: | assertion `left == right` failed: DIFF-CFG-269; edges=[[1, 2], [3], [3], []], events=[[Shared], [End], [], []], node=3 |   left: Some(LoanFlow { maybe_active: {}, definitely_active: {} }) |  right: Some(LoanFlow { maybe_active: {LoanId(0)}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.03s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+name = "may-active_branch_merge"
+source_location = "crates/vie-compiler/src/perify.rs::May-active branch merge"
+description = "Manual source mutation: May-active branch merge."
+reason_created = "Exercise the safety rule 'CFG join unions possible active loans (may-active).' by weakening its implementation and checking the linked regression."
+expected_behavior = "CFG join unions possible active loans (may-active)."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-CFG-269"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-CFG-269"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-016"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Loop back-edge worklist propagation"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "KILLED"
+command = "cargo test -p vie-compiler --lib bounded_cfgs_match_independent_whole_graph_oracle"
+evidence = "exit=101; fgs_match_independent_whole_graph_oracle stdout ---- |  | thread 'perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle' (4410) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:296:17: | assertion `left == right` failed: DIFF-CFG-001; edges=[[1], []], events=[[], []], node=1 |   left: None |  right: Some(LoanFlow { maybe_active: {}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+name = "loop_back-edge_worklist_propagation"
+source_location = "crates/vie-compiler/src/perify.rs::Loop back-edge worklist propagation"
+description = "Manual source mutation: Loop back-edge worklist propagation."
+reason_created = "Exercise the safety rule 'Reachable successors, including loop back-edges, enter the worklist.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Reachable successors, including loop back-edges, enter the worklist."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-CFG-001"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-CFG-001"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-017"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "Owner read under exclusive loan"
+test = "p24_reborrow_parent_state_and_borrowing_matrix"
+status = "KILLED"
+command = "cargo test -p vie-compiler --test pipeline p24_reborrow_parent_state_and_borrowing_matrix"
+evidence = "exit=101; (target/debug/deps/pipeline-aff7fa4a4f7d11db) |  | running 1 test | test p24_reborrow_parent_state_and_borrowing_matrix ... FAILED |  | failures: |  | ---- p24_reborrow_parent_state_and_borrowing_matrix stdout ---- |  | thread 'p24_reborrow_parent_state_and_borrowing_matrix' (4855) panicked at crates/vie-compiler/tests/pipeline.rs:44:9: | DIFF-PIPE-006: manifest field mismatch: observed_decision = 'accept' | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     p24_reborrow_parent_state_and_borrowing_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+name = "owner_read_under_exclusive_loan"
+source_location = "crates/vie-compiler/src/perify.rs::Owner read under exclusive loan"
+description = "Manual source mutation: Owner read under exclusive loan."
+reason_created = "Exercise the safety rule 'Owner read conflicts with an overlapping exclusive loan.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Owner read conflicts with an overlapping exclusive loan."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "DIFF-PIPE-006"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "DIFF-PIPE-006"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+[[mutation]]
+id = "MUT-018"
+file = "crates/vie-compiler/src/perify/loan.rs"
+rule = "Borrower move permission"
+test = "exclusive_denies_owner_access_but_allows_borrower_read_and_write"
+status = "KILLED"
+command = "cargo test -p vie-compiler --lib exclusive_denies_owner_access_but_allows_borrower_read_and_write"
+evidence = "exit=101; ilures: |  | ---- perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write stdout ---- |  | thread 'perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write' (5107) panicked at crates/vie-compiler/src/perify/loan.rs:253:9: | assertion failed: r.check_access(&p(1), Access::Move, Some(LoanId(0)), &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan::tests::exclusive_denies_owner_access_but_allows_borrower_read_and_write |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+name = "borrower_move_permission"
+source_location = "crates/vie-compiler/src/perify/loan.rs::Borrower move permission"
+description = "Manual source mutation: Borrower move permission."
+reason_created = "Exercise the safety rule 'Move through an active borrower is rejected.' by weakening its implementation and checking the linked regression."
+expected_behavior = "Move through an active borrower is rejected."
+actual_behavior = "The targeted test failed on the applied mutant; see captured execution output for the exact assertion and build status."
+test_id = "P2-REG-004"
+status_reason = "KILLED: evidence contains a targeted test failure, not a build failure."
+valid = true
+executed = true
+
+p2_6_rerun_status = "KILLED"
+p2_6_rerun_test_id = "P2-REG-004"
+p2_6_rerun_evidence = "tests/differential/P2.6_MUTATION_RERUN.toml"
+
+[summary]
+killed = 18
+denominator = 18
+score = "18/18"
+survived = 0
+invalid = 0
+equivalent = 0
+
+[inventory_history]
+recorded_inventory_total = 18
+recorded_valid_total = 18
+recorded_executed_total = 18
+recorded_discarded_total = 0
+recorded_not_executed_total = 0
+prior_or_external_mutation_history = "UNKNOWN_HISTORY"
+prior_or_external_total = "UNKNOWN"
+source_of_recorded_inventory = "tests/differential/mutation_suite.py manual MUTANTS array"
+limitations = "No Git history or earlier generation/discard log exists; 18 is the current recorded inventory, not a provable lifetime total."
+
+[p2_6_rerun]
+rerun_inventory = "tests/differential/P2.6_MUTATION_RERUN.toml"
+total = 18
+valid = 18
+executed = 18
+killed = 18
+survived = 0
+equivalent = 0
+invalid = 0
+not_executed = 0
+discarded_recorded = 0
+unknown_prior_history = "UNKNOWN_HISTORY"
+score_numerator = 18
+score_denominator = 18
+score_formula = "KILLED / (KILLED + SURVIVED)"

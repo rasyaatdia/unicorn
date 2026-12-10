@@ -1,0 +1,187 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use vie_build::{Project, load_sources};
+use vie_compiler::{build_native_profile, compile};
+use vie_syntax::{format_program, parse};
+
+fn usage() -> ! {
+    eprintln!(
+        "Penggunaan:\n  vie new NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doctor\n  vie version"
+    );
+    std::process::exit(2)
+}
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("vie: {e}");
+        std::process::exit(1)
+    }
+}
+fn run() -> Result<(), String> {
+    let mut a = std::env::args().skip(1);
+    let command = a.next().unwrap_or_else(|| usage());
+    if command == "version" || command == "versi" {
+        println!("Unicorn bootstrap 0.1.0-dev (Rust, backend native LLVM)");
+        return Ok(());
+    }
+    if command == "doctor" {
+        println!(
+            "Rust host: {}-{}",
+            std::env::consts::ARCH,
+            std::env::consts::OS
+        );
+        let clang = clang();
+        let target = Command::new(&clang)
+            .arg("-dumpmachine")
+            .output()
+            .map_err(|e| format!("Clang tidak tersedia ({clang}): {e}"))?;
+        if !target.status.success() {
+            return Err("Clang tidak dapat mengidentifikasi target host".into());
+        }
+        println!(
+            "LLVM backend: {}",
+            String::from_utf8_lossy(&target.stdout).trim()
+        );
+        return Ok(());
+    }
+    if command == "new" {
+        let name = a.next().unwrap_or_else(|| usage());
+        if name.is_empty()
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            return Err("nama proyek hanya boleh berisi huruf ASCII, angka, '_' atau '-'".into());
+        }
+        let root = PathBuf::from(&name);
+        if root.exists() {
+            return Err(format!("direktori proyek sudah ada: {}", root.display()));
+        }
+        std::fs::create_dir_all(root.join("src")).map_err(|e| e.to_string())?;
+        std::fs::write(
+            root.join("project.vie"),
+            format!(
+                r#"[project]
+name = "{name}"
+version = "0.1.0"
+edition = "2027"
+
+[build]
+target = "host"
+mode = "debug"
+"#
+            ),
+        )
+        .map_err(|e| e.to_string())?;
+        std::fs::write(
+            root.join("src/main.un"),
+            r#"fungsi utama() hasil void {
+    vout("Halo Unicorn")
+}
+"#,
+        )
+        .map_err(|e| e.to_string())?;
+        println!("Proyek dibuat: {}", root.display());
+        return Ok(());
+    }
+    if command == "test" {
+        return Err("Perintah VTS untuk tes Unicorn belum tersedia; gunakan `cargo test --workspace` untuk menguji toolchain Rust".into());
+    }
+    let input = PathBuf::from(a.next().unwrap_or_else(|| usage()));
+    if command == "fmt" {
+        if a.next().is_some() {
+            return Err("fmt saat ini menerima satu file source".into());
+        }
+        let text = std::fs::read_to_string(&input)
+            .map_err(|e| format!("gagal membaca {}: {e}", input.display()))?;
+        let ast = parse(&text).map_err(|e| e.to_string())?;
+        print!("{}", format_program(&ast));
+        return Ok(());
+    }
+    if command == "clean" {
+        let project = Project::load(&input).map_err(|e| e.to_string())?;
+        let build = project.root.join(&project.output_directory);
+        if build.exists() {
+            std::fs::remove_dir_all(&build).map_err(|e| e.to_string())?;
+        }
+        println!("Artefak proyek dibersihkan: {}", build.display());
+        return Ok(());
+    }
+    let mut explicit_output = None;
+    while let Some(x) = a.next() {
+        if x == "-o" || x == "--keluaran" {
+            explicit_output = Some(PathBuf::from(a.next().unwrap_or_else(|| usage())))
+        } else {
+            return Err(format!("argumen tidak dikenal: {x}"));
+        }
+    }
+    let (source, project_output, release, source_root) =
+        if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+            let project = Project::load(&input).map_err(|e| e.to_string())?;
+            let output = project.output();
+            let source_root = project.root.join("src");
+            (
+                project.source,
+                Some(output),
+                project.mode == "release",
+                source_root,
+            )
+        } else {
+            let root = input
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."))
+                .to_path_buf();
+            (input.clone(), None, false, root)
+        };
+    let ast = load_sources(&source, &source_root).map_err(|e| e.to_string())?;
+    let ir = compile(&ast).map_err(|e| e.to_string())?;
+    match command.as_str() {
+        "periksa" | "check" => println!(
+            "Analisis sintaks, tipe, dan Perify subset lulus: {}",
+            source.display()
+        ),
+        "bangun" | "build" => {
+            let out = explicit_output
+                .or(project_output)
+                .unwrap_or_else(|| source.with_extension(""));
+            build_native_profile(&ir, &out, release)?;
+            println!("Executable native dibuat: {}", out.display())
+        }
+        "jalankan" | "run" => {
+            let out = if let Some(path) = project_output {
+                path
+            } else {
+                unique_temp("run")
+            };
+            build_native_profile(&ir, &out, release)?;
+            let status = Command::new(&out)
+                .status()
+                .map_err(|e| format!("gagal menjalankan program: {e}"))?;
+            if explicit_output.is_none() && input.extension().is_some_and(|e| e == "un") {
+                let _ = std::fs::remove_file(&out);
+            }
+            if !status.success() {
+                return Err(format!("program keluar dengan status {status}"));
+            }
+        }
+        _ => usage(),
+    }
+    Ok(())
+}
+fn clang() -> String {
+    std::env::var("CLANG").unwrap_or_else(|_| "clang".into())
+}
+fn unique_temp(label: &str) -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "vie-{label}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ))
+}
+#[allow(dead_code)]
+fn _is_project_path(path: &Path) -> bool {
+    path.is_dir() || path.extension().is_some_and(|e| e == "vie")
+}

@@ -1,0 +1,5 @@
+modul utilitas
+
+fungsi hitung(a: i32, b: i32) hasil i32 {
+    kembalikan a + b
+}

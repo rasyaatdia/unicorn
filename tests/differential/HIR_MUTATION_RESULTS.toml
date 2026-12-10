@@ -1,0 +1,129 @@
+version = 1
+total = 15
+
+[[mutant]]
+id = "HPM-001"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "loan event generation"
+test = "perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix"
+status = "KILLED"
+evidence = "exit=101; : Some((\"VUE-LOAN-012\", 1, 76)) }]; source=fungsi utama() hasil void { buat owner = \"x\"; buat read = vpin owner; vout(read) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-002"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "BindingId mapping"
+test = "perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix"
+status = "KILLED"
+evidence = "exit=101; c: Some((\"VUE-HIR-010\", 1, 64)) }]; source=fungsi utama() hasil void { buat owner = \"x\"; buat read = vpin owner; vout(read) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-003"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "HirLoanId mapping"
+test = "perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix"
+status = "KILLED"
+evidence = "exit=101; c: Some((\"VUE-HIR-012\", 1, 47)) }]; source=fungsi utama() hasil void { buat owner = \"x\"; buat read = vpin owner; vout(read) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-004"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "reborrow parent relation"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; ; ubah parent = vpinm owner; jika benar { buat child = vpin parent; vout(child) } jika tidak {} parent = 2; vakh parent; vout(owner) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-005"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "EndBorrow handling"
+test = "perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix"
+status = "KILLED"
+evidence = "exit=101; \", 1, 96)) }]; source=fungsi utama() hasil void { ubah owner = 1; ubah edit = vpinm owner; edit = 2; vakh edit; vout(owner) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify_hir_shadow_matches_ast_oracle_for_loan_and_cfg_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-006"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "normal scope cleanup"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; 1; jika benar { jika salah { buat a = vpin owner } jika tidak { buat b = vpin owner } } jika tidak { buat c = vpin owner } owner = 2 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-007"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "continue CFG edge"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; hasil void { ubah go = benar; selama go { jika benar { lanjutkan } jika tidak { jika salah { lanjutkan } jika tidak { hentikan } } } } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-008"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "branch merge classification"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; 1\", 1, 103)) }]; source=fungsi utama() hasil void { ubah owner = 1; jika benar { buat moved = vlih owner } jika tidak {} vout(owner) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.01s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-009"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "return scope cleanup"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; = 1; jika flag { buat loan = vpin owner; kembalikan 1 } jika tidak { kembalikan 2 } } fungsi utama() hasil void { vout(pilih(benar)) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-010"
+file = "crates/vie-compiler/src/perify/hir.rs"
+rule = "branch CFG edge"
+test = "hir_shadow_expanded_control_flow_and_cleanup_matrix"
+status = "KILLED"
+evidence = "exit=101; 1; jika benar { jika salah { buat a = vpin owner } jika tidak { buat b = vpin owner } } jika tidak { buat c = vpin owner } owner = 2 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_shadow_expanded_control_flow_and_cleanup_matrix |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[[mutant]]
+id = "HPM-011"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "loop fixed-point requeue"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "KILLED"
+evidence = "exit=101; 001; edges=[[1], []], events=[[], []], node=1 |   left: None |  right: Some(LoanFlow { maybe_active: {}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HPM-012"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "may-active join"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "KILLED"
+evidence = "exit=101; Flow { maybe_active: {}, definitely_active: {} }) |  right: Some(LoanFlow { maybe_active: {LoanId(0)}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.04s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HPM-013"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "definitely-active join"
+test = "bounded_cfgs_match_independent_whole_graph_oracle"
+status = "KILLED"
+evidence = "exit=101; e: {LoanId(0)}, definitely_active: {LoanId(0)} }) |  right: Some(LoanFlow { maybe_active: {LoanId(0)}, definitely_active: {} }) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::bounded_cfgs_match_independent_whole_graph_oracle |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.08s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HPM-014"
+file = "crates/vie-compiler/src/perify.rs"
+rule = "move ownership transfer"
+test = "independent_ownership_oracle_checks_fixed_point_states"
+status = "KILLED"
+evidence = "exit=101; ght` failed: out edges=[[1], []] events=[[(Move(0), 1)], []] block=0 |   left: Some({0: Live}) |  right: Some({0: Moved(1)}) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     perify::loan_oracle::independent_ownership_oracle_checks_fixed_point_states |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --lib` | "
+
+[[mutant]]
+id = "HPM-015"
+file = "crates/vie-compiler/src/hir.rs"
+rule = "loan identity assignment at lowering"
+test = "hir_lowering_assigns_explicit_loan_ids_to_borrower_bindings"
+status = "KILLED"
+evidence = "exit=101; ` value: Diagnostic { kode: \"VUE-HIR-038\", pesan: \"LoanId HIR tidak deterministik atau tidak berurutan\", baris: 1, kolom: 45 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  |  | failures: |     hir_lowering_assigns_explicit_loan_ids_to_borrower_bindings |  | test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.00s |  | error: test failed, to rerun pass `-p vie-compiler --test pipeline` | "
+
+[summary]
+killed = 15
+survived = 0
+invalid = 0
+equivalent = 0
+score_denominator = 15

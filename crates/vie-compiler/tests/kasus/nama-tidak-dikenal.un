@@ -1,0 +1,4 @@
+// DIAGNOSTIK: VUE-SEM-008
+fungsi utama() hasil void {
+    vout(tidak_ada)
+}
