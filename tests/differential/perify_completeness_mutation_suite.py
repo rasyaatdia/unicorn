@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
+OUT = ROOT / "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-ROUND2.toml"
 AST = "crates/vie-compiler/src/perify.rs"
 HIR = "crates/vie-compiler/src/perify/hir.rs"
 ORACLE = "crates/vie-compiler/src/perify/loan_oracle.rs"
@@ -46,6 +46,11 @@ MUTANTS = [
      "let expected_cleanup_valid = true;",
      "oracle must classify terminal loan leak as invalid cleanup",
      "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"),
+    ("PCM-008", AST,
+     "Some(status) => errors.push(diagnostic_for_status(\n                            cfg,\n                            loan.owner,\n                            status,\n                            instruction.span,\n                        )),",
+     "Some(_status) => {},",
+     "borrowing a moved owner must retain the use-after-move diagnostic",
+     "borrowing_an_owner_after_move_is_rejected_in_ast_and_hir"),
 ]
 
 
@@ -75,7 +80,7 @@ def main():
             path = work / relative
             original = path.read_text()
             hits = original.count(old)
-            command = ["cargo", "test", "-p", "vie-compiler", "--lib", test]
+            command = (["cargo", "test", "-p", "vie-compiler", "--test", "pipeline", test] if mid == "PCM-008" else ["cargo", "test", "-p", "vie-compiler", "--lib", test])
             if hits != 1:
                 category, status, assertion, tail = "INVALID", -1, f"mutation anchor count={hits}; expected 1", ""
             else:

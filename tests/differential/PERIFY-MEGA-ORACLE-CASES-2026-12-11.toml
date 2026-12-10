@@ -1,0 +1,2732 @@
+artifact_version = 1
+date = "2026-12-11"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-ORACLE-MIX-001"
+command = "cargo test -p vie-compiler --lib independent_two_owner_model_checks_binding_and_loan_isolation -- --nocapture"
+exit_status = 0
+case_count = 340
+accepted = 60
+rejected = 280
+generation = "all ordered 3-event sequences over 10 events with at least one borrow and one owner move; plus 4 explicit reborrow/order cases"
+bound = "exactly 3 events per generated sequence; no path pruning"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs::independent_two_owner_model_checks_binding_and_loan_isolation"
+
+[[case]]
+id = "ORACLE-MIX-000"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-001"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-002"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-003"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-004"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-005"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-006"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-007"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-008"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-009"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-010"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-011"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-012"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-013"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-014"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-015"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-016"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-017"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-018"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-019"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-020"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-021"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-022"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-023"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-024"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-025"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-026"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-027"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-028"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-029"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-030"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-031"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-032"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-033"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-034"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-035"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-036"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-037"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-038"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-039"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-040"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-041"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-042"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-043"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-044"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-045"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-046"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-047"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-048"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-049"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-050"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-051"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-052"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-053"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-054"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-055"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-056"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-057"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-058"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-059"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-060"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-061"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-062"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-063"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-064"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-065"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-066"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-067"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-068"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-069"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-070"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-071"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-072"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-073"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-074"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-075"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-076"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-077"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-078"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-079"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-080"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-081"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-082"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-083"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-084"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-085"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-086"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-087"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-088"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-089"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-090"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-091"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-092"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-093"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-094"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-095"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-096"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-097"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-098"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-099"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-100"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-101"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-102"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-103"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-104"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-105"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-106"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-107"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-108"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-109"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-110"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-111"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-112"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-113"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-114"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-115"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-116"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-117"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-118"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-119"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-120"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-121"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-122"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-123"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-124"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-125"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-126"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-127"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-128"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-129"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-130"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-131"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-132"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-133"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-134"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-135"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-136"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-137"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-138"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-139"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-140"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-141"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-142"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-143"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-144"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-145"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-146"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-147"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-148"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-149"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-150"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-151"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-152"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-153"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-154"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-155"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-156"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-157"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-158"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-159"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-160"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-161"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-162"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-163"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-164"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-165"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-166"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-167"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-168"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-169"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-170"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-171"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-172"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-173"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-174"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-175"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-176"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-177"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-178"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-179"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-180"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-181"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-182"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-183"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-184"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-185"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-186"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-187"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-188"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-189"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-190"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-191"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-192"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-193"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-194"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-195"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-196"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-197"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-198"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-199"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-200"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-201"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-202"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-203"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-204"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-205"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-206"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-207"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-208"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-209"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-210"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-211"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-212"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-213"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-214"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-215"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-216"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-217"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-218"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-219"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-220"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-221"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-222"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-223"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-224"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-225"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-226"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-227"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-228"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-229"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-230"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-231"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-232"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-233"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-234"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-235"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-236"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-237"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-238"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-239"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-240"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-241"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-242"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-243"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-244"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-245"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-246"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-247"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-248"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-249"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-250"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-251"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-252"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-253"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-254"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-255"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-256"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-257"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-258"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-259"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-260"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-261"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-262"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-263"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-264"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-265"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-266"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-267"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-268"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-269"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-270"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-271"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-272"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-273"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-274"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-275"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-276"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-277"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-278"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-279"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-280"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-281"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-282"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-283"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-284"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-285"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-286"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-287"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-288"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-289"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-290"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-291"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-292"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-293"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-294"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-295"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-296"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-297"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-298"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-299"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-300"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-301"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-302"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-303"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-304"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-305"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-306"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-307"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-308"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-309"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-310"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-311"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-312"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-313"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-314"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-315"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-316"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-317"
+expected_result = "ACCEPT"
+actual_result = "ACCEPT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-318"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-319"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-320"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-321"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-322"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-323"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-324"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-325"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-326"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-327"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-328"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-329"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-330"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-331"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-332"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-333"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-334"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-335"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-336"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-337"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-338"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+
+[[case]]
+id = "ORACLE-MIX-339"
+expected_result = "REJECT"
+actual_result = "REJECT"
+status = "PASS"
+denominator = 340
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"

@@ -1147,6 +1147,7 @@ enum Reject {
     BorrowerMove,
     OwnerConflict,
     ParentHasChild,
+    MovedOwner,
 }
 #[derive(Clone, Debug)]
 struct SemLoan {
@@ -1284,6 +1285,7 @@ fn rejection_code(reason: Reject) -> &'static str {
         Reject::BorrowerMove => "VUE-LOAN-014",
         Reject::OwnerConflict => "VUE-LOAN-015",
         Reject::ParentHasChild => "VUE-LOAN-019",
+        Reject::MovedOwner => "VUE-PERIFY-001",
     }
 }
 
@@ -1488,6 +1490,7 @@ struct MultiLoan {
 #[derive(Default)]
 struct MultiOwnerModel {
     loans: Vec<MultiLoan>,
+    moved_owners: BTreeSet<usize>,
 }
 impl MultiOwnerModel {
     fn ancestor(&self, mut loan: Option<usize>, target: usize) -> bool {
@@ -1506,6 +1509,9 @@ impl MultiOwnerModel {
                 kind,
                 parent,
             } => {
+                if parent.is_none() && self.moved_owners.contains(&owner) {
+                    return Err(Reject::MovedOwner);
+                }
                 if let Some(id) = parent {
                     let Some(p) = self.loans.get(id) else {
                         return Err(Reject::ParentUnavailable);
@@ -1560,6 +1566,9 @@ impl MultiOwnerModel {
                 Ok(())
             }
             MultiEvent::Owner { owner, access } => {
+                if self.moved_owners.contains(&owner) {
+                    return Err(Reject::MovedOwner);
+                }
                 if self.loans.iter().any(|loan| {
                     loan.active
                         && loan.owner == owner
@@ -1570,6 +1579,9 @@ impl MultiOwnerModel {
                 }) {
                     Err(Reject::OwnerConflict)
                 } else {
+                    if access == SemAccess::Move {
+                        self.moved_owners.insert(owner);
+                    }
                     Ok(())
                 }
             }
@@ -1693,6 +1705,10 @@ fn independent_two_owner_model_checks_binding_and_loan_isolation() {
             access: SemAccess::Write,
         },
         MultiEvent::Owner {
+            owner: 0,
+            access: SemAccess::Move,
+        },
+        MultiEvent::Owner {
             owner: 1,
             access: SemAccess::Read,
         },
@@ -1700,27 +1716,39 @@ fn independent_two_owner_model_checks_binding_and_loan_isolation() {
             owner: 1,
             access: SemAccess::Write,
         },
+        MultiEvent::Owner {
+            owner: 1,
+            access: SemAccess::Move,
+        },
     ];
-    let mut sequences = vec![vec![]];
-    let mut frontier = vec![vec![]];
-    for _ in 0..2 {
-        let next = frontier
-            .iter()
-            .flat_map(|prefix| {
-                alphabet.iter().map(move |event| {
-                    let mut x = prefix.clone();
-                    x.push(*event);
-                    x
-                })
-            })
-            .collect::<Vec<_>>();
-        sequences.extend(next.iter().cloned());
-        frontier = next;
+    // Exhaust all ordered length-three sequences containing a borrow and a move.
+    // Every case therefore exercises owner state, root-place identity, and loan rules.
+    let mut cases = Vec::new();
+    for a in alphabet {
+        for b in alphabet {
+            for c in alphabet {
+                let sequence = vec![a, b, c];
+                let has_borrow = sequence
+                    .iter()
+                    .any(|event| matches!(event, MultiEvent::Borrow { .. }));
+                let has_move = sequence.iter().any(|event| {
+                    matches!(
+                        event,
+                        MultiEvent::Owner {
+                            access: SemAccess::Move,
+                            ..
+                        }
+                    )
+                });
+                if has_borrow && has_move {
+                    cases.push(sequence);
+                }
+            }
+        }
     }
-    let mut accept = 0;
-    let mut reject = 0;
-    let mut checked = 0;
-    let mut targeted = vec![
+    assert_eq!(cases.len(), 336);
+    // Explicit parent/child and ordering scenarios complement the generated set.
+    cases.extend([
         vec![
             MultiEvent::Borrow {
                 owner: 0,
@@ -1791,38 +1819,46 @@ fn independent_two_owner_model_checks_binding_and_loan_isolation() {
             },
             MultiEvent::End(0),
         ],
-    ];
-    targeted.extend(sequences);
-    for events in targeted {
-        let expected = multi_reference(&events).is_ok();
-        let source = render_multi_owner(&events);
+    ]);
+    let mut accept = 0;
+    let mut reject = 0;
+    for (index, events) in cases.iter().enumerate() {
+        let expected = multi_reference(events).is_ok();
+        let source = render_multi_owner(events);
         let parsed = vie_syntax::parse(&source)
             .unwrap_or_else(|error| panic!("multi-owner source parse: {error}: {source}"));
         let actual = crate::compile(&parsed).is_ok();
+        let case_id = format!("ORACLE-MIX-{index:03}");
         assert_eq!(
             actual, expected,
-            "reference decision differs: {events:?}; source={source}"
+            "{case_id}: reference decision differs: {events:?}; source={source}"
+        );
+        println!(
+            "MEGA_ORACLE_CASE {case_id} expected={} actual={} status=PASS",
+            if expected { "ACCEPT" } else { "REJECT" },
+            if actual { "ACCEPT" } else { "REJECT" }
         );
         let shadow = crate::perify_shadow(&parsed)
             .unwrap_or_else(|error| panic!("shadow HIR invalid: {error}: {source}"));
         assert!(
             shadow.mismatches.is_empty(),
-            "AST/HIR mismatch {:?}: {source}",
+            "{case_id}: AST/HIR mismatch {:?}: {source}",
             shadow.mismatches
         );
         assert_eq!(
             shadow.matching_traces, shadow.functions,
-            "trace mismatch: {source}"
+            "{case_id}: trace mismatch: {source}"
         );
-        if expected {
-            accept += 1
-        } else {
-            reject += 1
-        }
-        checked += 1;
+        if expected { accept += 1 } else { reject += 1 }
     }
-    assert_eq!(checked, 77);
-    assert_eq!(accept + reject, checked);
+    assert_eq!(cases.len(), 340);
+    assert_eq!(accept + reject, cases.len());
+    println!(
+        "MEGA_ORACLE_SUMMARY cases={} accepted={} rejected={}",
+        cases.len(),
+        accept,
+        reject
+    );
 }
 
 #[test]
@@ -2187,11 +2223,11 @@ fn production_loan_checker_isolated_diagnostic_variance_cases() {
             "{source_id}: current diagnostic drift"
         );
         assert!(
-            record.contains("observed_diagnostic = \"VUE-PERIFY-001\""),
+            record.contains(&format!("observed_diagnostic = \"{target_diagnostic}\"")),
             "{source_id}: pipeline observation drift"
         );
         assert!(
-            record.contains("transition_status = \"PASS_CURRENT\""),
+            record.contains("transition_status = \"PASS_TARGET_RESOLVED\""),
             "{source_id}: transition status drift"
         );
         assert!(

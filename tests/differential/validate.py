@@ -58,8 +58,8 @@ baseline_variances = [case for case in semantic_cases if "p2_5_observed_diagnost
 assert len(baseline_variances) == 12
 for case in baseline_variances:
     assert case.get("classification") == "KNOWN_DIAGNOSTIC_VARIANCE", case["id"]
-    assert case.get("rationale") and case.get("tracking_reference") == "NOT RECORDED", case["id"]
-    assert case.get("source_pattern") and case.get("resolution_status") == "OPEN_DIAGNOSTIC_VARIANCE", case["id"]
+    assert case.get("rationale") and case.get("tracking_reference") == "TRACK-PERIFY-DIAG-001", case["id"]
+    assert case.get("source_pattern") and case.get("resolution_status") == "RESOLVED_DIAGNOSTIC_PRIORITY", case["id"]
     assert case["p2_5_observed_diagnostics"] == ["VUE-PERIFY-001"], case["id"]
     assert case["p2_5_status"] == "PARTIAL", case["id"]
     assert case.get("expected_diagnostic_rule") in {"VUE-LOAN-014", "VUE-LOAN-015"}, case["id"]
@@ -127,15 +127,15 @@ def diagnostic_transition(decision, diagnostic, current, target):
         return "UNKNOWN"
     if diagnostic in (None, "UNKNOWN", "NOT RECORDED", ""):
         return "UNKNOWN"
+    if diagnostic == target:
+        return "PASS_TARGET_RESOLVED"
     if diagnostic == current:
         return "PASS_CURRENT"
-    if diagnostic == target:
-        return "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
     return "FAIL_NEEDS_REVIEW"
 
 
 assert diagnostic_transition("REJECT", "VUE-PERIFY-001", "VUE-PERIFY-001", "VUE-LOAN-014") == "PASS_CURRENT"
-assert diagnostic_transition("REJECT", "VUE-LOAN-014", "VUE-PERIFY-001", "VUE-LOAN-014") == "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
+assert diagnostic_transition("REJECT", "VUE-LOAN-014", "VUE-PERIFY-001", "VUE-LOAN-014") == "PASS_TARGET_RESOLVED"
 assert diagnostic_transition("REJECT", "VUE-LOAN-099", "VUE-PERIFY-001", "VUE-LOAN-014") == "FAIL_NEEDS_REVIEW"
 assert diagnostic_transition("ACCEPT", None, "VUE-PERIFY-001", "VUE-LOAN-014") == "FAIL_CRITICAL"
 assert diagnostic_transition("REJECT", None, "VUE-PERIFY-001", "VUE-LOAN-014") == "UNKNOWN"

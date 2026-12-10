@@ -1,7 +1,9 @@
 //! CFG dan analisis aliran-maju ownership Perify untuk subset AST bootstrap.
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
-use vie_syntax::{Expr, Function, Span, Stmt};
+use vie_syntax::Span;
+#[cfg(not(feature = "strict-hir"))]
+use vie_syntax::{Expr, Function, Stmt};
 
 use crate::Diagnostic;
 mod hir;
@@ -133,6 +135,7 @@ struct KonteksLoop {
     scope_depth: usize,
 }
 
+#[cfg(not(feature = "strict-hir"))]
 struct PembentukCfg {
     cfg: ControlFlowGraph,
     kini: Option<BasicBlockId>,
@@ -140,15 +143,17 @@ struct PembentukCfg {
     loops: Vec<KonteksLoop>,
 }
 
+#[cfg(not(feature = "strict-hir"))]
 pub(super) fn analyze(function: &Function) -> Result<(), Diagnostic> {
     run_cfg(build_cfg(function)?)
 }
 
-pub(super) fn analyze_hir(function: &crate::hir::HirFunction) -> Result<(), Diagnostic> {
+pub(crate) fn analyze_hir(function: &crate::hir::HirFunction) -> Result<(), Diagnostic> {
     run_cfg(hir::build_cfg(function)?)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg(not(feature = "strict-hir"))]
 pub(super) struct ShadowAnalysis {
     pub accepted: bool,
     pub diagnostic: Option<(String, usize, usize)>,
@@ -156,6 +161,7 @@ pub(super) struct ShadowAnalysis {
     pub category: Option<&'static str>,
 }
 
+#[cfg(not(feature = "strict-hir"))]
 pub(super) fn compare_ast_hir(
     ast: &Function,
     hir_function: &crate::hir::HirFunction,
@@ -168,6 +174,7 @@ pub(super) fn compare_ast_hir(
     )
 }
 
+#[cfg(not(feature = "strict-hir"))]
 fn failed_summary(error: Diagnostic, category: &'static str) -> ShadowAnalysis {
     ShadowAnalysis {
         accepted: false,
@@ -177,6 +184,7 @@ fn failed_summary(error: Diagnostic, category: &'static str) -> ShadowAnalysis {
     }
 }
 
+#[cfg(not(feature = "strict-hir"))]
 fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
     if let Err(error) = verify_cfg(&cfg) {
         return failed_summary(error, "analyzer defect");
@@ -190,10 +198,7 @@ fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
     if let Err(error) = verify_loan_flow(&cfg, &reachable, &loans) {
         return failed_summary(error, "analyzer defect");
     }
-    let diagnostic = diagnostics_at_fixed_point(&cfg, &moved)
-        .into_iter()
-        .next()
-        .or_else(|| diagnostics_loans(&cfg, &loans.masuk).into_iter().next())
+    let diagnostic = first_semantic_diagnostic(&cfg, &moved, &loans)
         .or_else(|| verify_cleanup_exit(&cfg, &loans).err());
     let mut trace = Vec::new();
     for block in &cfg.blocks {
@@ -276,6 +281,7 @@ fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
     }
 }
 
+#[cfg(not(feature = "strict-hir"))]
 fn binding_key(cfg: &ControlFlowGraph, id: BindingId) -> String {
     let binding = &cfg.bindings[id.0];
     format!(
@@ -284,6 +290,7 @@ fn binding_key(cfg: &ControlFlowGraph, id: BindingId) -> String {
     )
 }
 
+#[cfg(not(feature = "strict-hir"))]
 fn loan_key(cfg: &ControlFlowGraph, id: LoanId) -> String {
     cfg.loans
         .get(id.0)
@@ -309,15 +316,23 @@ fn run_cfg(cfg: ControlFlowGraph) -> Result<(), Diagnostic> {
     let reachable = reachable_blocks(&cfg);
     let hasil = solve_fixed_point(&cfg, &reachable);
     verify_dataflow(&cfg, &reachable, &hasil)?;
-    if let Some(error) = diagnostics_at_fixed_point(&cfg, &hasil).into_iter().next() {
-        return Err(error);
-    }
     let loans = solve_loan_flow(&cfg, &reachable);
     verify_loan_flow(&cfg, &reachable, &loans)?;
-    if let Some(error) = diagnostics_loans(&cfg, &loans.masuk).into_iter().next() {
+    if let Some(error) = first_semantic_diagnostic(&cfg, &hasil, &loans) {
         return Err(error);
     }
     verify_cleanup_exit(&cfg, &loans)
+}
+
+fn first_semantic_diagnostic(
+    cfg: &ControlFlowGraph,
+    ownership: &HasilAnalisis,
+    loans: &HasilLoan,
+) -> Option<Diagnostic> {
+    let mut diagnostics = diagnostics_at_fixed_point(cfg, ownership);
+    diagnostics.extend(diagnostics_loans(cfg, &loans.masuk));
+    diagnostics.sort_by_key(|diagnostic| (diagnostic.baris, diagnostic.kolom));
+    diagnostics.into_iter().next()
 }
 
 fn verify_cleanup_exit(cfg: &ControlFlowGraph, loans: &HasilLoan) -> Result<(), Diagnostic> {
@@ -339,6 +354,7 @@ fn verify_cleanup_exit(cfg: &ControlFlowGraph, loans: &HasilLoan) -> Result<(), 
     ))
 }
 
+#[cfg(not(feature = "strict-hir"))]
 fn build_cfg(function: &Function) -> Result<ControlFlowGraph, Diagnostic> {
     let mut pembentuk = PembentukCfg::new();
     for parameter in &function.params {
@@ -354,6 +370,7 @@ fn build_cfg(function: &Function) -> Result<ControlFlowGraph, Diagnostic> {
     pembentuk.finish()
 }
 
+#[cfg(not(feature = "strict-hir"))]
 impl PembentukCfg {
     fn new() -> Self {
         let mut pembentuk = Self {
@@ -1536,10 +1553,36 @@ fn diagnostics_at_fixed_point(cfg: &ControlFlowGraph, result: &HasilAnalisis) ->
                         instruction.span,
                     )),
                 },
-                InstructionKind::CreateSharedLoan(_)
-                | InstructionKind::CreateExclusiveLoan(_)
-                | InstructionKind::ReborrowPlace(_)
-                | InstructionKind::EndLoan { .. } => {}
+                InstructionKind::CreateSharedLoan(id)
+                | InstructionKind::CreateExclusiveLoan(id)
+                | InstructionKind::ReborrowPlace(id) => {
+                    let Some(loan) = cfg.loans.get(id.0) else {
+                        errors.push(galat_cfg(
+                            "VUE-CFG-024",
+                            format!("LoanId {} tidak terdaftar saat memeriksa pemilik", id.0),
+                            instruction.span,
+                        ));
+                        continue;
+                    };
+                    match state.get(&loan.owner).copied() {
+                        Some(StatusPindah::Hidup) => {}
+                        Some(status) => errors.push(diagnostic_for_status(
+                            cfg,
+                            loan.owner,
+                            status,
+                            instruction.span,
+                        )),
+                        None => errors.push(galat_perify(
+                            "VUE-PERIFY-004",
+                            format!(
+                                "nilai '{}' belum terinisialisasi pada jalur ini",
+                                cfg.bindings[loan.owner.0].name
+                            ),
+                            instruction.span,
+                        )),
+                    }
+                }
+                InstructionKind::EndLoan { .. } => {}
             }
         }
     }

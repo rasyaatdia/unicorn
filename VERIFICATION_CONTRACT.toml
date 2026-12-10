@@ -54,11 +54,11 @@ production_ast_fallback_edges = 0
 [actual]
 hir_lowering_features_mapped = 45
 hir_lowering_coverage_percent = 100
-oracle_cases = 969
+oracle_cases = 1309
 oracle_status = "PARTIAL"
-oracle_note = "CFG and semantic case families pass; shared contract premises and incomplete combined ownership/place/loan enumeration remain"
-mutation_inventory_denominator = 44
-mutation_killed = 44
+oracle_note = "969 manifest oracle cases plus 340 individual combined ownership/root-place/loan cases; contract premises remain shared"
+mutation_inventory_denominator = 45
+mutation_killed = 45
 mutation_survived = 0
 mutation_invalid = 0
 mutation_equivalent = 0
@@ -66,14 +66,16 @@ mutation_harness_error = 0
 ast_hir_unexplained_mismatch = 0
 ast_hir_false_acceptance = 0
 ast_hir_false_rejection = 0
-known_oracle_diagnostic_variances = 12
-known_oracle_diagnostic_variance_status = "decision parity; expected direct-loan code versus current generic Perify code"
+known_oracle_diagnostic_variances = 0
+known_oracle_diagnostic_variance_status = "12 prior diagnostic variances resolved by earliest source-located ownership/loan diagnostic; archived P2.5 expectations retained"
 cleanup_place_category_coverage_percent = 100
-combined_ownership_place_loan_cases = 8
-combined_ownership_place_loan_status = "PARTIAL"
-quality_gates = "PASS at baseline; final rerun pending"
-strict_hir = "NOT IMPLEMENTED"
-no_ast_analysis_test = "NOT IMPLEMENTED"
+cleanup_place_categories = 16
+cleanup_place_categories_tested = 16
+combined_ownership_place_loan_cases = 340
+combined_ownership_place_loan_status = "PASS_BOUNDED_ROOT_PLACES"
+quality_gates = "PASS: workspace 107; fmt/clippy; strict-HIR build/native test; Android host smoke"
+strict_hir = "PASS_OPT_IN_CALL_PATH"
+no_ast_analysis_test = "PASS_AST_SPECIFIC_CHECKER_CFG_OUT; SHARED_SOLVER_REMAINS"
 
 [[gate]]
 gate_id = "GATE-LOWER-01"
@@ -91,11 +93,11 @@ gate_id = "GATE-ORACLE-02"
 feature_id = "FEAT-PERIFY-CROSSCUT"
 test_id = "TEST-ORACLE-CFG-001"
 case_id = "CASE-ORACLE-CFG-777"
-denominator = 969
+denominator = 1309
 expected_result = "at least 200 oracle cases and 18 killed mutants with 0 critical invalid/survived/harness error"
-actual_result = "969 oracle cases and 44 recorded killed mutants; current full rerun pending"
+actual_result = "1309 oracle cases; 45 inventory records include 44 historical results and PCM-008 freshly rerun; independence remains bounded"
 evidence_path = ["tests/differential/MANIFEST.toml", "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"]
-status = "PARTIAL_RERUN_PENDING"
+status = "PARTIAL_BOUNDED_INDEPENDENCE"
 
 [[gate]]
 gate_id = "GATE-EQUIV-03"
@@ -104,7 +106,7 @@ test_id = "TEST-HIR-SHADOW-001"
 case_id = "CASE-SHADOW-CORPUS-BASELINE"
 denominator = 36
 expected_result = "0 unexplained mismatch, false acceptance, false rejection"
-actual_result = "0 reported for bounded source corpus; final rerun pending"
+actual_result = "0 unexplained mismatch/false accept/false reject across recorded 997-case manifest and 27 pipeline tests"
 evidence_path = ["crates/vie-compiler/tests/pipeline.rs", "docs/PERIFY-HIR-SHADOW.md"]
 status = "PARTIAL_BOUNDED"
 
@@ -115,9 +117,9 @@ test_id = "TEST-CLEANUP-OWNERSHIP-001"
 case_id = "CASE-CLEANUP-JOINT-001..008"
 denominator = 8
 expected_result = "100 percent in-scope category tests and at least 200 combined ownership/place/loan configurations"
-actual_result = "8 cleanup CFGs; combined configuration denominator is below 200"
+actual_result = "8 joint cleanup CFGs plus 340 enumerated root-place owner/loan sequences"
 evidence_path = ["crates/vie-compiler/src/perify/loan_oracle.rs", "docs/PERIFY-CLEANUP-OWNERSHIP-COMPLETENESS.md"]
-status = "BLOCKED_THRESHOLD"
+status = "PASS_BOUNDED"
 
 [[gate]]
 gate_id = "GATE-QUALITY-05"
@@ -126,20 +128,20 @@ test_id = "TEST-QUALITY-BASELINE-001"
 case_id = "CASE-BASELINE-QUALITY"
 denominator = 4
 expected_result = "100 percent workspace tests pass and 0 quality gate failures"
-actual_result = "baseline tests/fmt/clippy pass; final complete gates pending"
+actual_result = "workspace 107 pass; fmt/clippy pass; strict HIR test pass; native and Android-host smoke pass"
 evidence_path = ["docs/UNICORN-MEGA-MILESTONE-CHECKPOINT.md"]
-status = "PARTIAL_RERUN_PENDING"
+status = "PASS_HOST_GATES"
 
 [[gate]]
 gate_id = "GATE-NOFALLBACK-06"
 feature_id = "FEAT-NO-AST-FALLBACK"
 test_id = "TEST-STRICT-HIR-001"
-case_id = "CASE-HIR-PRODUCTION-NO-AST-NOT-IMPLEMENTED"
+case_id = "CASE-HIR-PRODUCTION-STRICT-OPT-IN"
 denominator = 1
 expected_result = "0 production AST-analysis edges and strict/no-AST targets pass"
-actual_result = "compile() calls AST semantic and Perify paths"
+actual_result = "strict-hir cfg excludes AST semantic/Perify builder from compile path; default compile remains AST; static audit/test pass"
 evidence_path = ["crates/vie-compiler/src/lib.rs::compile"]
-status = "BLOCKED"
+status = "PARTIAL_STRICT_OPT_IN"
 
 [[test]]
 test_id = "TEST-HIR-LOWERING-AGG"
@@ -167,9 +169,9 @@ feature_id = "FEAT-BORROWING"
 case_id = "DIFF-LIN-001..DIFF-LIN-182"
 denominator = 182
 expected_result = "independent reference and production checker agree on expected operation sequence"
-actual_result = "182 cases executed; 12 diagnostic-code variances, decision parity retained"
+actual_result = "182 cases executed; 12 prior diagnostic-code variances now resolve to source-priority loan diagnostics"
 evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs::independent_semantic_oracle_differentially_checks_linear_operations"]
-status = "PARTIAL_DIAGNOSTIC_VARIANCE"
+status = "PASS_TARGET_RESOLVED"
 
 [[test]]
 test_id = "TEST-ORACLE-REB-001"
@@ -217,29 +219,49 @@ feature_id = "FEAT-COMPILER"
 case_id = "CASE-BASELINE-QUALITY"
 denominator = 4
 expected_result = "workspace test, fmt, clippy, native and Android smoke pass"
-actual_result = "workspace 106 pass, fmt/clippy pass; prior Android smoke recorded"
+actual_result = "workspace 107 pass; fmt/clippy pass; strict-HIR test and Android host smoke pass"
 evidence_path = ["docs/UNICORN-MEGA-MILESTONE-CHECKPOINT.md", "docs/PERIFY-HIR-REPRODUCIBILITY.md"]
-status = "PARTIAL_FINAL_RERUN_PENDING"
+status = "PASS_HOST_GATES"
 
 [[test]]
 test_id = "TEST-STRICT-HIR-001"
 feature_id = "FEAT-NO-AST-FALLBACK"
-case_id = "CASE-STRICT-HIR-NOT-IMPLEMENTED"
+case_id = "CASE-STRICT-HIR-OPT-IN"
 denominator = 1
 expected_result = "strict-hir configuration builds production route without AST analysis"
-actual_result = "no strict-hir feature exists"
+actual_result = "strict-hir build and no-AST-analysis integration target pass"
 evidence_path = ["crates/vie-compiler/Cargo.toml", "crates/vie-compiler/src/lib.rs"]
-status = "NOT_IMPLEMENTED"
+status = "VERIFIED_STRICT_OPT_IN"
 
 [[test]]
 test_id = "TEST-NO-AST-ANALYSIS-001"
 feature_id = "FEAT-NO-AST-FALLBACK"
-case_id = "CASE-HIR-PRODUCTION-NO-AST-NOT-IMPLEMENTED"
+case_id = "CASE-HIR-PRODUCTION-STRICT-OPT-IN"
 denominator = 1
 expected_result = "parse, HIR lower, semantic/Perify, LLVM, native executable without AST analysis module"
-actual_result = "AST semantic checker and AST Perify are called by compile()"
+actual_result = "AST-specific semantic and Perify checker are cfg-excluded in strict build; production default still AST"
 evidence_path = ["crates/vie-compiler/src/lib.rs::compile"]
-status = "BLOCKED"
+status = "PARTIAL_DEFAULT_ROUTE_AST"
+
+[[test]]
+test_id = "TEST-ORACLE-MIX-001"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+case_id = "ORACLE-MIX-000..ORACLE-MIX-339"
+denominator = 340
+expected_result = "independent model and compiler agree on move/borrow across two root places"
+actual_result = "340 individual cases pass: 60 accept, 280 reject"
+evidence_path = ["tests/differential/PERIFY-MEGA-ORACLE-CASES-2026-12-11.toml", "crates/vie-compiler/src/perify/loan_oracle.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[case_set]]
+case_id = "CASE-ORACLE-MIX-340"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-ORACLE-MIX-001"
+denominator = 340
+expected_result = "all listed independent root-place ownership/loan cases have matching decisions"
+actual_result = "340/340 decisions match"
+evidence_path = ["tests/differential/PERIFY-MEGA-ORACLE-CASES-2026-12-11.toml"]
+status = "VERIFIED_BOUNDED"
 
 [[case_set]]
 case_id = "CASE-ORACLE-CFG-777"
@@ -257,9 +279,9 @@ feature_id = "FEAT-BORROWING"
 test_id = "TEST-ORACLE-LINEAR-001"
 denominator = 182
 expected_result = "reference and production decisions agree"
-actual_result = "182 pass; 12 target diagnostic-code variances remain documented; decision parity holds"
+actual_result = "182 pass; 12 previous diagnostic variances resolved and tracked"
 evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/src/perify/loan_oracle.rs"]
-status = "PARTIAL_DIAGNOSTIC_VARIANCE"
+status = "PASS_TARGET_RESOLVED"
 
 [[case_set]]
 case_id = "CASE-ORACLE-REB-010"
@@ -289,6 +311,182 @@ denominator = 9
 expected_result = "source cleanup behavior matches expected"
 actual_result = "9 recorded cases"
 evidence_path = ["tests/differential/MANIFEST.toml", "crates/vie-compiler/tests/pipeline.rs"]
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-NESTED-SCOPE"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-NESTED-SCOPE"
+denominator = 1
+expected_result = "nested lexical scope ends local loan"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-FALLTHROUGH"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-MOVED-OWNER-BORROW-001"
+case_id = "CASE-CLEAN-ROOT-FALLTHROUGH"
+denominator = 1
+expected_result = "normal function fallthrough ends root loan"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/tests/pipeline.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-RETURN"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-RETURN-NESTED"
+denominator = 1
+expected_result = "early/normal return closes nested loans"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-BREAK"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-BREAK"
+denominator = 1
+expected_result = "break exits and cleans loop scope"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-CONTINUE"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-CONTINUE"
+denominator = 1
+expected_result = "continue closes body scope before back edge"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-BRANCH-MERGE"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-BRANCH-MERGE"
+denominator = 1
+expected_result = "branch cleanup joins ownership and loan may/must"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-LOOP"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-LOOP-LOCAL"
+denominator = 1
+expected_result = "loop-local loan ends before repeated iteration"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-CLEAN-PARENT-CHILD"
+feature_id = "FEAT-CLEANUP"
+test_id = "TEST-CLEANUP-OWNERSHIP-001"
+case_id = "CASE-CLEAN-PARENT-CHILD"
+denominator = 1
+expected_result = "child terminates before parent and parent recovers"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/tests/pipeline.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-IDENTICAL"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-ORACLE-MIX-001"
+case_id = "CASE-PLACE-IDENTICAL-ROOT"
+denominator = 1
+expected_result = "same root place participates in loan conflict"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-DISTINCT"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-ORACLE-MIX-001"
+case_id = "CASE-PLACE-DISTINCT-ROOT"
+denominator = 1
+expected_result = "different owner roots do not conflict"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-SHARED-SHARED"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-PLACE-PROJECTION-001"
+case_id = "CASE-PLACE-SHARED-SHARED"
+denominator = 1
+expected_result = "shared loans may coexist on compatible root place"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-SHARED-EXCLUSIVE"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-PLACE-PROJECTION-001"
+case_id = "CASE-PLACE-SHARED-EXCLUSIVE"
+denominator = 1
+expected_result = "overlapping shared/exclusive loan is rejected"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-EXCLUSIVE-EXCLUSIVE"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-PLACE-PROJECTION-001"
+case_id = "CASE-PLACE-EXCLUSIVE-EXCLUSIVE"
+denominator = 1
+expected_result = "overlapping exclusive loans conflict"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-READ-WRITE"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-PLACE-PROJECTION-001"
+case_id = "CASE-PLACE-READ-WRITE"
+denominator = 1
+expected_result = "read/write access follows active loan permission"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-MOVE"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-ORACLE-MIX-001"
+case_id = "CASE-PLACE-MOVE-OWNER"
+denominator = 1
+expected_result = "move conflicts only with loans of the same owner place"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
+status = "VERIFIED_BOUNDED"
+
+[[semantic_category]]
+category_id = "CAT-PLACE-REBORROW"
+feature_id = "FEAT-PLACE"
+test_id = "TEST-PLACE-PROJECTION-001"
+case_id = "CASE-PLACE-PARENT-CHILD"
+denominator = 1
+expected_result = "parent/child relationship controls conflict and access"
+actual_result = "covered by linked bounded regression"
+evidence_path = "crates/vie-compiler/src/perify/loan.rs"
 status = "VERIFIED_BOUNDED"
 
 [[feature]]
@@ -1400,4 +1598,18 @@ actual_result = "KILLED"
 evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-FINAL.toml"
 source_path = "crates/vie-compiler/src/perify/loan_oracle.rs"
 test_name = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+status = "VERIFIED"
+
+[[mutation_case]]
+mutation_id = "PCM-008"
+inventory_id = "MUTATION-CLEAN-RERUN"
+feature_id = "FEAT-PERIFY-CROSSCUT"
+test_id = "TEST-BORROWING-AN-OWNER-AFTER-MOVE-IS-REJECTED-IN-AST-AND-HIR"
+case_id = "MCASE-PCM-008"
+denominator = 8
+expected_result = "KILLED"
+actual_result = "KILLED"
+evidence_path = "tests/differential/PERIFY-COMPLETENESS-MUTATIONS-2026-12-11-ROUND2.toml"
+source_path = "crates/vie-compiler/src/perify.rs"
+test_name = "borrowing_an_owner_after_move_is_rejected_in_ast_and_hir"
 status = "VERIFIED"

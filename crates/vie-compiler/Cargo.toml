@@ -4,7 +4,16 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+strict-hir = []
+
 [dependencies]
 vie-syntax = { path = "../vie-syntax" }
 
 vie-stdlib = { path = "../vie-stdlib" }
+
+[[test]]
+name = "hir_production_no_ast"
+path = "tests/hir_production_no_ast.rs"
+required-features = ["strict-hir"]

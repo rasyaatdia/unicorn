@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = []
+strict-hir = ["vie-compiler/strict-hir"]
+
 [dependencies]
 vie-syntax = { path = "../../crates/vie-syntax" }
 vie-compiler = { path = "../../crates/vie-compiler" }

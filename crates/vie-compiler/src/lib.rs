@@ -1,5 +1,7 @@
 //! Pipeline semantik, Perify, IR, optimasi, dan backend native LLVM.
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(not(feature = "strict-hir"))]
+use std::collections::HashSet;
 pub mod hir;
 mod llvm_hir;
 mod perify;
@@ -79,6 +81,7 @@ pub struct PerifyShadowReport {
 
 /// Menjalankan Perify AST dan HIR secara independen, lalu membandingkan keputusan,
 /// diagnostic ternormalisasi, event CFG, state ownership, dan state loan.
+#[cfg(not(feature = "strict-hir"))]
 pub fn perify_shadow(program: &Program) -> Result<PerifyShadowReport, Diagnostic> {
     let sigs = signatures(program)?;
     let hir = hir::lower(program, &sigs)?;
@@ -170,6 +173,7 @@ fn diag(code: &'static str, msg: impl Into<String>, span: vie_syntax::Span) -> D
         kolom: span.kolom,
     }
 }
+#[cfg(not(feature = "strict-hir"))]
 fn signatures(p: &Program) -> Result<HashMap<String, Signature>, Diagnostic> {
     let mut m = HashMap::new();
     for f in &p.functions {
@@ -203,6 +207,7 @@ fn signatures(p: &Program) -> Result<HashMap<String, Signature>, Diagnostic> {
     Ok(m)
 }
 
+#[cfg(not(feature = "strict-hir"))]
 pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
     let sigs = signatures(p)?;
     let mut ir = Vec::new();
@@ -270,9 +275,68 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
     Ok(optimized)
 }
 
+/// Compiler jalur HIR untuk mode ketat: AST hanya masukan parser/lowering; semantic
+/// analysis, Perify, verifikasi, folding, dan codegen berjalan pada HIR.
+#[cfg(feature = "strict-hir")]
+pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
+    let mut sigs = HashMap::new();
+    for function in &p.functions {
+        sigs.insert(
+            function.name.clone(),
+            Signature {
+                params: function
+                    .params
+                    .iter()
+                    .map(|parameter| parameter.ty.clone())
+                    .collect(),
+                result: function.result.clone(),
+            },
+        );
+    }
+    let mut hir = hir::lower(p, &sigs)?;
+    hir::verify(&hir)?;
+    if !hir
+        .functions
+        .iter()
+        .any(|function| function.name == "utama")
+    {
+        return Err(diag(
+            "VUE-SEM-002",
+            "fungsi entry point 'utama' tidak ditemukan",
+            Default::default(),
+        ));
+    }
+    if let Some(main) = hir
+        .functions
+        .iter()
+        .find(|function| function.name == "utama")
+    {
+        if !main.params.is_empty() || main.result != Type::Void {
+            return Err(diag(
+                "VUE-SEM-003",
+                "entry point harus utama() hasil void",
+                main.span,
+            ));
+        }
+    }
+    for function in &hir.functions {
+        perify::analyze_hir(function)?;
+    }
+    for function in &mut hir.functions {
+        fold_hir_block(&mut function.body);
+    }
+    hir::verify(&hir)?;
+    Ok(IrModule {
+        functions: Vec::new(),
+        hir,
+    })
+}
+
+#[cfg(not(feature = "strict-hir"))]
 fn compatible(expr: &Expr, got: &Type, expected: &Type) -> bool {
     got == expected || (*expected == Type::I64 && matches!(expr, Expr::Int(..)))
 }
+#[cfg(not(feature = "strict-hir"))]
 fn block_returns(body: &[Stmt]) -> bool {
     match body.last() {
         Some(Stmt::Return(..)) => true,
@@ -280,6 +344,7 @@ fn block_returns(body: &[Stmt]) -> bool {
         _ => false,
     }
 }
+#[cfg(not(feature = "strict-hir"))]
 fn check_block(
     body: &[Stmt],
     env: &mut HashMap<String, (Type, bool, bool)>,
@@ -489,6 +554,7 @@ fn check_block(
     }
     Ok(())
 }
+#[cfg(not(feature = "strict-hir"))]
 fn expr_type(
     e: &Expr,
     env: &HashMap<String, (Type, bool, bool)>,

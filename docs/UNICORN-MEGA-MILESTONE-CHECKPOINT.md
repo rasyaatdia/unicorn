@@ -49,3 +49,38 @@ Status: **PARTIAL IMPLEMENTED**. `VERIFICATION_CONTRACT.toml` is v2 and retains 
 Baseline measured case groups: 777 loan CFG states, 182 linear semantics cases, 10 reborrow cases, 19 pipeline borrowing cases, 9 pipeline cleanup cases (997 manifest rows). Oracle subset is 969. Feature representation audit maps 45/45 structural units; lower tests remain aggregate. Stored mutation evidence has 44 KILLED rows, but a fresh combined rerun remains pending. Cleanup/place combined configurations are only 8 joint hand-authored CFGs against the 200 threshold. 12 direct-loan expected diagnostic codes differ from current generic production code while accept/reject decision parity holds; recorded as diagnostic variance, not AST/HIR mismatch.
 
 Gate snapshot: lowering structural mapping PASS; oracle/mutations PARTIAL pending fresh rerun and independence limits; bounded source equivalence PASS for current corpus; cleanup/place PARTIAL (combined denominator below 200); final quality-gate rerun pending; no-fallback BLOCKED (no strict feature/test). Overall contract status remains `PARTIAL`; denominator was not reduced.
+
+## Mega milestone implementation checkpoint — 2026-12-11
+
+| Phase | Status | Current evidence / remaining limit |
+|---|---|---|
+| 0. Baseline/governance | PASS | Baseline/root, phase 0, and contract commits recorded above; repo was initialized during this work, no upstream clean checkout claimed. |
+| 1. Verification contract | PARTIAL | v2 contract has 45 feature records, 997 manifest rows, 1,309 oracle evidence count, 45 mutation records, six gates and 16 cleanup/place categories. Structural feature mappings are aggregate, not one isolated test per feature. |
+| 2. Perify completion | PARTIAL | Added 340 individual owner/root-place/loan outcomes; fixed move-then-borrow false acceptance; 8 cleanup CFG remain bounded and projection grammar is absent. |
+| 3. Independent oracle | PARTIAL | Path/sequence reference implementation and own state; no production transfer call. Shared language contract/solver comparison premises remain; bounded domain does not prove universal completeness. |
+| 4. AST/HIR equivalence | PARTIAL | 997 manifest cases validated; 27 pipeline tests; 12 old diagnostic-code variances resolved by source-location priority. Zero unexplained mismatch/false acceptance/false rejection in recorded corpus only. |
+| 5. Mutation testing | PARTIAL | 45 inventory records (44 historical + PCM-008 current delta); 8/8 current cleanup round-two mutants killed. Full rerun of all 45 on final tree not performed. P2.5/P2.6 archives retained. |
+| 6. HIR production migration | BLOCKED | Default `compile()` still selects AST semantic and Perify decisions. No promotion. |
+| 7. Strict HIR/no fallback | PARTIAL | `strict-hir` wired through compiler and CLI; AST semantic checker, AST Perify entry/CFG builder, and shadow comparator are cfg-excluded. Strict test runs parse→HIR verifier/Perify→HIR fold→LLVM→native. Shared solver/frontend and AST compatibility code remain compiled; strict mode is opt-in, not production default. |
+| 8. Compiler stabilization | PARTIAL | Default workspace, fmt, clippy pass; strict native and Android host smoke pass. Broader malformed-input fuzzing, dependency/security review, and HIR-default CLI compatibility are open. |
+| 9. Self-host readiness | PARTIAL | Capability inventory and bootstrap-repeat design documented. No compiler source in Unicorn or self-build yet; struct, general collection and file-I/O needs are gaps. |
+| 10. Multi-target | PARTIAL | Android AArch64 host smoke only. Other architecture/OS triples, ABI, linker and runtime portability are not verified. |
+| 11. Final quality gates | PASS_HOST | `cargo test --workspace`: 107; fmt/clippy pass; strict check and native test pass; `vie doctor` + sample run pass on Android AArch64 host. No cross-target smoke claim. |
+| 12. Final documentation | PASS | Purpose, contract, Perify reports, strict mode, stabilization, self-host, multi-target, reproducibility and checkpoint updated/created. Historical audit docs retained and current updates appended. |
+
+### Recorded outcomes
+
+- HIR structural lowering map: 45/45 (100% mapping; tests remain aggregate).
+- Oracle: 1,309 total counted evidence cases; latest individually generated combined subset 340/340 (60 accept, 280 reject). Cleanup CFG: 8; projection pairs are internal-only, prior bound 342,225.
+- Shadow: 997 manifest cases; 27 pipeline tests. Within recorded corpus: 0 unexplained mismatch, 0 false acceptance, 0 false rejection.
+- Mutation: contract has 45 unique records, 45 historically/currently classified KILLED; recent round-two 8/8 killed. Do not interpret the aggregate as 45 fresh reruns on this final tree.
+- Workspace: 107 passed; fmt/clippy pass. Strict HIR check/test pass. Native borrow regression pass. Android AArch64 host smoke pass; cross-target build NOT RUN.
+- Git HEAD before this implementation batch was `47aa5887d3c3dcbdb25f6c30ac7d914a8505f1e6`; this is not the final checkpoint commit hash. No external clean checkout claimed.
+
+### Final decision
+
+**Mega milestone status: PARTIAL. HIR promotion: NOT PROMOTED.** The primary blocker is that normal production still returns AST semantic/Perify decisions; strict HIR is opt-in. Additional promotion blockers: all mutation inventory entries not rerun on final source; shared solver and semantic-contract premises limit oracle independence; AST compatibility code remains compiled in strict mode; source-level projections remain unsupported; repeated clean-build/cross-target evidence is absent. Rust bootstrap and AST frontend/reference remain intact.
+
+### Next required milestone
+
+Rerun the complete mutation set after the final source split, remove or isolate AST analysis/codegen compatibility from the strict production crate while retaining frontend parsing, provide verified HIR optimizer/verifier and CLI default routing, expand feature-specific lowering/diagnostic differential cases from the frozen contract, then repeat every quality gate from a documented clean clone and evaluate Android cross-target plus other target triples.

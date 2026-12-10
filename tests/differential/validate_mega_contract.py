@@ -12,9 +12,10 @@ assert contract["contract_version"] == 2
 assert contract["status"] in {"PARTIAL", "PASS", "BLOCKED"}
 assert len(contract["gate"]) == 6
 assert len(contract["feature"]) == contract["mega_milestone"]["feature_denominator"] == 45
-assert len(contract["test"]) >= 10
-assert len(contract["case_set"]) == 5
-assert len(contract["mutation_case"]) == contract["actual"]["mutation_inventory_denominator"] == 44
+assert len(contract["test"]) == 11
+assert len(contract["case_set"]) == 6
+assert len(contract["semantic_category"]) == contract["actual"]["cleanup_place_categories"] == 16
+assert len(contract["mutation_case"]) == contract["actual"]["mutation_inventory_denominator"] == 45
 
 def unique(rows, key):
     ids = [row[key] for row in rows]
@@ -25,7 +26,7 @@ unique(contract["feature"], "feature_id")
 unique(contract["test"], "test_id")
 unique(contract["case_set"], "case_id")
 unique(contract["mutation_case"], "mutation_id")
-all_rows = contract["gate"] + contract["feature"] + contract["test"] + contract["case_set"]
+all_rows = contract["gate"] + contract["feature"] + contract["test"] + contract["case_set"] + contract["semantic_category"]
 for row in all_rows:
     assert required <= row.keys(), (row.get("feature_id", row.get("gate_id", row.get("test_id"))), required - row.keys())
     assert row["denominator"] > 0
@@ -46,7 +47,15 @@ counts = {kind: sum(case["kind"] == kind for case in manifest["case"]) for kind 
     "loan_flow_cfg_state", "linear_borrow_semantics", "reborrow_and_suspension",
     "pipeline_borrow_regression", "pipeline_scope_cleanup"}}
 assert sum(counts.values()) == contract["mega_milestone"]["manifest_case_denominator"] == manifest["case_count"] == 997
-assert contract["actual"]["oracle_cases"] == counts["loan_flow_cfg_state"] + counts["linear_borrow_semantics"] + counts["reborrow_and_suspension"] == 969
+assert contract["actual"]["oracle_cases"] == counts["loan_flow_cfg_state"] + counts["linear_borrow_semantics"] + counts["reborrow_and_suspension"] + 340 == 1309
+mix = tomllib.loads((ROOT / "tests/differential/PERIFY-MEGA-ORACLE-CASES-2026-12-11.toml").read_text())
+assert mix["case_count"] == len(mix["case"]) == contract["actual"]["combined_ownership_place_loan_cases"] == 340
+assert len({row["id"] for row in mix["case"]}) == 340
+assert all(row["expected_result"] in {"ACCEPT", "REJECT"} and row["actual_result"] == row["expected_result"] and row["status"] == "PASS" for row in mix["case"])
+assert all(row["expected_result"] == row["actual_result"] and row["status"] == "PASS" for row in mix["case"])
+assert (mix["accepted"], mix["rejected"]) == (60, 280)
+assert len(contract["case_set"]) == 6
+assert len(contract["semantic_category"]) == contract["actual"]["cleanup_place_categories"] == 16
 assert len({case["id"] for case in manifest["case"]}) == manifest["case_count"]
 assert contract["actual"]["mutation_killed"] == sum(row["actual_result"] == "KILLED" for row in contract["mutation_case"])
 assert contract["actual"]["mutation_survived"] == sum(row["actual_result"] == "SURVIVED" for row in contract["mutation_case"])

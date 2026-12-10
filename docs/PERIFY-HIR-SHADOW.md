@@ -71,3 +71,7 @@ The independent contract and source-level AST tests allow a read through an acti
 ## Mega-milestone shadow update (2026-12-11)
 
 The milestone added `function_fallthrough_implicitly_ends_top_level_borrow` plus `hir_shadow_supported_statement_expression_feature_matrix` (4 programs / 6 function analyses). AST/HIR comparisons include acceptance, diagnostic code/location, CFG events/edges, ownership states and loan may/must. The full pipeline suite is 26/26 passing and the recorded bounded matrices have 0 mismatch / 0 false acceptance / 0 false rejection. This remains a finite corpus and shares CFG verifier, solver and diagnostics; nested projection remains internal-only. AST still decides production.
+
+## Mega milestone rerun — 2026-12-11
+
+Pipeline test count is now 27 (the previous workspace total was 106; current workspace is 107). The new source regression rejects borrowing after moving an owner and observes zero false acceptance/rejection or AST/HIR mismatch for that case. The 997-row differential manifest validator reports 12 prior diagnostic transitions as `PASS_TARGET_RESOLVED`; baseline P2.5 fields remain unchanged. The suite is still bounded and shares solver implementation, so this result is not proof of solver independence or full language equivalence.

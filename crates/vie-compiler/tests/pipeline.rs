@@ -605,6 +605,26 @@ fn native_parameter_binding_mutability_and_assignment() {
 }
 
 #[test]
+fn borrowing_an_owner_after_move_is_rejected_in_ast_and_hir() {
+    let source = r#"
+fungsi utama() hasil void {
+    ubah owner = 7
+    buat relocated = vlih owner
+    buat borrower = vpin owner
+    vout(borrower)
+}
+"#;
+    let program = vie_syntax::parse(source).expect("program valid secara sintaks");
+    let error = crate::compile(&program).expect_err("owner moved cannot be borrowed");
+    assert_eq!(error.kode, "VUE-PERIFY-001");
+    assert!(error.pesan.contains("sudah dipindahkan"), "{error}");
+    let report = crate::perify_shadow(&program).expect("HIR shadow lowers");
+    assert_eq!(report.false_acceptances, 0);
+    assert_eq!(report.false_rejections, 0);
+    assert!(report.mismatches.is_empty(), "{:?}", report.mismatches);
+}
+
+#[test]
 fn loan_conflicts_are_rejected_by_cfg_dataflow() {
     for (source, code) in [
         (
