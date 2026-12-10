@@ -54,4 +54,4 @@ Catatan di atas merekam pengujian pada checkpoint sebelumnya (111/106 test dan i
 - Dua output native `contoh/halo.un` pada host/toolchain yang sama identik byte, SHA-256 `13aae4bc57e01acf9ea44336a17adc0f58e518d2bc5bcc535a050714105fbd1b`.
 - `vie doctor` melaporkan target host Android AArch64 dan strict-HIR menjalankan contoh native. Ini bukan cross-target build.
 
-Git provenance terkini: baseline `475336f1bdd1aa8c004a589747023e821cc97f5b`; checkpoint implementasi terdahulu `98b87188918cae854bb96b42dc3303ecdea76402`; perubahan rerun dan toolchain pada checkpoint ini dicatat pada commit sesudah validasi. Repo telah diinisialisasi pada pekerjaan sebelumnya; clean clone eksternal tidak dijalankan.
+Git provenance terkini: baseline `475336f1bdd1aa8c004a589747023e821cc97f5b`; checkpoint implementasi terdahulu `98b87188918cae854bb96b42dc3303ecdea76402`; perubahan rerun dan toolchain dicatat pada commit `6e4e962` (`Complete Unicorn mega milestone checkpoint`). Repo telah diinisialisasi pada pekerjaan sebelumnya; clean clone eksternal tidak dijalankan.
