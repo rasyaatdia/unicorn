@@ -177,6 +177,13 @@ fn diag(code: &'static str, msg: impl Into<String>, span: vie_syntax::Span) -> D
 fn signatures(p: &Program) -> Result<HashMap<String, Signature>, Diagnostic> {
     let mut m = HashMap::new();
     for f in &p.functions {
+        if f.name == "pastikan" {
+            return Err(diag(
+                "VUE-SEM-012",
+                "nama fungsi 'pastikan' dicadangkan untuk assertion",
+                f.span,
+            ));
+        }
         let s = Signature {
             params: f.params.iter().map(|x| x.ty.clone()).collect(),
             result: f.result.clone(),
@@ -279,6 +286,13 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
 /// analysis, Perify, verifikasi, folding, dan codegen berjalan pada HIR.
 #[cfg(feature = "strict-hir")]
 pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
+    if let Some(function) = p.functions.iter().find(|f| f.name == "pastikan") {
+        return Err(diag(
+            "VUE-SEM-012",
+            "nama fungsi 'pastikan' dicadangkan untuk assertion",
+            function.span,
+        ));
+    }
     let mut sigs = HashMap::new();
     for function in &p.functions {
         sigs.insert(
@@ -606,6 +620,22 @@ fn expr_type(
                     Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
                 ) {
                     return Err(diag("VUE-TYPE-009", "tipe ini belum dapat dicetak", *sp));
+                }
+                Type::Void
+            } else if n == "pastikan" {
+                if args.len() != 1 {
+                    return Err(diag(
+                        "VUE-TYPE-019",
+                        "pastikan menerima tepat satu kondisi",
+                        *sp,
+                    ));
+                }
+                if expr_type(&args[0], env, sigs)? != Type::Bool {
+                    return Err(diag(
+                        "VUE-TYPE-020",
+                        "kondisi pastikan harus bertipe bool",
+                        *sp,
+                    ));
                 }
                 Type::Void
             } else {
@@ -967,7 +997,7 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
         terminated: false,
         return_type: Type::Void,
     };
-    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\n\n");
+    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\ndeclare void @llvm.trap()\n\n");
     for f in &m.functions {
         g.function(&f.source)?
     }
@@ -1342,6 +1372,13 @@ impl AstGenerator {
             Expr::Call(n, args, sp) => {
                 if n == "vout" {
                     return Err(diag("VUE-CG-006", "vout harus berupa statement", *sp));
+                }
+                if n == "pastikan" {
+                    let (condition, _) = self.expr(&args[0], env)?;
+                    let passed = self.id().trim_start_matches('%').to_owned();
+                    let failed = self.id().trim_start_matches('%').to_owned();
+                    self.out.push_str(&format!("  br i1 {condition}, label %{passed}, label %{failed}\n{failed}:\n  call void @llvm.trap()\n  unreachable\n{passed}:\n"));
+                    return Ok(("0".into(), Type::Void));
                 }
                 let sig = self
                     .functions

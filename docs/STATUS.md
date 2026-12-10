@@ -247,3 +247,11 @@ Lexer/parser menerima literal karakter tunggal termasuk Unicode multibyte dan es
 
 
 Setelah karakter diintegrasikan, `cargo test --workspace` lulus 127 test dan strict-HIR lulus 57 test; fmt, Clippy, dan contoh `contoh/karakter.un` pada kedua mode lulus. Rerun terbaru 45 mutation semuanya KILLED; snapshot `tests/differential/*CURRENT-CHARACTER.toml`; validators ownership/corpus tetap lulus.
+
+
+## Assertion builtin dan executable tests (2026-12-11)
+
+`pastikan(bool)` terintegrasi di type checker, HIR verifier, Perify call argument traversal, dan LLVM AST/HIR. Kondisi false menghasilkan trap dan nonzero termination; nama `pastikan` reserved. Ini memberi assertion nyata pada program `vie test`; assertion message belum diterima dan OS menampilkan crash status, belum diagnostic unit-test terstruktur.
+
+
+Setelah assertion builtin: `cargo test --workspace` 130 test PASS; strict-HIR 59 PASS; fmt dan Clippy PASS. 45/45 mutant KILLED pada source terkini dengan snapshot `tests/differential/*CURRENT-ASSERTION.toml`; validator 997 cases, contract, mega-contract, dan strict-HIR audit PASS.

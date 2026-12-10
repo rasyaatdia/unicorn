@@ -334,24 +334,39 @@ fn lower_expr(
             (*s, b.ty, HirExprKind::Local(b.id))
         }
         Expr::Call(n, args, s) => {
-            let sig = sigs.get(n).ok_or_else(|| {
-                diag(
-                    "VUE-HIR-002",
-                    format!("signature fungsi '{n}' tidak ditemukan saat lowering HIR"),
+            if n == "pastikan" {
+                let args = args
+                    .iter()
+                    .map(|e| lower_expr(e, scopes, sigs, ids))
+                    .collect::<Result<Vec<_>, _>>()?;
+                (
                     *s,
+                    Type::Void,
+                    HirExprKind::Call {
+                        name: n.clone(),
+                        args,
+                    },
                 )
-            })?;
-            (
-                *s,
-                sig.result.clone(),
-                HirExprKind::Call {
-                    name: n.clone(),
-                    args: args
-                        .iter()
-                        .map(|e| lower_expr(e, scopes, sigs, ids))
-                        .collect::<Result<_, _>>()?,
-                },
-            )
+            } else {
+                let sig = sigs.get(n).ok_or_else(|| {
+                    diag(
+                        "VUE-HIR-002",
+                        format!("signature fungsi '{n}' tidak ditemukan saat lowering HIR"),
+                        *s,
+                    )
+                })?;
+                (
+                    *s,
+                    sig.result.clone(),
+                    HirExprKind::Call {
+                        name: n.clone(),
+                        args: args
+                            .iter()
+                            .map(|e| lower_expr(e, scopes, sigs, ids))
+                            .collect::<Result<_, _>>()?,
+                    },
+                )
+            }
         }
         Expr::Unary { op, value, span } => {
             let v = Box::new(lower_expr(value, scopes, sigs, ids)?);
@@ -815,36 +830,54 @@ fn verify_expr(
             }
         }
         HirExprKind::Call { name, args } => {
-            let sig = sigs.get(name).ok_or_else(|| {
-                diag(
-                    "VUE-HIR-020",
-                    format!("fungsi '{name}' tidak ada dalam signature HIR"),
-                    e.span,
-                )
-            })?;
-            if args.len() != sig.params.len() {
-                return Err(diag(
-                    "VUE-HIR-021",
-                    format!("jumlah argumen '{name}' tidak sesuai signature HIR"),
-                    e.span,
-                ));
-            }
-            for (a, t) in args.iter().zip(&sig.params) {
-                verify_expr(a, scopes, nodes, sigs)?;
-                if !compatible(a, t) {
+            if name == "pastikan" {
+                if args.len() != 1 || e.ty != Type::Void {
                     return Err(diag(
-                        "VUE-HIR-022",
-                        "tipe argumen tidak sesuai signature HIR",
-                        a.span,
+                        "VUE-HIR-038",
+                        "assertion HIR harus menerima satu argumen dan menghasilkan void",
+                        e.span,
                     ));
                 }
-            }
-            if e.ty != sig.result {
-                return Err(diag(
-                    "VUE-HIR-023",
-                    "tipe hasil panggilan tidak sesuai signature HIR",
-                    e.span,
-                ));
+                verify_expr(&args[0], scopes, nodes, sigs)?;
+                if args[0].ty != Type::Bool {
+                    return Err(diag(
+                        "VUE-HIR-039",
+                        "kondisi assertion HIR harus bool",
+                        args[0].span,
+                    ));
+                }
+            } else {
+                let sig = sigs.get(name).ok_or_else(|| {
+                    diag(
+                        "VUE-HIR-020",
+                        format!("fungsi '{name}' tidak ada dalam signature HIR"),
+                        e.span,
+                    )
+                })?;
+                if args.len() != sig.params.len() {
+                    return Err(diag(
+                        "VUE-HIR-021",
+                        format!("jumlah argumen '{name}' tidak sesuai signature HIR"),
+                        e.span,
+                    ));
+                }
+                for (a, t) in args.iter().zip(&sig.params) {
+                    verify_expr(a, scopes, nodes, sigs)?;
+                    if !compatible(a, t) {
+                        return Err(diag(
+                            "VUE-HIR-022",
+                            "tipe argumen tidak sesuai signature HIR",
+                            a.span,
+                        ));
+                    }
+                }
+                if e.ty != sig.result {
+                    return Err(diag(
+                        "VUE-HIR-023",
+                        "tipe hasil panggilan tidak sesuai signature HIR",
+                        e.span,
+                    ));
+                }
             }
         }
         HirExprKind::Unary { op, value } => {

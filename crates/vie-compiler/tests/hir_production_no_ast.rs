@@ -61,3 +61,16 @@ fn strict_hir_prints_unicode_characters_as_utf8() {
     assert!(run.status.success());
     assert_eq!(run.stdout, "é\n界\n🙂\n".as_bytes());
 }
+
+#[test]
+fn strict_hir_assertion_traps_on_a_false_condition() {
+    let program = vie_syntax::parse("fungsi utama() hasil void { pastikan(1 == 2) }").unwrap();
+    let module = compile(&program).expect("assertion type-checks; condition is runtime data");
+    let output = std::env::temp_dir().join(format!("vie-hir-assert-{}", std::process::id()));
+    build_native(&module, &output).expect("native assertion build");
+    let run = Command::new(&output)
+        .output()
+        .expect("run assertion program");
+    let _ = std::fs::remove_file(&output);
+    assert!(!run.status.success());
+}

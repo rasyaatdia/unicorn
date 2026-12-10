@@ -32,6 +32,11 @@
 
 - Rerun semua 45 mutant terhadap source yang mencakup CLI runner ini: MUT 18, PRM 10, RSM 9, PCM 8 semuanya KILLED; snapshot `tests/differential/*CURRENT-VIE-TEST.toml`. Validator dataset 997 kasus, kontrak, mega-contract, dan strict-HIR audit lulus.
 
+## Delta assertion `pastikan` setelah checkpoint `98b9d20`
+
+- `pastikan(bool)` bertipe `void`, arity/type diverifikasi di semantic/HIR, gagal melalui `llvm.trap`; condition hanya dievaluasi sekali. Nama fungsi dicadangkan.
+- Native AST dan HIR regression membuktikan success/failure; `vie test` runner kini dapat gagal berdasarkan assertion program, bukan sekadar runtime status. Message/expected-value reporting belum tersedia. Test positif CLI menjalankan assertion; test negatif membuktikan suite gagal. Setelah assertion ditambahkan, workspace default lulus 130 test dan strict-HIR 59 test; fmt, Clippy, seluruh 45 mutant KILLED (`*CURRENT-ASSERTION.toml`), dan validator kontrak lulus.
+
 ## Delta Unicode scalar `karakter` setelah checkpoint `9dfd292`
 
 - `karakter` memakai literal `'x'`/Unicode scalar dan escape dasar; lexer menolak literal kosong, multi-scalar, malformed escape, serta newline literal mentah.

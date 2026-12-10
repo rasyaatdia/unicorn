@@ -1107,3 +1107,49 @@ fn character_type_rejects_integer_implicit_conversion() {
     let program = parse("fungsi utama() hasil void { buat c: karakter = 65 }").unwrap();
     assert_eq!(compile(&program).unwrap_err().kode, "VUE-TYPE-001");
 }
+
+#[test]
+fn assertion_builtin_traps_on_failure_and_keeps_ast_hir_native_behavior_equal() {
+    let good = parse("fungsi kondisi() hasil bool { vout(7); kembalikan 40 + 2 == 42 } fungsi utama() hasil void { pastikan(kondisi()); vout(42) }").unwrap();
+    let module = compile(&good).expect("valid assertion condition");
+    let mut success_outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-assert-ok-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let result = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(result.status.success());
+        success_outputs.push(result.stdout);
+    }
+    assert_eq!(success_outputs, [b"7\n42\n".to_vec(), b"7\n42\n".to_vec()]);
+
+    let bad = parse("fungsi utama() hasil void { pastikan(1 == 2) }").unwrap();
+    let module = compile(&bad).expect("assertions are checked at runtime");
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-assert-fail-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let result = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(!result.status.success(), "failed assertion must trap");
+    }
+}
+
+#[test]
+fn assertion_builtin_requires_one_boolean_argument() {
+    for source in [
+        "fungsi utama() hasil void { pastikan() }",
+        "fungsi utama() hasil void { pastikan(1) }",
+        "fungsi utama() hasil void { pastikan(benar, salah) }",
+        "fungsi pastikan(b: bool) hasil void {} fungsi utama() hasil void {}",
+    ] {
+        assert!(compile(&parse(source).unwrap()).is_err(), "{source}");
+    }
+}

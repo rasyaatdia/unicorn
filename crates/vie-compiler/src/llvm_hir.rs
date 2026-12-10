@@ -55,7 +55,7 @@ impl HirGenerator {
         self.id().trim_start_matches('%').to_owned()
     }
     fn module(mut self, m: &HirModule) -> Result<String, Diagnostic> {
-        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\n\n");
+        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\ndeclare void @llvm.trap()\n\n");
         for f in &m.functions {
             self.function(f)?;
         }
@@ -408,6 +408,13 @@ impl HirGenerator {
             HirExprKind::Call { name, args } => {
                 if name == "vout" {
                     return Err(diag("VUE-CG-006", "vout harus berupa statement", e.span));
+                }
+                if name == "pastikan" {
+                    let (condition, _) = self.expr(&args[0], env)?;
+                    let passed = self.id().trim_start_matches('%').to_owned();
+                    let failed = self.id().trim_start_matches('%').to_owned();
+                    self.out.push_str(&format!("  br i1 {condition}, label %{passed}, label %{failed}\n{failed}:\n  call void @llvm.trap()\n  unreachable\n{passed}:\n"));
+                    return Ok(("0".into(), Type::Void));
                 }
                 let sig = self.signatures.get(name).cloned().ok_or_else(|| {
                     diag(

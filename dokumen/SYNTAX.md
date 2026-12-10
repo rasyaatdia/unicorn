@@ -93,3 +93,8 @@ EBNF ini tidak menyelesaikan RFC. Fitur besar seperti borrow/lifetime, aggregate
 ### Karakter Unicode
 
 `karakter` menyimpan tepat satu Unicode scalar value (bukan byte atau grapheme cluster). Literal memakai apostrof, misalnya `'A'`, `'界'`, `'🙂'`, `\n`, `\r`, `\t`, `\0`, `\\`, `\'`, dan `\"`. Literal kosong, lebih dari satu scalar, newline mentah, dan escape tak dikenal ditolak. Parameter, local, hasil fungsi, equality/inequality, dan `vout`/`verr` berjalan sebagai nilai `i32` code point; output native melakukan encoding UTF-8. Tidak ada konversi implisit dari integer ke karakter.
+
+
+### Assertion executable
+
+`pastikan(kondisi_bool)` adalah intrinsic expression bertipe `void`. Kondisi salah memanggil trap native sehingga proses keluar gagal; condition dievaluasi tepat sekali. Builtin ini dicadangkan dan tidak bisa dideklarasikan sebagai nama fungsi. `vie test` dapat menggunakannya untuk memverifikasi behavior dan melaporkan assertion yang gagal.

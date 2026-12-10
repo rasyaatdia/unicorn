@@ -184,12 +184,12 @@ fn test_discovers_compiles_and_executes_un_programs_in_a_project() {
     std::fs::write(root.join("src/main.un"), "fungsi utama() hasil void {}\n").unwrap();
     std::fs::write(
         root.join("tests/a.un"),
-        "fungsi utama() hasil void { vout(\"test a\") }\n",
+        "fungsi utama() hasil void { pastikan(1 == 1); vout(\"test a\") }\n",
     )
     .unwrap();
     std::fs::write(
         root.join("tests/nested/b.un"),
-        "fungsi utama() hasil void { vout(\"test b\") }\n",
+        "fungsi utama() hasil void { pastikan(2 + 2 == 4); vout(\"test b\") }\n",
     )
     .unwrap();
     let output = vie()
@@ -282,4 +282,38 @@ fn lint_checks_canonical_format_and_semantic_validity() {
     assert!(!semantic.status.success());
     let diagnostic = String::from_utf8_lossy(&semantic.stderr);
     assert!(diagnostic.contains("VUE-SEM-008") || diagnostic.contains("VUE-HIR-001"));
+}
+
+#[test]
+fn test_fails_when_un_program_assertion_traps() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-assert-test-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("tests")).unwrap();
+    std::fs::write(
+        root.join("project.vie"),
+        "[project]\nname = \"assert_test\"\n[build]\ntarget = \"host\"\nmode = \"debug\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/main.un"), "fungsi utama() hasil void {}\n").unwrap();
+    std::fs::write(
+        root.join("tests/fails.un"),
+        "fungsi utama() hasil void { pastikan(1 == 2) }\n",
+    )
+    .unwrap();
+    let output = vie()
+        .args(["test", root.to_str().unwrap()])
+        .output()
+        .expect("run vie test with failing assertion");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        !output.status.success(),
+        "assertion failure must fail the suite"
+    );
 }

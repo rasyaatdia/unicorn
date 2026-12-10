@@ -52,3 +52,8 @@ Regresi `hir_folds_boolean_unary_comparison_and_i64_arithmetic` memeriksa HIR ha
 ## `karakter`
 
 `karakter` merepresentasikan satu Unicode scalar value tanpa alokasi atau drop, disimpan sebagai `i32` code point pada HIR/LLVM. Literal memakai apostrof dan menerima satu scalar; escaped newline/tab/NUL/quote/backslash didukung. Integer tidak otomatis menjadi karakter. `vout` dan `verr` mengodekan code point menjadi UTF-8 lewat native LLVM helper; pengujian mencakup output 1-, 2-, 3-, dan 4-byte serta kesamaan hasil AST/HIR. Escape Unicode bernomor dan operasi grapheme belum tersedia.
+
+
+## Assertion `pastikan`
+
+HIR merepresentasikannya sebagai call intrinsic ber-return `void` dengan tepat satu argumen `bool`. Verifier menolak arity/type yang diubah. AST dan HIR LLVM emit branch sukses/gagal; cabang gagal memanggil `llvm.trap` lalu `unreachable`. Ini membuat test source dapat menyatakan hasil yang diharapkan, sementara argumen dievaluasi satu kali.
