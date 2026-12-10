@@ -231,3 +231,11 @@ Lexer/parser menerima literal desimal dan eksponen finite serta tipe `f64`. Type
 
 
 Rerun 45 mutant setelah penambahan CLI runner: MUT 18/18, PRM 10/10, RSM 9/9, PCM 8/8 KILLED. Snapshot: `tests/differential/*CURRENT-VIE-TEST.toml`; denominator tidak berubah. Default workspace 122 test dan strict-HIR workspace 53 test lulus.
+
+
+## CLI lint (2026-12-11)
+
+`vie lint <SUMBER.un|PROYEK>` saat ini menolak source yang tidak lolos parse, format kanonik, atau semantic compile pada entry/module graph. Belum ada lint rules tambahan (mis. unused binding/style policy). Test CLI menguji lint pass, format failure, dan semantic failure.
+
+
+Setelah CLI lint: default workspace 123 test dan strict-HIR 54 test lulus; semua 45 mutation KILLED dan validator 997 kasus/kontrak/mega-contract/audit strict HIR lulus. Snapshot rerun: `tests/differential/*CURRENT-VIE-LINT.toml`.

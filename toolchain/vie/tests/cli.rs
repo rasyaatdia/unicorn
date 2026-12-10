@@ -234,3 +234,52 @@ fn test_rejects_empty_test_directory_instead_of_reporting_success() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("tidak ada file test"));
 }
+
+#[test]
+fn lint_checks_canonical_format_and_semantic_validity() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-lint-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let source = root.join("main.un");
+    std::fs::write(&source, "fungsi utama() hasil void {\n}\n").unwrap();
+    let valid = vie()
+        .arg("lint")
+        .arg(&source)
+        .output()
+        .expect("run vie lint");
+    assert!(
+        valid.status.success(),
+        "{}",
+        String::from_utf8_lossy(&valid.stderr)
+    );
+
+    std::fs::write(&source, "fungsi utama() hasil void {}\n").unwrap();
+    let style = vie()
+        .arg("lint")
+        .arg(&source)
+        .output()
+        .expect("run vie lint");
+    assert!(!style.status.success());
+    assert!(String::from_utf8_lossy(&style.stderr).contains("format kanonik"));
+
+    std::fs::write(
+        &source,
+        "fungsi utama() hasil void {\n    vout(tidak_ada)\n}\n",
+    )
+    .unwrap();
+    let semantic = vie()
+        .arg("lint")
+        .arg(&source)
+        .output()
+        .expect("run vie lint");
+    let _ = std::fs::remove_dir_all(root);
+    assert!(!semantic.status.success());
+    let diagnostic = String::from_utf8_lossy(&semantic.stderr);
+    assert!(diagnostic.contains("VUE-SEM-008") || diagnostic.contains("VUE-HIR-001"));
+}

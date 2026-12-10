@@ -6,7 +6,7 @@ use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
     eprintln!(
-        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
+        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie lint SUMBER.un|PROYEK\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
     );
     std::process::exit(2)
 }
@@ -168,6 +168,43 @@ mode = "debug"
             .map_err(|e| format!("gagal membaca {}: {e}", input.display()))?;
         let ast = parse(&text).map_err(|e| e.to_string())?;
         print!("{}", format_program(&ast));
+        return Ok(());
+    }
+    if command == "lint" {
+        if a.next().is_some() {
+            return Err("lint menerima satu file source atau proyek".into());
+        }
+        let (entry, source_root, sources) =
+            if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+                let project = Project::load(&input).map_err(|e| e.to_string())?;
+                let root = project.root.join("src");
+                let files = discover_tests(&root)?;
+                (project.source, root, files)
+            } else {
+                let (entry, root) = source_and_root(&input)?;
+                (entry.clone(), root, vec![entry])
+            };
+        if sources.is_empty() {
+            return Err("tidak ada source `.un` di proyek".into());
+        }
+        for source in &sources {
+            let text = std::fs::read_to_string(source)
+                .map_err(|e| format!("gagal membaca {}: {e}", source.display()))?;
+            let ast = parse(&text).map_err(|e| format!("{}: {e}", source.display()))?;
+            if format_program(&ast) != text {
+                return Err(format!(
+                    "{} tidak mengikuti format kanonik; jalankan `vie fmt {}`",
+                    source.display(),
+                    source.display()
+                ));
+            }
+        }
+        let ast = load_sources(&entry, &source_root).map_err(|e| e.to_string())?;
+        compile(&ast).map_err(|e| e.to_string())?;
+        println!(
+            "Lint lulus: format kanonik dan pemeriksaan semantic pada {} source",
+            sources.len()
+        );
         return Ok(());
     }
     if command == "doc" {

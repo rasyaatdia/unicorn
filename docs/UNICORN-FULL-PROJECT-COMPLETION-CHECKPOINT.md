@@ -19,6 +19,11 @@
 - `cargo test --workspace`: 116 lulus; strict-HIR workspace: 48 lulus. `cargo clippy --workspace --all-targets` dan `cargo fmt --all -- --check` lulus.
 - Semua 45 mutation direrun pada source ini dan KILLED (MUT 18, PRM 10, RSM 9, PCM 8). Bukti tersimpan di `tests/differential/*CURRENT-DCE.toml`; artefak validator sebelumnya tidak ditimpa.
 
+## Delta CLI lint setelah checkpoint `d96a56a`
+
+- `vie lint <SUMBER.un|PROYEK>` memeriksa parse dan format kanonik source, lalu menjalankan semantic compiler pada entry/module graph.
+- CLI regression mencakup source kanonik valid, format nonkanonik, dan semantic name error. Aturan lint masih terbatas pada format dan semantic validity. Setelah lint ditambahkan, workspace default lulus 123 test dan strict-HIR lulus 54 test; fmt, Clippy, dan seluruh validator lulus. Inventory 45 mutation direrun: MUT 18, PRM 10, RSM 9, PCM 8 semuanya KILLED; snapshot `tests/differential/*CURRENT-VIE-LINT.toml`.
+
 ## Delta CLI test setelah checkpoint `73afaa5`
 
 - `vie test <PROYEK>` menemukan `.un` secara rekursif di `tests/`, memuat module graph di dalam root proyek, lalu compile dan menjalankan setiap program native.
@@ -44,7 +49,7 @@
 | IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
 | V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr untuk i32/i64/f64/bool/teks; `vout`/`verr` bekerja, sementara `vin`/`vfin`/`vfout`/`vferr` belum punya grammar/signature terverifikasi. |
 | VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |
-| VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `doc` menghasilkan Markdown dari source graph yang lolos compile; `test` menjalankan executable smoke tests dari `tests/**/*.un` tanpa assertion language; `lint` belum tersedia. |
+| VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `doc` menghasilkan Markdown dari source graph yang lolos compile; `test` menjalankan executable smoke tests dari `tests/**/*.un` tanpa assertion language; `lint` memeriksa parse dan format kanonik seluruh `.un` di `src/`, lalu semantic compile entry/module graph; aturan lebih luas belum tersedia. |
 | VIII. UIS installer | NOT STARTED | Tidak ada paket distribusi/release manifest, signature, platform installer, GUI wizard, locale resources, upgrade/repair/uninstall logic. Tidak mengklaim dukungan 102 bahasa. |
 | IX. VPM | NOT STARTED | Belum ada package metadata/lockfile/registry/cache/integrity implementation. Local module imports bukan package manager. |
 | X. Multi-target | PARTIAL | Host Android AArch64 native build/run diverifikasi. `clang --print-targets` menyediakan backend untuk arsitektur AArch64, ARM, x86/x86-64, RISC-V32/64; itu hanya ketersediaan backend LLVM, bukan target triple+ABI+linker+runtime support Unicorn. OS lain belum dibuild. |
