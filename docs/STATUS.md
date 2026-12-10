@@ -239,3 +239,11 @@ Rerun 45 mutant setelah penambahan CLI runner: MUT 18/18, PRM 10/10, RSM 9/9, PC
 
 
 Setelah CLI lint: default workspace 123 test dan strict-HIR 54 test lulus; semua 45 mutation KILLED dan validator 997 kasus/kontrak/mega-contract/audit strict HIR lulus. Snapshot rerun: `tests/differential/*CURRENT-VIE-LINT.toml`.
+
+
+## Unicode scalar `karakter` (2026-12-11)
+
+Lexer/parser menerima literal karakter tunggal termasuk Unicode multibyte dan escape dasar. Tipe `karakter` berfungsi pada parameter, local, return, equality, AST/HIR verifier, Perify scalar leaves, dan backend AST/HIR. `vout`/`verr` menulis UTF-8 melalui helper LLVM native. Tes menguji ASCII, 2/3/4-byte UTF-8, round-trip parser/formatter, karakter malformed, conversion rejection, serta kesetaraan stdout/stderr AST dan HIR.
+
+
+Setelah karakter diintegrasikan, `cargo test --workspace` lulus 127 test dan strict-HIR lulus 57 test; fmt, Clippy, dan contoh `contoh/karakter.un` pada kedua mode lulus. Rerun terbaru 45 mutation semuanya KILLED; snapshot `tests/differential/*CURRENT-CHARACTER.toml`; validators ownership/corpus tetap lulus.

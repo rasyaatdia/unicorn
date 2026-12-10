@@ -1,0 +1,14 @@
+fungsi echo(c: karakter) hasil karakter {
+    kembalikan c
+}
+
+fungsi utama() hasil void {
+    vout(echo('A'))
+    vout(echo('é'))
+    vout(echo('界'))
+    vout(echo('🙂'))
+    verr(echo('🙂'))
+    jika '界' == '界' {
+        vout(1)
+    }
+}

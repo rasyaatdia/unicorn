@@ -1,0 +1,100 @@
+version = 1
+date = "2026-12-11"
+total = 8
+completed = 8
+
+
+[[mutant]]
+id = "PCM-001"
+source = "crates/vie-compiler/src/perify.rs"
+rule = "AST normal fallthrough must clean root-scope loans"
+test = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+command = "cargo test -p vie-compiler --lib normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+category = "KILLED"
+assertion_failure = "thread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (23196) panicked at crates/vie-compiler/src/perify.rs:1676:43: | called `Result::unwrap()` on an `Err` value: Diagnostic { kode: \"VUE-CFG-026\", pesan: \"loan 0 masih aktif saat CFG mencapai ExitBlock\", baris: 1, kolom: 57 } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs ... FAILED\n\nfailures:\n\n---- perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs stdout ----\n\nthread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (23196) panicked at crates/vie-compiler/src/perify.rs:1676:43:\ncalled `Result::unwrap()` on an `Err` value: Diagnostic { kode: \"VUE-CFG-026\", pesan: \"loan 0 masih aktif saat CFG mencapai ExitBlock\", baris: 1, kolom: 57 }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-002"
+source = "crates/vie-compiler/src/perify/hir.rs"
+rule = "HIR normal fallthrough must clean root-scope loans"
+test = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+command = "cargo test -p vie-compiler --lib normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+category = "KILLED"
+assertion_failure = "thread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (24821) panicked at crates/vie-compiler/src/perify.rs:1699:9: | HIR root scope must end its loan | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs ... FAILED\n\nfailures:\n\n---- perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs stdout ----\n\nthread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (24821) panicked at crates/vie-compiler/src/perify.rs:1699:9:\nHIR root scope must end its loan\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-003"
+source = "crates/vie-compiler/src/perify.rs"
+rule = "CFG exit invariant must reject active loan leaks"
+test = "normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+command = "cargo test -p vie-compiler --lib normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs"
+category = "KILLED"
+assertion_failure = "thread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (26197) panicked at crates/vie-compiler/src/perify.rs:1720:36: | called `Result::unwrap_err()` on an `Ok` value: () | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs ... FAILED\n\nfailures:\n\n---- perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs stdout ----\n\nthread 'perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs' (26197) panicked at crates/vie-compiler/src/perify.rs:1720:36:\ncalled `Result::unwrap_err()` on an `Ok` value: ()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::tests::normal_function_exit_cleans_root_scope_in_ast_and_hir_cfgs\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-004"
+source = "crates/vie-compiler/src/perify/loan_oracle.rs"
+rule = "independent ownership path projection must retain MaybeMoved"
+test = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+command = "cargo test -p vie-compiler --lib independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (28640) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2693:9: | assertion `left == right` failed: branch-move-cleanup-merge: ownership input at node 3; edges=[[1, 2], [3], [3], [4], [5], []] events=[[(Create(0), 30), (Create(2), 32)], [(Move(0), 81), (End(0), 40)], [(End(2), 42)], [], [(End(0), 40), (End(2), 42)], []] | left: Some({0: 2}) | right: Some({0: 0}) | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node stdout ----\n\nthread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (28640) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2693:9:\nassertion `left == right` failed: branch-move-cleanup-merge: ownership input at node 3; edges=[[1, 2], [3], [3], [4], [5], []] events=[[(Create(0), 30), (Create(2), 32)], [(Move(0), 81), (End(0), 40)], [(End(2), 42)], [], [(End(0), 40), (End(2), 42)], []]\n  left: Some({0: 2})\n right: Some({0: 0})\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-005"
+source = "crates/vie-compiler/src/perify/loan_oracle.rs"
+rule = "cleanup oracle must derive parent suspension from active child relation"
+test = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+command = "cargo test -p vie-compiler --lib independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (29942) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2870:13: | assertion `left == right` failed | left: {} | right: {0} | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node stdout ----\n\nthread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (29942) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2870:13:\nassertion `left == right` failed\n  left: {}\n right: {0}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-006"
+source = "crates/vie-compiler/src/perify/loan_oracle.rs"
+rule = "nested projection oracle must retain uncertain field/tuple overlap"
+test = "independent_nested_projection_overlap_exhaustive_depth_three"
+command = "cargo test -p vie-compiler --lib independent_nested_projection_overlap_exhaustive_depth_three"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_nested_projection_overlap_exhaustive_depth_three' (31710) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3253:13: | assertion `left == right` failed: [Field(0)] vs [Field(1)] | left: Unknown | right: Overlapping | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_nested_projection_overlap_exhaustive_depth_three stdout ----\n\nthread 'perify::loan_oracle::independent_nested_projection_overlap_exhaustive_depth_three' (31710) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:3253:13:\nassertion `left == right` failed: [Field(0)] vs [Field(1)]\n  left: Unknown\n right: Overlapping\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_nested_projection_overlap_exhaustive_depth_three\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-007"
+source = "crates/vie-compiler/src/perify/loan_oracle.rs"
+rule = "oracle must classify terminal loan leak as invalid cleanup"
+test = "independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+command = "cargo test -p vie-compiler --lib independent_cleanup_ownership_and_loan_path_oracle_checks_every_node"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (1080) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2667:5: | assertion `left == right` failed: nested-parent-before-child-invalid: fixture cleanup classification must be explicit; terminal=[{}, {1}] | left: true | right: false | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node stdout ----\n\nthread 'perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node' (1080) panicked at crates/vie-compiler/src/perify/loan_oracle.rs:2667:5:\nassertion `left == right` failed: nested-parent-before-child-invalid: fixture cleanup classification must be explicit; terminal=[{}, {1}]\n  left: true\n right: false\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan_oracle::independent_cleanup_ownership_and_loan_path_oracle_checks_every_node\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "PCM-008"
+source = "crates/vie-compiler/src/perify.rs"
+rule = "borrowing a moved owner must retain the use-after-move diagnostic"
+test = "borrowing_an_owner_after_move_is_rejected_in_ast_and_hir"
+command = "cargo test -p vie-compiler --test pipeline borrowing_an_owner_after_move_is_rejected_in_ast_and_hir"
+category = "KILLED"
+assertion_failure = "thread 'borrowing_an_owner_after_move_is_rejected_in_ast_and_hir' (3634) panicked at crates/vie-compiler/tests/pipeline.rs:625:42: | owner moved cannot be borrowed: IrModule { functions: [IrFunction { source: Function { name: \"utama\", params: [], result: Void, body: [Let { name: \"owner\", mutable: true, ty: Some(I32), value: Int(7, Span { mulai: 46, akhir: 47, baris: 3, kolom: 18 }), span: Span { mulai: 33, akhir: 37, baris: 3, kolom: 5 } }, Let { name: \"relocated\", mutable: false, ty: Some(I32), value: Move { value: Name(\"owner\", Span { mulai: 74, akhir: 79, baris: 4, kolom: 27 }), span: Span { mulai: 69, akhir: 73, baris: 4, kolom: 22 } }, span: Span { mulai: 52, akhir: 56, baris: 4, kolom: 5 } }, Let { name: \"borrower\", mutable: false, ty: Some(I32), value: Borrow { mutable: false, value: Name(\"owner\", Span { mulai: 105, akhir: 110, baris: 5, kolom: 26 }), span: Span { mulai: 100, akhir: 104, baris: 5, kolom: 21 } }, span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 } }, Print(Name(\"borrower\", Span { mulai: 120, akhir: 128, baris: 6, kolom: 10 }), Span { mulai: 115, akhir: 119, baris: 6, kolom: 5 })], span: Span { mulai: 1, akhir: 7, baris: 2, kolom: 1 } }, signature: Signature { params: [], result: Void } }], hir: HirModule { id: 0, modul: None, imports: [], functions: [HirFunction { id: 1, name: \"utama\", params: [], result: Void, body: HirBlock { id: 2, statements: [HirStmt { id: 3, span: Span { mulai: 33, akhir: 37, baris: 3, kolom: 5 }, kind: Let { binding: HirBinding { id: 0, name: \"owner\", ty: I32, mutable: true, loan_id: None, span: Span { mulai: 33, akhir: 37, baris: 3, kolom: 5 } }, value: HirExpr { id: 4, ty: I32, span: Span { mulai: 46, akhir: 47, baris: 3, kolom: 18 }, kind: Int(7) } } }, HirStmt { id: 5, span: Span { mulai: 52, akhir: 56, baris: 4, kolom: 5 }, kind: Let { binding: HirBinding { id: 1, name: \"relocated\", ty: I32, mutable: false, loan_id: None, span: Span { mulai: 52, akhir: 56, baris: 4, kolom: 5 } }, value: HirExpr { id: 7, ty: I32, span: Span { mulai: 69, akhir: 73, baris: 4, kolom: 22 }, kind: Move(HirExpr { id: 6, ty: I32, span: Span { mulai: 74, akhir: 79, baris: 4, kolom: 27 }, kind: Local(0) }) } } }, HirStmt { id: 8, span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 }, kind: Let { binding: HirBinding { id: 2, name: \"borrower\", ty: I32, mutable: false, loan_id: Some(0), span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 } }, value: HirExpr { id: 10, ty: I32, span: Span { mulai: 100, akhir: 104, baris: 5, kolom: 21 }, kind: Borrow { mutable: false, value: HirExpr { id: 9, ty: I32, span: Span { mulai: 105, akhir: 110, baris: 5, kolom: 26 }, kind: Local(0) } } } } }, HirStmt { id: 11, span: Span { mulai: 115, akhir: 119, baris: 6, kolom: 5 }, kind: Print(HirExpr { id: 12, ty: I32, span: Span { mulai: 120, akhir: 128, baris: 6, kolom: 10 }, kind: Local(2) }) }] }, span: Span { mulai: 1, akhir: 7, baris: 2, kolom: 1 } }] } } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "r: 110, baris: 5, kolom: 26 }), span: Span { mulai: 100, akhir: 104, baris: 5, kolom: 21 } }, span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 } }, Print(Name(\"borrower\", Span { mulai: 120, akhir: 128, baris: 6, kolom: 10 }), Span { mulai: 115, akhir: 119, baris: 6, kolom: 5 })], span: Span { mulai: 1, akhir: 7, baris: 2, kolom: 1 } }, signature: Signature { params: [], result: Void } }], hir: HirModule { id: 0, modul: None, imports: [], functions: [HirFunction { id: 1, name: \"utama\", params: [], result: Void, body: HirBlock { id: 2, statements: [HirStmt { id: 3, span: Span { mulai: 33, akhir: 37, baris: 3, kolom: 5 }, kind: Let { binding: HirBinding { id: 0, name: \"owner\", ty: I32, mutable: true, loan_id: None, span: Span { mulai: 33, akhir: 37, baris: 3, kolom: 5 } }, value: HirExpr { id: 4, ty: I32, span: Span { mulai: 46, akhir: 47, baris: 3, kolom: 18 }, kind: Int(7) } } }, HirStmt { id: 5, span: Span { mulai: 52, akhir: 56, baris: 4, kolom: 5 }, kind: Let { binding: HirBinding { id: 1, name: \"relocated\", ty: I32, mutable: false, loan_id: None, span: Span { mulai: 52, akhir: 56, baris: 4, kolom: 5 } }, value: HirExpr { id: 7, ty: I32, span: Span { mulai: 69, akhir: 73, baris: 4, kolom: 22 }, kind: Move(HirExpr { id: 6, ty: I32, span: Span { mulai: 74, akhir: 79, baris: 4, kolom: 27 }, kind: Local(0) }) } } }, HirStmt { id: 8, span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 }, kind: Let { binding: HirBinding { id: 2, name: \"borrower\", ty: I32, mutable: false, loan_id: Some(0), span: Span { mulai: 84, akhir: 88, baris: 5, kolom: 5 } }, value: HirExpr { id: 10, ty: I32, span: Span { mulai: 100, akhir: 104, baris: 5, kolom: 21 }, kind: Borrow { mutable: false, value: HirExpr { id: 9, ty: I32, span: Span { mulai: 105, akhir: 110, baris: 5, kolom: 26 }, kind: Local(0) } } } } }, HirStmt { id: 11, span: Span { mulai: 115, akhir: 119, baris: 6, kolom: 5 }, kind: Print(HirExpr { id: 12, ty: I32, span: Span { mulai: 120, akhir: 128, baris: 6, kolom: 10 }, kind: Local(2) }) }] }, span: Span { mulai: 1, akhir: 7, baris: 2, kolom: 1 } }] } }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    borrowing_an_owner_after_move_is_rejected_in_ast_and_hir\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_status = 101
+
+[summary]
+killed = 8
+survived = 0
+invalid = 0
+equivalent = 0
+harness_error = 0

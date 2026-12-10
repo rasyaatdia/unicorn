@@ -47,3 +47,8 @@ Regresi `hir_folds_boolean_unary_comparison_and_i64_arithmetic` memeriksa HIR ha
 `f64` adalah IEEE-754 binary64. Literal menerima desimal dan eksponen desimal finite; literal NaN/infinity tidak diterima. Operasi `+ - * / %`, negasi, kesetaraan, dan perbandingan dilowerkan ke LLVM `double` (`fadd`/`fsub`/`fmul`/`fdiv`/`frem`, `fcmp`). Perbandingan mengikuti aturan ordered LLVM kecuali `!=` yang unordered-not-equal: nilai NaN membandingkan false untuk equality/order dan true untuk inequality. Nilai dicetak melalui `%.17g` ke stdout/stderr. Tidak ada konversi implisit integer↔`f64`; operand numerik harus sama tipe. Constant folding floating belum diaktifkan.
 
 `f64_values_compile_and_run_natively` menguji signature parameter/return, local mutable, aritmetika, comparison, negation, eksponen kecil, dan kedua stream pada native executable. Differential pipeline menjalankan program yang sama lewat backend AST dan HIR.
+
+
+## `karakter`
+
+`karakter` merepresentasikan satu Unicode scalar value tanpa alokasi atau drop, disimpan sebagai `i32` code point pada HIR/LLVM. Literal memakai apostrof dan menerima satu scalar; escaped newline/tab/NUL/quote/backslash didukung. Integer tidak otomatis menjadi karakter. `vout` dan `verr` mengodekan code point menjadi UTF-8 lewat native LLVM helper; pengujian mencakup output 1-, 2-, 3-, dan 4-byte serta kesamaan hasil AST/HIR. Escape Unicode bernomor dan operasi grapheme belum tersedia.

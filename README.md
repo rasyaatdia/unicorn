@@ -31,7 +31,7 @@ cargo run -p vie -- build contoh/halo.un -o target/halo
 cargo test --workspace
 ```
 
-Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler Unicorn tahap bootstrap memakai lexer/parser Rust, pemeriksaan tipe skalar `i32/i64/f64/bool/teks` dan Perify subset pada AST, lowering ke HIR bertipe dengan verifier, lalu optimasi konstan dan codegen LLVM langsung dari HIR menghasilkan executable native host. Backend AST lama masih tersedia sebagai pembanding differential sementara. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
+Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler Unicorn tahap bootstrap memakai lexer/parser Rust, pemeriksaan tipe skalar `i32/i64/f64/bool/teks/karakter` dan Perify subset pada AST, lowering ke HIR bertipe dengan verifier, lalu optimasi konstan dan codegen LLVM langsung dari HIR menghasilkan executable native host. Backend AST lama masih tersedia sebagai pembanding differential sementara. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
 
 ## Status
 
@@ -39,4 +39,4 @@ Pipeline dasar telah menghasilkan dan menjalankan executable ARM64 pada host pen
 
 ## Target dan scaffold
 
-`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie doc` menghasilkan Markdown dari signature modul yang telah lolos pemeriksaan compiler, ke stdout. `vie test` dan `lint` belum memiliki kontrak source yang disepakati dan tetap menolak dengan pesan eksplisit.
+`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie doc` menghasilkan Markdown dari signature modul yang telah lolos pemeriksaan compiler, ke stdout. `vie test` menemukan dan menjalankan smoke test executable di `tests/**/*.un`; assertion syntax belum tersedia. `vie lint` memeriksa parse, format kanonik, dan semantic compile entry graph.

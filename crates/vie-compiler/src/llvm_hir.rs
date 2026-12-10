@@ -55,7 +55,7 @@ impl HirGenerator {
         self.id().trim_start_matches('%').to_owned()
     }
     fn module(mut self, m: &HirModule) -> Result<String, Diagnostic> {
-        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
+        self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\n\n");
         for f in &m.functions {
             self.function(f)?;
         }
@@ -67,6 +67,7 @@ impl HirGenerator {
                 super::llvm_escape(s)
             ));
         }
+        output.push_str(super::CHAR_PRINTER);
         output
             .push_str("\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n");
         Ok(output)
@@ -342,6 +343,20 @@ impl HirGenerator {
         } else {
             ("printf", String::new())
         };
+        if ty == Type::Char {
+            let stream_ptr = if is_err {
+                stream.trim_end_matches(", ").to_owned()
+            } else {
+                let ptr = self.id();
+                self.out
+                    .push_str(&format!("  {ptr} = load ptr, ptr @stdout\n"));
+                format!("ptr {ptr}")
+            };
+            self.out.push_str(&format!(
+                "  call void @vie_print_char(i32 {value}, {stream_ptr})\n"
+            ));
+            return Ok(());
+        }
         match ty{Type::Text=>{let fmt=self.strptr("%s\n");self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr {fmt}, ptr {value})\n"));},Type::I64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([6 x i8], ptr @.fmt_i64, i64 0, i64 0), i64 {value})\n")),Type::F64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([7 x i8], ptr @.fmt_f64, i64 0, i64 0), double {value})\n")),Type::Bool=>{let wide=self.id();self.out.push_str(&format!("  {wide} = zext i1 {value} to i32\n  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {wide})\n"));},_=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {value})\n"))}
         Ok(())
     }
@@ -361,6 +376,7 @@ impl HirGenerator {
         Ok(match &e.kind {
             HirExprKind::Int(n) => (n.to_string(), e.ty.clone()),
             HirExprKind::Float(n) => (super::llvm_float(*n), Type::F64),
+            HirExprKind::Character(c) => ((*c as u32).to_string(), Type::Char),
             HirExprKind::Bool(b) => ((if *b { "1" } else { "0" }).into(), Type::Bool),
             HirExprKind::Text(s) => {
                 let idx = self.strings.len();

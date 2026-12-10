@@ -1073,3 +1073,37 @@ fn hir_shadow_place_conflict_and_reborrow_source_matrix() {
     }
     assert_eq!(functions, 6);
 }
+
+#[test]
+fn unicode_character_values_roundtrip_through_ast_hir_and_native_utf8_output() {
+    let program = parse(include_str!("../../../contoh/karakter.un"))
+        .expect("checked-in character example syntax");
+    let module = compile(&program).expect("character semantic/HIR pipeline");
+    let mut outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-character-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native character codegen");
+        let result = Command::new(&output)
+            .output()
+            .expect("run character program");
+        let _ = std::fs::remove_file(output);
+        assert!(result.status.success());
+        outputs.push((result.stdout, result.stderr));
+    }
+    assert_eq!(outputs[0].0, "A\né\n界\n🙂\n1\n".as_bytes());
+    assert_eq!(outputs[0].1, "🙂\n".as_bytes());
+    assert_eq!(
+        outputs[0], outputs[1],
+        "AST and HIR native output must match"
+    );
+}
+
+#[test]
+fn character_type_rejects_integer_implicit_conversion() {
+    let program = parse("fungsi utama() hasil void { buat c: karakter = 65 }").unwrap();
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-TYPE-001");
+}

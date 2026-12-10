@@ -46,3 +46,18 @@ fn strict_hir_requires_entry_point() {
     let error = compile(&program).expect_err("strict production requires utama");
     assert_eq!(error.kode, "VUE-SEM-002");
 }
+
+#[test]
+fn strict_hir_prints_unicode_characters_as_utf8() {
+    let source = "fungsi echo(c: karakter) hasil karakter { kembalikan c } fungsi utama() hasil void { vout(echo('é')); vout(echo('界')); vout(echo('🙂')) }";
+    let program = vie_syntax::parse(source).expect("character parser");
+    let module = compile(&program).expect("HIR character pipeline");
+    let output = std::env::temp_dir().join(format!("vie-hir-char-{}", std::process::id()));
+    build_native(&module, &output).expect("native HIR character build");
+    let run = Command::new(&output)
+        .output()
+        .expect("run HIR char program");
+    let _ = std::fs::remove_file(&output);
+    assert!(run.status.success());
+    assert_eq!(run.stdout, "é\n界\n🙂\n".as_bytes());
+}

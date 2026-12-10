@@ -32,6 +32,12 @@
 
 - Rerun semua 45 mutant terhadap source yang mencakup CLI runner ini: MUT 18, PRM 10, RSM 9, PCM 8 semuanya KILLED; snapshot `tests/differential/*CURRENT-VIE-TEST.toml`. Validator dataset 997 kasus, kontrak, mega-contract, dan strict-HIR audit lulus.
 
+## Delta Unicode scalar `karakter` setelah checkpoint `9dfd292`
+
+- `karakter` memakai literal `'x'`/Unicode scalar dan escape dasar; lexer menolak literal kosong, multi-scalar, malformed escape, serta newline literal mentah.
+- Pipeline type/AST/HIR/Perify/codegen menerima parameter, local, hasil fungsi, equality/inequality, dan output UTF-8 di stdout/stderr. Tidak ada integer conversion implicit.
+- Default integration membandingkan output AST dan HIR untuk scalar 1–4 byte UTF-8; strict-HIR test menjalankan native Unicode output. `contoh/karakter.un` berhasil dikompilasi/dijalankan pada default dan strict dengan stdout/stderr byte-identical. Gate final: 127 workspace tests, 57 strict-HIR tests, fmt, Clippy; seluruh 45 mutant KILLED pada snapshot `tests/differential/*CURRENT-CHARACTER.toml`.
+
 ## Delta scalar `f64` setelah checkpoint `4f29dd2`
 
 - `f64` dan literal desimal/eksponen finite tersedia dari lexer/parser, AST, pemeriksaan tipe, HIR/verifier, Perify scalar leaf, dan LLVM AST/HIR sampai executable native.
@@ -45,7 +51,7 @@
 |---|---|---|
 | I. Perify/semantic foundation | PARTIAL | 45 mutant yang dipilih direrun: 45 KILLED, 0 kategori lainnya. Oracle menghasilkan 1.309 evidence count dan 340 hasil individual root-place/owner/loan. Shared CFG solver, subset bounded, dan direct-binding grammar tetap membatasi klaim. |
 | II. HIR production | PARTIAL | `strict-hir` membangun HIR, menjalankan verifier/Perify/constant folding/LLVM dan native executable. AST semantic/Perify tetap jalur default `compile()`, jadi HIR belum dipromosikan. |
-| III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/f64/bool/teks/void, literal float finite, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. char, struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
+| III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/f64/bool/teks/karakter/void, literal float finite dan Unicode scalar, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
 | IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
 | V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr untuk i32/i64/f64/bool/teks; `vout`/`verr` bekerja, sementara `vin`/`vfin`/`vfout`/`vferr` belum punya grammar/signature terverifikasi. |
 | VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |

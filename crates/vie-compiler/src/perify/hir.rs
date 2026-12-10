@@ -185,6 +185,7 @@ impl Builder {
             HirExprKind::Int(_)
             | HirExprKind::Float(_)
             | HirExprKind::Text(_)
+            | HirExprKind::Character(_)
             | HirExprKind::Bool(_) => {}
         }
         Ok(())

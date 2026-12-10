@@ -460,7 +460,7 @@ fn check_block(
                 let ty = expr_type(e, env, sigs)?;
                 if !matches!(
                     ty,
-                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
                 ) {
                     return Err(diag(
                         "VUE-TYPE-018",
@@ -572,6 +572,7 @@ fn expr_type(
         }
         Expr::Float(_, _) => Type::F64,
         Expr::Text(_, _) => Type::Text,
+        Expr::Character(_, _) => Type::Char,
         Expr::Bool(_, _) => Type::Bool,
         Expr::Name(n, sp) => {
             let Some((t, _, moved)) = env.get(n) else {
@@ -602,7 +603,7 @@ fn expr_type(
                 let t = expr_type(&args[0], env, sigs)?;
                 if !matches!(
                     t,
-                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
                 ) {
                     return Err(diag("VUE-TYPE-009", "tipe ini belum dapat dicetak", *sp));
                 }
@@ -895,6 +896,62 @@ fn fold_binary(
     }
 }
 
+pub(crate) const CHAR_PRINTER: &str = r#"
+define void @vie_print_char(i32 %cp, ptr %stream) {
+entry:
+  %a = icmp ult i32 %cp, 128
+  br i1 %a, label %ascii, label %check_two
+ascii:
+  %a0 = call i32 @fputc(i32 %cp, ptr %stream)
+  br label %newline
+check_two:
+  %b = icmp ult i32 %cp, 2048
+  br i1 %b, label %two, label %check_three
+two:
+  %t0s = lshr i32 %cp, 6
+  %t0 = or i32 %t0s, 192
+  %t1s = and i32 %cp, 63
+  %t1 = or i32 %t1s, 128
+  %t2a = call i32 @fputc(i32 %t0, ptr %stream)
+  %t2b = call i32 @fputc(i32 %t1, ptr %stream)
+  br label %newline
+check_three:
+  %c = icmp ult i32 %cp, 65536
+  br i1 %c, label %three, label %four
+three:
+  %u0s = lshr i32 %cp, 12
+  %u0 = or i32 %u0s, 224
+  %u1s0 = lshr i32 %cp, 6
+  %u1s = and i32 %u1s0, 63
+  %u1 = or i32 %u1s, 128
+  %u2s = and i32 %cp, 63
+  %u2 = or i32 %u2s, 128
+  %u3a = call i32 @fputc(i32 %u0, ptr %stream)
+  %u3b = call i32 @fputc(i32 %u1, ptr %stream)
+  %u3c = call i32 @fputc(i32 %u2, ptr %stream)
+  br label %newline
+four:
+  %v0s = lshr i32 %cp, 18
+  %v0 = or i32 %v0s, 240
+  %v1s0 = lshr i32 %cp, 12
+  %v1s = and i32 %v1s0, 63
+  %v1 = or i32 %v1s, 128
+  %v2s0 = lshr i32 %cp, 6
+  %v2s = and i32 %v2s0, 63
+  %v2 = or i32 %v2s, 128
+  %v3s = and i32 %cp, 63
+  %v3 = or i32 %v3s, 128
+  %v4a = call i32 @fputc(i32 %v0, ptr %stream)
+  %v4b = call i32 @fputc(i32 %v1, ptr %stream)
+  %v4c = call i32 @fputc(i32 %v2, ptr %stream)
+  %v4d = call i32 @fputc(i32 %v3, ptr %stream)
+  br label %newline
+newline:
+  %nl = call i32 @fputc(i32 10, ptr %stream)
+  ret void
+}
+"#;
+
 pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
     verify_ir(m)?;
     let mut g = AstGenerator {
@@ -910,7 +967,7 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
         terminated: false,
         return_type: Type::Void,
     };
-    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\n\n");
+    g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\n\n");
     for f in &m.functions {
         g.function(&f.source)?
     }
@@ -922,6 +979,7 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
             llvm_escape(s)
         ))
     }
+    all.push_str(CHAR_PRINTER);
     all.push_str("\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n");
     Ok(all)
 }
@@ -1129,12 +1187,26 @@ impl AstGenerator {
                 } else {
                     ("printf", String::new())
                 };
-                match t {
+                if t == Type::Char {
+                    let stream_ptr = if is_err {
+                        stream.trim_end_matches(", ").to_owned()
+                    } else {
+                        let ptr = self.id();
+                        self.out
+                            .push_str(&format!("  {ptr} = load ptr, ptr @stdout\n"));
+                        format!("ptr {ptr}")
+                    };
+                    self.out.push_str(&format!(
+                        "  call void @vie_print_char(i32 {v}, {stream_ptr})\n"
+                    ));
+                } else {
+                    match t {
                     Type::Text=>{let fmt=self.strptr("%s\n");self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr {fmt}, ptr {v})\n"))},
                     Type::I64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([6 x i8], ptr @.fmt_i64, i64 0, i64 0), i64 {v})\n")),
                     Type::F64=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([7 x i8], ptr @.fmt_f64, i64 0, i64 0), double {v})\n")),
                     Type::Bool=>{let widened=self.id();self.out.push_str(&format!("  {widened} = zext i1 {v} to i32\n  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {widened})\n"))},
                     _=>self.out.push_str(&format!("  call i32 (ptr, ...) @{name}({stream}ptr getelementptr inbounds ([4 x i8], ptr @.fmt_i32, i64 0, i64 0), i32 {v})\n")),
+                }
                 }
             }
             Stmt::Expr(e, _) => {
@@ -1245,6 +1317,7 @@ impl AstGenerator {
                 },
             ),
             Expr::Float(value, _) => (llvm_float(*value), Type::F64),
+            Expr::Character(value, _) => ((*value as u32).to_string(), Type::Char),
             Expr::Bool(b, _) => ((if *b { "1" } else { "0" }).into(), Type::Bool),
             Expr::Text(s, _) => {
                 let idx = self.strings.len();
@@ -1375,6 +1448,7 @@ pub(crate) fn llty(t: &Type) -> &'static str {
         Type::F64 => "double",
         Type::Bool => "i1",
         Type::Text => "ptr",
+        Type::Char => "i32",
     }
 }
 fn expr_guess(
@@ -1391,6 +1465,7 @@ fn expr_guess(
         Expr::Bool(..) => Ok(Type::Bool),
         Expr::Float(..) => Ok(Type::F64),
         Expr::Text(..) => Ok(Type::Text),
+        Expr::Character(..) => Ok(Type::Char),
         Expr::Name(n, s) => env
             .get(n)
             .map(|x| x.0.clone())

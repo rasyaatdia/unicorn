@@ -30,6 +30,7 @@ pub enum TokenKind {
     Integer(i64),
     Float(f64),
     String(String),
+    Character(char),
     Modul,
     Impor,
     Masukan,
@@ -50,6 +51,7 @@ pub enum TokenKind {
     F64,
     Bool,
     Teks,
+    Karakter,
     Hentikan,
     Lanjutkan,
     Akuisisi,
@@ -182,6 +184,76 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
                 })?;
                 TokenKind::Integer(n)
             }
+        } else if c == b'\'' {
+            i += 1;
+            col += 1;
+            let ch = if i >= b.len() || b[i] == b'\'' || matches!(b[i], b'\n' | b'\r') {
+                return Err(Galat {
+                    pesan: "literal karakter harus berisi satu Unicode scalar".into(),
+                    span: Span {
+                        mulai: start,
+                        akhir: i,
+                        baris: sl,
+                        kolom: sc,
+                    },
+                });
+            } else if b[i] == b'\\' {
+                i += 1;
+                col += 1;
+                if i >= b.len() {
+                    return Err(Galat {
+                        pesan: "escape karakter belum lengkap".into(),
+                        span: Span {
+                            mulai: start,
+                            akhir: i,
+                            baris: sl,
+                            kolom: sc,
+                        },
+                    });
+                }
+                let escaped = match b[i] {
+                    b'n' => '\n',
+                    b'r' => '\r',
+                    b't' => '\t',
+                    b'0' => '\0',
+                    b'\'' => '\'',
+                    b'"' => '"',
+                    b'\\' => '\\',
+                    _ => {
+                        return Err(Galat {
+                            pesan: "escape karakter tidak dikenal".into(),
+                            span: Span {
+                                mulai: start,
+                                akhir: i + 1,
+                                baris: sl,
+                                kolom: sc,
+                            },
+                        });
+                    }
+                };
+                i += 1;
+                col += 1;
+                escaped
+            } else {
+                let ch = source[i..].chars().next().expect("valid UTF-8 boundary");
+                i += ch.len_utf8();
+                col += 1;
+                ch
+            };
+            if b.get(i) != Some(&b'\'') {
+                return Err(Galat {
+                    pesan: "literal karakter harus ditutup dengan apostrof".into(),
+                    span: Span {
+                        mulai: start,
+                        akhir: i,
+                        baris: sl,
+                        kolom: sc,
+                    },
+                });
+            }
+            i += 1;
+            col += 1;
+            TokenKind::Character(ch)
         } else if c == b'"' {
             i += 1;
             col += 1;
@@ -272,6 +344,7 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
                 "f64" => TokenKind::F64,
                 "bool" => TokenKind::Bool,
                 "teks" => TokenKind::Teks,
+                "karakter" => TokenKind::Karakter,
                 "hentikan" => TokenKind::Hentikan,
                 "lanjutkan" => TokenKind::Lanjutkan,
                 // Ejaan lama tetap diterima sebagai alias kompatibilitas.
@@ -373,6 +446,7 @@ pub enum Type {
     F64,
     Bool,
     Text,
+    Char,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
@@ -441,6 +515,7 @@ pub enum Expr {
     Int(i64, Span),
     Float(f64, Span),
     Text(String, Span),
+    Character(char, Span),
     Bool(bool, Span),
     Name(String, Span),
     Call(String, Vec<Expr>, Span),
@@ -605,6 +680,7 @@ impl Parser {
             TokenKind::F64 => Ok(Type::F64),
             TokenKind::Bool => Ok(Type::Bool),
             TokenKind::Teks => Ok(Type::Text),
+            TokenKind::Karakter => Ok(Type::Char),
             _ => Err(Galat {
                 pesan: "tipe tidak dikenal".into(),
                 span: t.span,
@@ -805,6 +881,7 @@ impl Parser {
             TokenKind::Integer(n) => Expr::Int(n, t.span),
             TokenKind::Float(n) => Expr::Float(n, t.span),
             TokenKind::String(s) => Expr::Text(s, t.span),
+            TokenKind::Character(c) => Expr::Character(c, t.span),
             TokenKind::Benar => Expr::Bool(true, t.span),
             TokenKind::Salah => Expr::Bool(false, t.span),
             TokenKind::Minus => {
@@ -944,6 +1021,7 @@ fn format_type(t: &Type) -> &'static str {
         Type::F64 => "f64",
         Type::Bool => "bool",
         Type::Text => "teks",
+        Type::Char => "karakter",
     }
 }
 fn indent(level: usize, out: &mut String) {
@@ -1058,6 +1136,19 @@ fn format_expr(expr: &Expr, parent: u8, out: &mut String) {
         Expr::Int(n, _) => out.push_str(&n.to_string()),
         Expr::Float(n, _) => out.push_str(&format!("{n:?}")),
         Expr::Bool(v, _) => out.push_str(if *v { "benar" } else { "salah" }),
+        Expr::Character(c, _) => {
+            out.push('\'');
+            match c {
+                '\n' => out.push_str("\\n"),
+                '\r' => out.push_str("\\r"),
+                '\t' => out.push_str("\\t"),
+                '\0' => out.push_str("\\0"),
+                '\'' => out.push_str("\\'"),
+                '\\' => out.push_str("\\\\"),
+                c => out.push(*c),
+            }
+            out.push('\'');
+        }
         Expr::Text(s, _) => {
             out.push('"');
             for c in s.chars() {
@@ -1171,6 +1262,28 @@ mod tests {
             panic!("formatted float expression was not preserved");
         };
         assert!(matches!(right.as_ref(), Expr::Float(value, _) if *value == 12.5));
+    }
+
+    #[test]
+    fn character_literals_parse_unicode_and_escape_roundtrip() {
+        let program = parse("fungsi identitas(x: karakter) hasil karakter { kembalikan x } fungsi utama() hasil void { vout(identitas('界')); vout('\\n'); vout('\\\'') }").unwrap();
+        assert_eq!(program.functions[0].params[0].ty, Type::Char);
+        let formatted = format_program(&program);
+        assert!(formatted.contains("hasil karakter"));
+        assert!(parse(&formatted).is_ok());
+        let tokens = lex("'界' '\\n' '\\\''").unwrap();
+        assert_eq!(tokens[0].kind, TokenKind::Character('界'));
+        assert_eq!(tokens[1].kind, TokenKind::Character('\n'));
+        assert_eq!(tokens[2].kind, TokenKind::Character('\''));
+    }
+
+    #[test]
+    fn rejects_empty_multiscalar_and_unterminated_character_literals() {
+        assert!(lex("''").is_err());
+        assert!(lex("'ab'").is_err());
+        assert!(lex("'a").is_err());
+        assert!(lex("'\n'").is_err());
+        assert!(lex("'\r'").is_err());
     }
 
     #[test]

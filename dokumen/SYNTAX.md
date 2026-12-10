@@ -23,7 +23,7 @@ Subset ini diuji oleh crate `vie-syntax`, tetapi keyword/semantik yang disebut d
 | Konstruksi | Perilaku aktual | Batas |
 |---|---|---|
 | Fungsi | `fungsi nama(param: tipe) hasil tipe { ... }` | Belum generic, visibility, overload, atau deklarasi tipe. |
-| Tipe | `void`, `i32`, `i64`, `f64`, `bool`, `teks` | Belum tipe composite, unsigned, alias, referensi, atau conversion API. |
+| Tipe | `void`, `i32`, `i64`, `f64`, `bool`, `teks`, `karakter` | Belum tipe composite, unsigned, alias, referensi, atau conversion API. |
 | Binding | `buat`, `ubah`; inferensi dasar | `tetap` belum berjalan penuh. |
 | Kontrol | Parser menerima `jika/jika tidak`, `selama`, `hentikan`, `lanjutkan` | Kata kondisi masih menunggu RFC; analisis return belum lengkap untuk CFG umum. |
 | Ekspresi | Aritmetika, perbandingan, logika dasar, call, literal | Overflow runtime, division-by-zero, short-circuit dan konversi belum memiliki kontrak lengkap. |
@@ -32,7 +32,7 @@ Subset ini diuji oleh crate `vie-syntax`, tetapi keyword/semantik yang disebut d
 | Ownership | Parser menerima `akuisisi`; Perify memeriksa transfer nama langsung | Grammar ownership dan Copy-vs-Move masih menunggu RFC; bukan borrow checker. |
 | Modul | Parser menerima `masukan`; loader memuat file `.un` lokal di dalam root source | Grammar import normatif, alias, visibility, dan package belum ditetapkan. |
 
-Tipe integer literal dipilih `i32` bila nilainya muat, selain itu `i64`. Literal desimal/eksponen finite diparse sebagai `f64`; `f64` tidak dikonversi implisit dari/ke integer. Identifier saat ini ASCII dan peka kapitalisasi; Unicode identifier dan normalisasi belum tersedia. Lexer mendukung komentar satu baris, string kutip ganda dengan escape dasar, operator dasar, tanda baca, dan source span.
+Tipe integer literal dipilih `i32` bila nilainya muat, selain itu `i64`. Literal desimal/eksponen finite diparse sebagai `f64`; `f64` tidak dikonversi implisit dari/ke integer. Identifier saat ini ASCII dan peka kapitalisasi; Unicode identifier dan normalisasi belum tersedia. Lexer mendukung komentar satu baris, string kutip ganda dan karakter kutip tunggal; karakter adalah satu Unicode scalar dengan escape dasar, operator dasar, tanda baca, dan source span.
 
 ## Bentuk kerja yang diuji
 
@@ -73,7 +73,7 @@ function      = "fungsi" , identifier , "(" , [ params ] , ")" ,
                 "hasil" , type , block ;
 params        = parameter , { "," , parameter } ;
 parameter     = identifier , ":" , type ;
-type          = "void" | "i32" | "i64" | "f64" | "bool" | "teks" ;
+type          = "void" | "i32" | "i64" | "f64" | "bool" | "teks" | "karakter" ;
 block         = "{" , { statement } , "}" ;
 statement     = binding | assignment | return | output | call
               | if | while | break | continue ;
@@ -88,3 +88,8 @@ continue      = "lanjutkan" ;
 ```
 
 EBNF ini tidak menyelesaikan RFC. Fitur besar seperti borrow/lifetime, aggregate, pattern matching, async, FFI, capability, effects, test runner Unicorn, dan syntax UI/platform belum ada pada grammar executable. Status implementasi dan batas bukti ada di `../docs/STATUS.md`; daftar seluruh rancangan ada di `../docs/BLUEPRINT_AUDIT.md`.
+
+
+### Karakter Unicode
+
+`karakter` menyimpan tepat satu Unicode scalar value (bukan byte atau grapheme cluster). Literal memakai apostrof, misalnya `'A'`, `'界'`, `'🙂'`, `\n`, `\r`, `\t`, `\0`, `\\`, `\'`, dan `\"`. Literal kosong, lebih dari satu scalar, newline mentah, dan escape tak dikenal ditolak. Parameter, local, hasil fungsi, equality/inequality, dan `vout`/`verr` berjalan sebagai nilai `i32` code point; output native melakukan encoding UTF-8. Tidak ada konversi implisit dari integer ke karakter.

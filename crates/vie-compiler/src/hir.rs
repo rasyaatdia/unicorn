@@ -89,6 +89,7 @@ pub enum HirExprKind {
     Int(i64),
     Float(f64),
     Text(String),
+    Character(char),
     Bool(bool),
     Local(BindingId),
     Call {
@@ -326,6 +327,7 @@ fn lower_expr(
         ),
         Expr::Float(v, s) => (*s, Type::F64, HirExprKind::Float(*v)),
         Expr::Text(v, s) => (*s, Type::Text, HirExprKind::Text(v.clone())),
+        Expr::Character(v, s) => (*s, Type::Char, HirExprKind::Character(*v)),
         Expr::Bool(v, s) => (*s, Type::Bool, HirExprKind::Bool(*v)),
         Expr::Name(n, s) => {
             let b = lookup(scopes, n, *s)?;
@@ -676,7 +678,7 @@ fn verify_block(
                 verify_expr(e, scopes, nodes, sigs)?;
                 if !matches!(
                     e.ty,
-                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text
+                    Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
                 ) {
                     return Err(diag(
                         "VUE-HIR-033",
@@ -779,6 +781,13 @@ fn verify_expr(
             return Err(diag(
                 "VUE-HIR-035",
                 "literal f64 HIR harus finite dan bertipe f64",
+                e.span,
+            ));
+        }
+        HirExprKind::Character(_) if e.ty != Type::Char => {
+            return Err(diag(
+                "VUE-HIR-037",
+                "tipe literal karakter HIR tidak konsisten",
                 e.span,
             ));
         }
@@ -1033,6 +1042,7 @@ fn expr_ast(e: &HirExpr, names: &HashMap<BindingId, String>) -> Result<Expr, Dia
         HirExprKind::Int(n) => Expr::Int(*n, e.span),
         HirExprKind::Float(n) => Expr::Float(*n, e.span),
         HirExprKind::Text(s) => Expr::Text(s.clone(), e.span),
+        HirExprKind::Character(c) => Expr::Character(*c, e.span),
         HirExprKind::Bool(b) => Expr::Bool(*b, e.span),
         HirExprKind::Local(id) => Expr::Name(lookup_id(names, *id, e.span)?, e.span),
         HirExprKind::Call { name, args } => Expr::Call(

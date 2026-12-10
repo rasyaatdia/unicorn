@@ -1,0 +1,111 @@
+version = 1
+date = "2026-12-11"
+total = 9
+completed = 9
+
+
+[[mutant]]
+id = "RSM-001"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "child creation must suspend exclusive parent"
+test = "suspended_ended_and_moved_through_borrowers_are_rejected"
+command = "cargo test -p vie-compiler --lib suspended_ended_and_moved_through_borrowers_are_rejected"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (23198) panicked at crates/vie-compiler/src/perify/loan.rs:305:9: | assertion `left == right` failed | left: Active | right: Suspended | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected stdout ----\n\nthread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (23198) panicked at crates/vie-compiler/src/perify/loan.rs:305:9:\nassertion `left == right` failed\n  left: Active\n right: Suspended\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-002"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "direct parent access must be rejected while suspended"
+test = "suspended_ended_and_moved_through_borrowers_are_rejected"
+command = "cargo test -p vie-compiler --lib suspended_ended_and_moved_through_borrowers_are_rejected"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (23982) panicked at crates/vie-compiler/src/perify/loan.rs:313:9: | assertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(0)), &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected ... FAILED\n\nfailures:\n\n---- perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected stdout ----\n\nthread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (23982) panicked at crates/vie-compiler/src/perify/loan.rs:313:9:\nassertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(0)), &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-003"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "valid access through active child excludes suspended ancestors"
+test = "suspended_ended_and_moved_through_borrowers_are_rejected"
+command = "cargo test -p vie-compiler --lib suspended_ended_and_moved_through_borrowers_are_rejected"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (25376) panicked at crates/vie-compiler/src/perify/loan.rs:308:9: | assertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(1)), &facts).is_ok() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected ... FAILED\n\nfailures:\n\n---- perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected stdout ----\n\nthread 'perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected' (25376) panicked at crates/vie-compiler/src/perify/loan.rs:308:9:\nassertion failed: registry.check_access(&p(1), Access::Read, Some(LoanId(1)), &facts).is_ok()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::suspended_ended_and_moved_through_borrowers_are_rejected\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-004"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "shared parent must reject exclusive child"
+test = "reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+command = "cargo test -p vie-compiler --lib reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind' (26179) panicked at crates/vie-compiler/src/perify/loan.rs:410:9: | assertion failed: escalation.borrow(exclusive_child, &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind ... FAILED\n\nfailures:\n\n---- perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind stdout ----\n\nthread 'perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind' (26179) panicked at crates/vie-compiler/src/perify/loan.rs:410:9:\nassertion failed: escalation.borrow(exclusive_child, &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-005"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "active child prevents parent termination"
+test = "parent_child_relationship_requires_correct_owner_and_cleanup_order"
+command = "cargo test -p vie-compiler --lib parent_child_relationship_requires_correct_owner_and_cleanup_order"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order' (27713) panicked at crates/vie-compiler/src/perify/loan.rs:466:9: | assertion failed: registry.end(LoanId(0)).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order ... FAILED\n\nfailures:\n\n---- perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order stdout ----\n\nthread 'perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order' (27713) panicked at crates/vie-compiler/src/perify/loan.rs:466:9:\nassertion failed: registry.end(LoanId(0)).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-006"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "parent recovers after final child ends"
+test = "reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+command = "cargo test -p vie-compiler --lib reborrow_kind_matrix_accepts_and_rejects_by_parent_kind"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind' (28924) panicked at crates/vie-compiler/src/perify/loan.rs:431:9: | assertion `left == right` failed | left: Suspended | right: Active | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+output_tail = "\nfailures:\n\n---- perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind stdout ----\n\nthread 'perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind' (28924) panicked at crates/vie-compiler/src/perify/loan.rs:431:9:\nassertion `left == right` failed\n  left: Suspended\n right: Active\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::reborrow_kind_matrix_accepts_and_rejects_by_parent_kind\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-007"
+source = "crates/vie-compiler/src/perify/hir.rs"
+rule = "nested scope cleanup must end child before parent"
+test = "hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+category = "KILLED"
+assertion_failure = "thread 'hir_shadow_cleanup_ownership_multibinding_differential_matrix' (32680) panicked at crates/vie-compiler/tests/pipeline.rs:1000:9: | [PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR lowering information loss\", ast_accepted: true, hir_accepted: true, ast_diagnostic: None, hir_diagnostic: None }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat readA = vpin ownerA; buat readB = vpin ownerB; jika benar { hentikan } jika tidak { lanjutkan } } vout(ownerA); vout(ownerB) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest hir_shadow_cleanup_ownership_multibinding_differential_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_cleanup_ownership_multibinding_differential_matrix stdout ----\n\nthread 'hir_shadow_cleanup_ownership_multibinding_differential_matrix' (32680) panicked at crates/vie-compiler/tests/pipeline.rs:1000:9:\n[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR lowering information loss\", ast_accepted: true, hir_accepted: true, ast_diagnostic: None, hir_diagnostic: None }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat readA = vpin ownerA; buat readB = vpin ownerB; jika benar { hentikan } jika tidak { lanjutkan } } vout(ownerA); vout(ownerB) }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_cleanup_ownership_multibinding_differential_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-008"
+source = "crates/vie-compiler/src/perify/loan.rs"
+rule = "child owner must match parent borrower"
+test = "parent_child_relationship_requires_correct_owner_and_cleanup_order"
+command = "cargo test -p vie-compiler --lib parent_child_relationship_requires_correct_owner_and_cleanup_order"
+category = "KILLED"
+assertion_failure = "thread 'perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order' (1881) panicked at crates/vie-compiler/src/perify/loan.rs:459:9: | assertion failed: registry.borrow(invalid, &facts).is_err() | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order ... FAILED\n\nfailures:\n\n---- perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order stdout ----\n\nthread 'perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order' (1881) panicked at crates/vie-compiler/src/perify/loan.rs:459:9:\nassertion failed: registry.borrow(invalid, &facts).is_err()\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    perify::loan::tests::parent_child_relationship_requires_correct_owner_and_cleanup_order\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 66 filtered out; finished in 0.00s\n\nerror: test failed, to rerun pass `-p vie-compiler --lib`"
+exit_status = 101
+
+[[mutant]]
+id = "RSM-009"
+source = "crates/vie-compiler/src/perify/hir.rs"
+rule = "scope cleanup must not omit child loans"
+test = "hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+command = "cargo test -p vie-compiler --test pipeline hir_shadow_cleanup_ownership_multibinding_differential_matrix"
+category = "KILLED"
+assertion_failure = "thread 'hir_shadow_cleanup_ownership_multibinding_differential_matrix' (2912) panicked at crates/vie-compiler/tests/pipeline.rs:1000:9: | [PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-CFG-026\", 1, 137)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat readA = vpin ownerA; buat readB = vpin ownerB; jika benar { hentikan } jika tidak { lanjutkan } } vout(ownerA); vout(ownerB) } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace |  | "
+output_tail = "running 1 test\ntest hir_shadow_cleanup_ownership_multibinding_differential_matrix ... FAILED\n\nfailures:\n\n---- hir_shadow_cleanup_ownership_multibinding_differential_matrix stdout ----\n\nthread 'hir_shadow_cleanup_ownership_multibinding_differential_matrix' (2912) panicked at crates/vie-compiler/tests/pipeline.rs:1000:9:\n[PerifyShadowMismatch { function: \"utama\", klasifikasi: \"HIR analyzer defect\", ast_accepted: true, hir_accepted: false, ast_diagnostic: None, hir_diagnostic: Some((\"VUE-CFG-026\", 1, 137)) }]; source=fungsi utama() hasil void { ubah ownerA = 1; ubah ownerB = 2; ubah again = benar; selama again { buat readA = vpin ownerA; buat readB = vpin ownerB; jika benar { hentikan } jika tidak { lanjutkan } } vout(ownerA); vout(ownerB) }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    hir_shadow_cleanup_ownership_multibinding_differential_matrix\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p vie-compiler --test pipeline`"
+exit_status = 101
+
+[summary]
+killed = 9
+survived = 0
+invalid = 0
+equivalent = 0
+harness_error = 0
