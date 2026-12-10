@@ -6,7 +6,7 @@ use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
     eprintln!(
-        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK (belum tersedia: belum ada kontrak test source)\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
+        "Penggunaan:\n  vie new|init NAMA\n  vie check|periksa SUMBER.un|PROYEK\n  vie build|bangun SUMBER.un|PROYEK [-o KELUARAN]\n  vie run|jalankan SUMBER.un|PROYEK\n  vie test SUMBER.un|PROYEK\n  vie target\n  vie clean PROYEK\n  vie fmt SUMBER.un\n  vie doc SUMBER.un|PROYEK\n  vie doctor\n  vie version"
     );
     std::process::exit(2)
 }
@@ -107,7 +107,57 @@ mode = "debug"
         return Ok(());
     }
     if command == "test" {
-        return Err("Perintah VTS untuk tes Unicorn belum tersedia; gunakan `cargo test --workspace` untuk menguji toolchain Rust".into());
+        let input = PathBuf::from(a.next().unwrap_or_else(|| usage()));
+        if a.next().is_some() {
+            return Err("test menerima satu file source atau proyek".into());
+        }
+        let (tests, root) = if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+            let project = Project::load(&input).map_err(|e| e.to_string())?;
+            let test_root = project.root.join("tests");
+            if !test_root.is_dir() {
+                return Err(format!(
+                    "direktori test tidak ditemukan: {}",
+                    test_root.display()
+                ));
+            }
+            (discover_tests(&test_root)?, project.root)
+        } else {
+            let root = input
+                .parent()
+                .filter(|p| !p.as_os_str().is_empty())
+                .unwrap_or(Path::new("."))
+                .to_path_buf();
+            (vec![input.clone()], root)
+        };
+        if tests.is_empty() {
+            return Err("tidak ada file test `.un` yang ditemukan".into());
+        }
+        for (index, source) in tests.iter().enumerate() {
+            let ast =
+                load_sources(source, &root).map_err(|e| format!("{}: {e}", source.display()))?;
+            let ir = compile(&ast).map_err(|e| format!("{}: {e}", source.display()))?;
+            let executable = unique_temp(&format!("test-{index}"));
+            let result = (|| {
+                build_native_profile(&ir, &executable, false)?;
+                let output = Command::new(&executable)
+                    .output()
+                    .map_err(|e| format!("gagal menjalankan {}: {e}", source.display()))?;
+                if !output.status.success() {
+                    return Err(format!(
+                        "{} gagal dengan status {}\n{}",
+                        source.display(),
+                        output.status,
+                        String::from_utf8_lossy(&output.stderr)
+                    ));
+                }
+                Ok(())
+            })();
+            let _ = std::fs::remove_file(&executable);
+            result?;
+            println!("lulus: {}", source.display());
+        }
+        println!("{} program test lulus", tests.len());
+        return Ok(());
     }
     let input = PathBuf::from(a.next().unwrap_or_else(|| usage()));
     if command == "fmt" {
@@ -201,6 +251,28 @@ mode = "debug"
     }
     Ok(())
 }
+fn discover_tests(root: &Path) -> Result<Vec<PathBuf>, String> {
+    fn visit(dir: &Path, found: &mut Vec<PathBuf>) -> Result<(), String> {
+        let entries =
+            std::fs::read_dir(dir).map_err(|e| format!("gagal membaca {}: {e}", dir.display()))?;
+        for entry in entries {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let path = entry.path();
+            let kind = entry.file_type().map_err(|e| e.to_string())?;
+            if kind.is_dir() {
+                visit(&path, found)?;
+            } else if kind.is_file() && path.extension().is_some_and(|e| e == "un") {
+                found.push(path);
+            }
+        }
+        Ok(())
+    }
+    let mut found = Vec::new();
+    visit(root, &mut found)?;
+    found.sort();
+    Ok(found)
+}
+
 fn source_and_root(input: &Path) -> Result<(PathBuf, PathBuf), String> {
     if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
         let project = Project::load(input).map_err(|e| e.to_string())?;

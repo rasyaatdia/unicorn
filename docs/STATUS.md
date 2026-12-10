@@ -223,3 +223,11 @@ The reborrow contract for the current local-binding subset is explicitly documen
 ## Scalar `f64` pipeline (2026-12-11)
 
 Lexer/parser menerima literal desimal dan eksponen finite serta tipe `f64`. Type checker/HIR verifier menolak implicit integer conversion; Perify mempertahankan scalar sebagai literal; AST/HIR LLVM backend melower operasi dan stdout/stderr native. `f64` binary64, tidak ada float constant folding, dan belum ada format/conversion stdlib. Native dan AST-HIR differential regression telah ditambahkan. Mutation rerun source setelah ekspansi f64: seluruh 45 KILLED, bukti terbaru `tests/differential/*CURRENT-F64-NAN.toml`.
+
+
+## CLI test runner (2026-12-11)
+
+`vie test <PROYEK>` mencari `.un` rekursif di `tests/`, compile dan menjalankannya sebagai program native; `vie test <SUMBER.un>` menjalankan satu program. Suite kosong/path tests hilang dan build/runtime nonzero memberikan error. Belum ada assertion maupun test-function syntax, jadi ini smoke-test runner, bukan kerangka unit test penuh. CLI integration test mencakup discovery nested dan empty-suite rejection.
+
+
+Rerun 45 mutant setelah penambahan CLI runner: MUT 18/18, PRM 10/10, RSM 9/9, PCM 8/8 KILLED. Snapshot: `tests/differential/*CURRENT-VIE-TEST.toml`; denominator tidak berubah. Default workspace 122 test dan strict-HIR workspace 53 test lulus.

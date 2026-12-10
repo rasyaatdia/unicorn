@@ -163,3 +163,74 @@ fn doc_rejects_programs_that_fail_semantic_validation() {
     assert!(!output.stderr.is_empty());
     assert!(output.stdout.is_empty());
 }
+
+#[test]
+fn test_discovers_compiles_and_executes_un_programs_in_a_project() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-test-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("tests/nested")).unwrap();
+    std::fs::write(
+        root.join("project.vie"),
+        "[project]\nname = \"test_cli\"\n[build]\ntarget = \"host\"\nmode = \"debug\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/main.un"), "fungsi utama() hasil void {}\n").unwrap();
+    std::fs::write(
+        root.join("tests/a.un"),
+        "fungsi utama() hasil void { vout(\"test a\") }\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("tests/nested/b.un"),
+        "fungsi utama() hasil void { vout(\"test b\") }\n",
+    )
+    .unwrap();
+    let output = vie()
+        .args(["test", root.to_str().unwrap()])
+        .output()
+        .expect("run vie test");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(stdout.contains("2 program test lulus"));
+    assert!(stdout.contains("tests/a.un"));
+    assert!(stdout.contains("tests/nested/b.un"));
+}
+
+#[test]
+fn test_rejects_empty_test_directory_instead_of_reporting_success() {
+    let root = std::env::temp_dir().join(format!(
+        "vie-empty-test-cli-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::create_dir_all(root.join("tests")).unwrap();
+    std::fs::write(
+        root.join("project.vie"),
+        "[project]\nname = \"empty_test\"\n[build]\ntarget = \"host\"\nmode = \"debug\"\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("src/main.un"), "fungsi utama() hasil void {}\n").unwrap();
+    let output = vie()
+        .args(["test", root.to_str().unwrap()])
+        .output()
+        .expect("run vie test");
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("tidak ada file test"));
+}
