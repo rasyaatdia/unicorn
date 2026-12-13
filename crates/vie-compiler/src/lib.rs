@@ -1407,7 +1407,9 @@ fn expr_type(
                 {
                     a
                 }
-                BinaryOp::Eq | BinaryOp::Ne if a != Type::Void => Type::Bool,
+                BinaryOp::Eq | BinaryOp::Ne if a != Type::Void && !matches!(a, Type::Struct(_)) => {
+                    Type::Bool
+                }
                 BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge
                     if matches!(a, Type::I32 | Type::I64 | Type::F64) =>
                 {
@@ -3774,6 +3776,14 @@ mod tests {
     fn non_boolean_condition_rejected() {
         let p = parse("fungsi utama() hasil void { jika 1 {} }").unwrap();
         assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-006");
+    }
+    #[test]
+    fn struct_equality_is_rejected_before_llvm_lowering() {
+        let p = parse(
+            "struktur Pair { value: i32, } fungsi utama() hasil void { buat left: Pair = Pair { value: 7 }; buat right: Pair = Pair { value: 7 }; jika left == right {} }",
+        )
+        .unwrap();
+        assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-014");
     }
     #[test]
     fn immutable_write_rejected() {

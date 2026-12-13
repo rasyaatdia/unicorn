@@ -1,0 +1,11 @@
+struktur Pair { value: i32, }
+
+fungsi utama() hasil void {
+    buat left: Pair = Pair { value: 7 }
+    buat right: Pair = Pair { value: 7 }
+    jika left == right {
+        vout("equal")
+    } jika tidak {
+        vout("different")
+    }
+}
