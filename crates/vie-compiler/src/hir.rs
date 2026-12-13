@@ -268,13 +268,15 @@ fn lower_block(
                         value.ty = reference.clone();
                         binding_ty = reference;
                     } else if !matches!(value.kind, HirExprKind::Call { .. })
-                        || value.ty != binding_ty
+                        || !crate::reference::parameter_compatible(&value.ty, &binding_ty)
                     {
                         return Err(diag(
                             "VUE-REF-006",
                             "reference local hanya boleh berasal dari borrow atau return reference tervalidasi",
                             *span,
                         ));
+                    } else {
+                        binding_ty = value.ty.clone();
                     }
                 }
                 let binding = HirBinding {
@@ -555,12 +557,9 @@ fn lower_expr(
                 if let Some(origin) =
                     crate::reference::resolve_return_origin(&sig.result, &sig.params)
                     && let Type::Reference { region, .. } = &mut result
-                    && let Type::Reference {
-                        region: actual_region,
-                        ..
-                    } = lowered_args[origin.parameter_index].ty
+                    && let Type::Reference { .. } = lowered_args[origin.parameter_index].ty
                 {
-                    *region = actual_region;
+                    *region = vie_syntax::RegionId(ids.loan());
                 }
                 (
                     *s,
@@ -1344,6 +1343,21 @@ fn verify_construct_loans(expr: &HirExpr, next: &mut u32) -> Result<(), Diagnost
                         ));
                     }
                     *next += 1;
+                } else if matches!(field.kind, HirExprKind::Call { .. })
+                    && matches!(field.ty, Type::Reference { .. })
+                {
+                    let Type::Reference { region, .. } = field.ty else {
+                        unreachable!()
+                    };
+                    if region.0 != *next {
+                        return Err(diag(
+                            "VUE-HIR-038",
+                            "LoanId hasil call pada field reference tidak berurutan",
+                            field.span,
+                        ));
+                    }
+                    *next += 1;
+                    verify_construct_loans(field, next)?;
                 } else {
                     verify_construct_loans(field, next)?;
                 }
@@ -1661,8 +1675,16 @@ fn verify_loan_ids(function: &HirFunction) -> Result<(), Diagnostic> {
                         }
                         (false, None) => {
                             if matches!(value.kind, HirExprKind::Call { .. })
-                                && matches!(binding.ty, Type::Reference { .. })
+                                && let Type::Reference { region, .. } = binding.ty
                             {
+                                if region.0 != *next {
+                                    return Err(diag(
+                                        "VUE-HIR-038",
+                                        "LoanId hasil call reference tidak berurutan",
+                                        stmt.span,
+                                    ));
+                                }
+                                *next += 1;
                                 borrowers.insert(binding.id);
                             }
                         }
@@ -2389,7 +2411,9 @@ fn verify_expr(
                 {
                     *region = actual_region;
                 }
-                if e.ty != expected_result {
+                if e.ty != expected_result
+                    && !crate::reference::parameter_compatible(&e.ty, &expected_result)
+                {
                     return Err(diag(
                         "VUE-HIR-023",
                         "tipe/provenance hasil panggilan tidak sesuai origin signature",

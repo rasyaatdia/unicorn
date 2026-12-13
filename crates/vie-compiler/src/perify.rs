@@ -1278,9 +1278,53 @@ impl PembentukCfg {
                                         ));
                                     }
                                 } else {
-                                    let entry = self.cfg.holder_loans.entry(holder).or_default();
-                                    for (_, loan_id) in loans {
-                                        entry.push((field_path.clone(), loan_id));
+                                    for (_, parent_id) in loans {
+                                        if matches!(other, Expr::Call(..)) {
+                                            let parent_loan = self.cfg.loans[parent_id.0].clone();
+                                            let loan_id = LoanId(self.cfg.loans.len());
+                                            let kind = if *ref_kind
+                                                == vie_syntax::ReferenceKind::Exclusive
+                                            {
+                                                BorrowKind::Exclusive
+                                            } else {
+                                                BorrowKind::Shared
+                                            };
+                                            if parent_loan.kind == BorrowKind::Shared
+                                                && kind == BorrowKind::Exclusive
+                                            {
+                                                return Err(galat_cfg(
+                                                    "VUE-LOAN-018",
+                                                    "peminjaman eksklusif tidak dapat dibuat dari peminjam bersama",
+                                                    span,
+                                                ));
+                                            }
+                                            self.cfg.loans.push(Loan {
+                                                id: loan_id,
+                                                owner: parent_loan.owner,
+                                                borrower: holder,
+                                                place: parent_loan.place,
+                                                kind,
+                                                origin: span,
+                                                parent: Some(parent_id),
+                                                state: LoanState::Active,
+                                            });
+                                            self.cfg
+                                                .holder_loans
+                                                .entry(holder)
+                                                .or_default()
+                                                .push((field_path.clone(), loan_id));
+                                            self.append(Instruction {
+                                                kind: InstructionKind::ReborrowPlace(loan_id),
+                                                span,
+                                                place: None,
+                                            });
+                                        } else {
+                                            self.cfg
+                                                .holder_loans
+                                                .entry(holder)
+                                                .or_default()
+                                                .push((field_path.clone(), parent_id));
+                                        }
                                     }
                                 }
                             }
@@ -1474,18 +1518,40 @@ impl PembentukCfg {
                                 )
                             })
                             .and_then(|origin| args.get(origin.parameter_index))
-                            .and_then(|argument| match argument {
-                                Expr::Name(name, span) => self.resolve(name, *span).ok(),
-                                _ => None,
+                            .and_then(|argument| {
+                                let loans = self.resolve_expr_loans(argument);
+                                (loans.len() == 1).then(|| loans[0].1)
                             })
                     } else {
                         None
                     };
-                    if let Some(origin_binding) = returned_origin
-                        && let Some(origin_loan) =
-                            self.cfg.borrower_loans.get(&origin_binding).copied()
-                    {
-                        self.cfg.borrower_loans.insert(borrower, origin_loan);
+                    if let Some(parent_id) = returned_origin {
+                        let parent_loan = self.cfg.loans[parent_id.0].clone();
+                        let kind = match inferred_ty.as_ref() {
+                            Some(Type::Reference { kind, .. })
+                                if *kind == vie_syntax::ReferenceKind::Exclusive =>
+                            {
+                                BorrowKind::Exclusive
+                            }
+                            _ => BorrowKind::Shared,
+                        };
+                        let loan_id = LoanId(self.cfg.loans.len());
+                        self.cfg.loans.push(Loan {
+                            id: loan_id,
+                            owner: parent_loan.owner,
+                            borrower,
+                            place: parent_loan.place,
+                            kind,
+                            origin: *span,
+                            parent: Some(parent_id),
+                            state: LoanState::Active,
+                        });
+                        self.cfg.borrower_loans.insert(borrower, loan_id);
+                        self.append(Instruction {
+                            kind: InstructionKind::ReborrowPlace(loan_id),
+                            span: *span,
+                            place: None,
+                        });
                     }
                     let moved_origin = if let Expr::Move { value: inner, .. } = value {
                         match inner.as_ref() {
@@ -1520,14 +1586,11 @@ impl PembentukCfg {
                         *span,
                     ));
                 };
-                let dying = HashSet::new();
-                if !self.loan_is_held_elsewhere(id, Some(borrower), &dying) {
-                    self.append(Instruction {
-                        kind: InstructionKind::EndLoan { id, explicit: true },
-                        span: *span,
-                        place: None,
-                    });
-                }
+                self.append(Instruction {
+                    kind: InstructionKind::EndLoan { id, explicit: true },
+                    span: *span,
+                    place: None,
+                });
             }
             Stmt::Assign { name, value, span } => {
                 self.lower_non_borrow_fields(value)?;
@@ -2629,8 +2692,15 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                     let has_active_child = active
                         .iter()
                         .any(|child_id| cfg.loans[child_id.0].parent == Some(id));
+                    let held_by_struct_field = cfg.holder_loans.iter().any(|(holder, entries)| {
+                        *holder != cfg.loans[id.0].borrower
+                            && entries.iter().any(|(path, held_loan)| {
+                                *held_loan == id
+                                    && definitely_held.contains(&(*holder, path.clone()))
+                            })
+                    });
                     let was_definite = definite.remove(&id);
-                    if explicit && has_active_child {
+                    if explicit && (has_active_child || held_by_struct_field) {
                         let loan = &cfg.loans[id.0];
                         report(
                             "VUE-LOAN-019",

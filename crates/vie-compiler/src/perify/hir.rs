@@ -744,9 +744,64 @@ impl Builder {
                                         ));
                                     }
                                 } else {
-                                    let entry = self.cfg.holder_loans.entry(holder).or_default();
                                     for (_, loan_id) in loans {
-                                        entry.push((field_path.clone(), loan_id));
+                                        if matches!(field_expr.kind, HirExprKind::Call { .. }) {
+                                            let parent_loan = self.cfg.loans[loan_id.0].clone();
+                                            let Type::Reference { region, .. } = field_expr.ty
+                                            else {
+                                                unreachable!()
+                                            };
+                                            let child_id =
+                                                LoanId(self.hir_loan_offset + region.0 as usize);
+                                            if child_id.0 != self.cfg.loans.len() {
+                                                return Err(galat_cfg(
+                                                    "VUE-HIR-012",
+                                                    "LoanId call reborrow field HIR tidak berurutan",
+                                                    field_expr.span,
+                                                ));
+                                            }
+                                            let kind = if *ref_kind
+                                                == vie_syntax::ReferenceKind::Exclusive
+                                            {
+                                                BorrowKind::Exclusive
+                                            } else {
+                                                BorrowKind::Shared
+                                            };
+                                            if parent_loan.kind == BorrowKind::Shared
+                                                && kind == BorrowKind::Exclusive
+                                            {
+                                                return Err(galat_cfg(
+                                                    "VUE-LOAN-018",
+                                                    "peminjaman eksklusif tidak dapat dibuat dari peminjam bersama",
+                                                    field_expr.span,
+                                                ));
+                                            }
+                                            self.cfg.loans.push(Loan {
+                                                id: child_id,
+                                                owner: parent_loan.owner,
+                                                borrower: holder,
+                                                place: parent_loan.place,
+                                                kind,
+                                                origin: field_expr.span,
+                                                parent: Some(loan_id),
+                                                state: LoanState::Active,
+                                            });
+                                            self.cfg
+                                                .holder_loans
+                                                .entry(holder)
+                                                .or_default()
+                                                .push((field_path.clone(), child_id));
+                                            self.append(
+                                                InstructionKind::ReborrowPlace(child_id),
+                                                field_expr.span,
+                                            );
+                                        } else {
+                                            self.cfg
+                                                .holder_loans
+                                                .entry(holder)
+                                                .or_default()
+                                                .push((field_path.clone(), loan_id));
+                                        }
                                     }
                                 }
                             }
@@ -929,6 +984,50 @@ impl Builder {
                         self.cfg.borrower_loans.insert(borrower, origin_loan);
                         self.borrower_loans.insert(borrower, origin_loan);
                     }
+                    if let (HirExprKind::Call { .. }, Type::Reference { kind, region, .. }) =
+                        (&value.kind, &binding.ty)
+                    {
+                        let origins = self.resolve_expr_loans(value)?;
+                        if origins.len() == 1 {
+                            let parent_id = origins[0].1;
+                            let parent_loan = self.cfg.loans[parent_id.0].clone();
+                            let loan_id = LoanId(self.hir_loan_offset + region.0 as usize);
+                            if loan_id.0 != self.cfg.loans.len() {
+                                return Err(galat_cfg(
+                                    "VUE-HIR-012",
+                                    "LoanId call reborrow HIR tidak deterministik atau tidak berurutan",
+                                    value.span,
+                                ));
+                            }
+                            let kind = if *kind == vie_syntax::ReferenceKind::Exclusive {
+                                BorrowKind::Exclusive
+                            } else {
+                                BorrowKind::Shared
+                            };
+                            if parent_loan.kind == BorrowKind::Shared
+                                && kind == BorrowKind::Exclusive
+                            {
+                                return Err(galat_cfg(
+                                    "VUE-LOAN-018",
+                                    "peminjaman eksklusif tidak dapat dibuat dari peminjam bersama",
+                                    value.span,
+                                ));
+                            }
+                            self.cfg.loans.push(Loan {
+                                id: loan_id,
+                                owner: parent_loan.owner,
+                                borrower,
+                                place: parent_loan.place,
+                                kind,
+                                origin: value.span,
+                                parent: Some(parent_id),
+                                state: LoanState::Active,
+                            });
+                            self.cfg.borrower_loans.insert(borrower, loan_id);
+                            self.borrower_loans.insert(borrower, loan_id);
+                            self.append(InstructionKind::ReborrowPlace(loan_id), value.span);
+                        }
+                    }
                     let moved_origin = if let HirExprKind::Move(inner) = &value.kind {
                         match inner.kind {
                             HirExprKind::Local(id) => self.resolve(id, inner.span).ok(),
@@ -997,10 +1096,7 @@ impl Builder {
                         stmt.span,
                     ));
                 };
-                let dying = HashSet::new();
-                if !self.loan_is_held_elsewhere(id, Some(borrower), &dying) {
-                    self.append(InstructionKind::EndLoan { id, explicit: true }, stmt.span);
-                }
+                self.append(InstructionKind::EndLoan { id, explicit: true }, stmt.span);
             }
             HirStmtKind::Print(expr) | HirStmtKind::PrintErr(expr) | HirStmtKind::Expr(expr) => {
                 self.lower_expr(expr)?
