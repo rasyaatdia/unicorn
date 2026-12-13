@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "aarch64-unknown-linux-android24"
 LAYOUT = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"
-EXPECTED = b"A\n\n\n'\n\\\n"
+EXPECTED = "A\n\n\n'\n\\\né\nλ\n🎉\n".encode()
 
 
 def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
@@ -33,6 +33,7 @@ def main() -> int:
     positive = ROOT / "compiler/tests/char_literals/valid.un"
     negative = [
         ROOT / "compiler/tests/char_literals/invalid_multi.un",
+        ROOT / "compiler/tests/char_literals/invalid_unicode_multi.un",
         ROOT / "compiler/tests/char_literals/invalid_escape.un",
     ]
     for compiler_path in compiler_paths:
@@ -59,7 +60,7 @@ def main() -> int:
                 )
                 if rejected.returncode == 0:
                     raise SystemExit(f"{compiler}: malformed character literal was accepted: {source.name}")
-        print(f"PASS {compiler}: ASCII/escapes emitted natively; malformed literals rejected")
+        print(f"PASS {compiler}: ASCII and 2/3/4-byte Unicode output; malformed literals rejected")
 
     print(f"SELF-HOSTED CHARACTER TEST PASSED: {len(compiler_paths)} compiler(s)")
     return 0

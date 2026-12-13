@@ -159,14 +159,16 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
             lex_push(kinds, texts, lines, 3, daftar_teks_gabung(parts), line)
             lanjutkan
         }
-        // Character literal. This vertical-slice implementation accepts one ASCII scalar.
+        // Character literal. Decode one UTF-8 scalar; escape sequences stay ASCII.
         jika b == 39 {
             pos = pos + 1
             ubah ch = -1
+            ubah width = 1
             jika pos < len {
                 ch = teks_byte(src, pos)
                 jika ch == 92 {
                     ch = -1
+                    width = 2
                     pos = pos + 1
                     jika pos < len {
                         buat esc = teks_byte(src, pos)
@@ -178,15 +180,48 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
                         jika esc == 39 { ch = 39 }
                         pos = pos + 1
                     }
+                    width = 0
                 } jika tidak {
-                    pos = pos + 1
+                    ubah b2 = -1
+                    ubah b3 = -1
+                    ubah b4 = -1
+                    buat lead = ch
+                    jika pos + 1 < len { b2 = teks_byte(src, pos + 1) }
+                    jika pos + 2 < len { b3 = teks_byte(src, pos + 2) }
+                    jika pos + 3 < len { b4 = teks_byte(src, pos + 3) }
+                    jika ch == 39 || ch == 10 || ch == 13 {
+                        ch = -1
+                    }
+                    jika lead >= 194 && lead <= 223 {
+                        width = 2
+                        jika b2 >= 128 && b2 <= 191 { ch = (lead - 192) * 64 + (b2 - 128) } jika tidak { ch = -1 }
+                    }
+                    jika lead >= 224 && lead <= 239 {
+                        width = 3
+                        jika b2 >= 128 && b2 <= 191 && b3 >= 128 && b3 <= 191 {
+                            ch = (lead - 224) * 4096 + (b2 - 128) * 64 + (b3 - 128)
+                        } jika tidak {
+                            ch = -1
+                        }
+                    }
+                    jika lead >= 240 && lead <= 244 {
+                        width = 4
+                        jika b2 >= 128 && b2 <= 191 && b3 >= 128 && b3 <= 191 && b4 >= 128 && b4 <= 191 {
+                            ch = (lead - 240) * 262144 + (b2 - 128) * 4096 + (b3 - 128) * 64 + (b4 - 128)
+                        } jika tidak {
+                            ch = -1
+                        }
+                    }
+                    jika lead >= 128 && width == 1 {
+                        ch = -1
+                    }
                 }
             }
-            jika ch >= 0 && ch < 128 && pos < len && teks_byte(src, pos) == 39 {
-                pos = pos + 1
+            jika ch >= 0 && pos + width < len && teks_byte(src, pos + width) == 39 {
+                pos = pos + width + 1
                 lex_push(kinds, texts, lines, 61, i32_ke_teks(ch), line)
             } jika tidak {
-                verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), ": Lexer: literal karakter harus berisi satu karakter ASCII"))))
+                verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), ": Lexer: literal karakter harus berisi satu scalar Unicode"))))
                 err_count = err_count + 1
                 selama pos < len && teks_byte(src, pos) != 39 {
                     pos = pos + 1

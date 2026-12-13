@@ -1,6 +1,13 @@
+fungsi echo(c: karakter) hasil karakter {
+    kembalikan c
+}
+
 fungsi utama() hasil void {
     vout('A')
     vout('\n')
     vout('\'')
     vout('\\')
+    vout('é')
+    vout('λ')
+    vout(echo('🎉'))
 }
