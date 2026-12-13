@@ -8,6 +8,9 @@ fungsi utama() hasil void {
     keluaran = keluaran - dasar
     vout(kali_dua(keluaran))
     vout(5.5 % 2.0)
+    vout(1.5e1)
+    vout(2e1)
+    vout(3.0e-1)
     jika kali_dua(2.0) >= 3.0 {
         vout(-0.5)
     } jika tidak {

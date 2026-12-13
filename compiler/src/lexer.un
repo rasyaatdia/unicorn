@@ -120,14 +120,42 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
                 pos = pos + 1
             }
             ubah kind = 2
+            ubah has_dot = salah
             jika pos + 1 < len && teks_byte(src, pos) == 46 && lex_is_digit(teks_byte(src, pos + 1)) {
                 kind = 63
+                has_dot = benar
                 pos = pos + 1
                 selama pos < len && lex_is_digit(teks_byte(src, pos)) {
                     pos = pos + 1
                 }
             }
-            buat num = teks_potong(src, start, pos - start)
+            buat exponent_pos = pos
+            ubah has_exponent = salah
+            ubah exponent_valid = benar
+            jika pos < len && (teks_byte(src, pos) == 101 || teks_byte(src, pos) == 69) {
+                kind = 63
+                has_exponent = benar
+                pos = pos + 1
+                jika pos < len && (teks_byte(src, pos) == 43 || teks_byte(src, pos) == 45) {
+                    pos = pos + 1
+                }
+                buat exponent_digits = pos
+                selama pos < len && lex_is_digit(teks_byte(src, pos)) {
+                    pos = pos + 1
+                }
+                jika pos == exponent_digits {
+                    verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), ": Lexer: eksponen f64 membutuhkan digit"))))
+                    err_count = err_count + 1
+                    exponent_valid = salah
+                }
+            }
+            ubah num = teks_potong(src, start, pos - start)
+            jika has_exponent && !has_dot {
+                buat mantissa = teks_potong(src, start, exponent_pos - start)
+                buat exponent = teks_potong(src, exponent_pos, pos - exponent_pos)
+                num = teks_gabung(mantissa, teks_gabung(".0", exponent))
+            }
+            jika !exponent_valid { lanjutkan }
             lex_push(kinds, texts, lines, kind, num, line)
             lanjutkan
         }
