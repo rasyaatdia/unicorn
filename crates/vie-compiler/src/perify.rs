@@ -1294,7 +1294,38 @@ impl PembentukCfg {
                     }
                 }
             }
-            Expr::Move { .. } | Expr::Name(..) | Expr::Field { .. } => {
+            Expr::Move { value: moved, .. } => {
+                let loans = self.resolve_expr_loans(value);
+                let source_place = self.projected_place(moved);
+                let source_path: Vec<u32> = source_place
+                    .as_ref()
+                    .map(|place| {
+                        place
+                            .projections
+                            .iter()
+                            .filter_map(|projection| match projection {
+                                place::Projection::Field(index) => Some(*index),
+                                _ => None,
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if let Some(source) = source_place.map(|place| place.binding)
+                    && let Some(entries) = self.cfg.holder_loans.get_mut(&source)
+                {
+                    entries.retain(|(path, _)| !path.starts_with(source_path.as_slice()));
+                }
+                let entry = self.cfg.holder_loans.entry(holder).or_default();
+                for (subpath, loan_id) in loans {
+                    let mut full_path = prefix.clone();
+                    full_path.extend(subpath);
+                    let item = (full_path, loan_id);
+                    if !entry.contains(&item) {
+                        entry.push(item);
+                    }
+                }
+            }
+            Expr::Name(..) | Expr::Field { .. } => {
                 let loans = self.resolve_expr_loans(value);
                 let entry = self.cfg.holder_loans.entry(holder).or_default();
                 for (subpath, loan_id) in loans {

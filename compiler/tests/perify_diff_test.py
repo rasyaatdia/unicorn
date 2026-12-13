@@ -13,8 +13,6 @@ SELF_HOSTED_ONLY = {
     "reject_explicit_end_parent_reference_kept_in_struct_field",
     "reject_subtree_replacement_preserves_live_field_alias",
     "valid_ended_field_alias_allows_subtree_replacement",
-    "valid_branch_move_struct_reference_keeps_destination",
-    "reject_branch_move_struct_reference_keeps_owner_loan",
 }
 
 CASES = [
