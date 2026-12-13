@@ -1315,8 +1315,7 @@ fn expr_type(
                 for (a, t) in args.iter().zip(&sig.params) {
                     let got = expr_type(a, env, sigs, structs)?;
                     let call_compatible = if matches!(t, Type::Reference { .. }) {
-                        matches!(a, Expr::Name(..))
-                            && crate::reference::parameter_compatible(&got, t)
+                        crate::reference::parameter_compatible(&got, t)
                     } else {
                         compatible(a, &got, t)
                     };

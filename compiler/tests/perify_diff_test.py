@@ -285,6 +285,23 @@ fungsi utama() hasil void {
 """,
     ),
     (
+        "valid_call_with_struct_reference_field_argument",
+        True,
+        "",
+        "7\n",
+        """
+struktur Holder { r: rujukan<i32> }
+fungsi baca(r: rujukan<i32>) hasil i32 {
+    kembalikan *r
+}
+fungsi utama() hasil void {
+    ubah x = 7
+    ubah h: Holder = Holder { r: vpin(x) }
+    vout(baca(h.r))
+}
+""",
+    ),
+    (
         "reject_struct_shared_ref_field_write",
         False,
         "VUE-LOAN-013|VUE-REF-011",
