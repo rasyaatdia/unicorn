@@ -215,6 +215,7 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
                         jika esc == 48 { ch = 0 }
                         jika esc == 92 { ch = 92 }
                         jika esc == 39 { ch = 39 }
+                        jika esc == 34 { ch = 34 }
                         pos = pos + 1
                     }
                     width = 0

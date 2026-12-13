@@ -4,6 +4,7 @@ fungsi echo(c: karakter) hasil karakter {
 
 fungsi utama() hasil void {
     vout('A')
+    vout('\"')
     vout('\n')
     vout('\'')
     vout('\\')
