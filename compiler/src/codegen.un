@@ -172,6 +172,9 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
     jika kind == 2 {
         kembalikan Val { reg: i32_ke_teks(a), ty: 2 }
     }
+    jika kind == 13 {
+        kembalikan Val { reg: i32_ke_teks(a), ty: 6 }
+    }
     jika kind == 3 {
         buat ptr_r = cg_intern_str(cg, s)
         kembalikan Val { reg: ptr_r, ty: 3 }
@@ -577,7 +580,12 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
         } jika tidak {
             cg_emit(cg, teks_gabung("  ", teks_gabung(stream_reg, " = load ptr, ptr @stderr")))
         }
-        jika val.ty == 1 || val.ty == 6 {
+        jika val.ty == 6 {
+            cg_emit(cg, teks_gabung("  call i32 @fputc(i32 ", teks_gabung(val.reg, teks_gabung(", ptr ", teks_gabung(stream_reg, ")")))))
+            cg_emit(cg, teks_gabung("  call i32 @fputc(i32 10, ptr ", teks_gabung(stream_reg, ")")))
+            kembalikan
+        }
+        jika val.ty == 1 {
             cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(val.reg, ")")))))
         } jika tidak {
             jika val.ty == 5 {
@@ -769,6 +777,7 @@ fungsi cg_program(ast: Ast, target_triple: teks, target_layout: teks) hasil teks
     cg_emit(cg, "@stdout = external global ptr")
     cg_emit(cg, "@stderr = external global ptr")
     cg_emit(cg, "declare i32 @fprintf(ptr, ptr, ...)")
+    cg_emit(cg, "declare i32 @fputc(i32, ptr)")
     cg_emit(cg, "declare void @llvm.trap()")
     cg_emit(cg, "")
 

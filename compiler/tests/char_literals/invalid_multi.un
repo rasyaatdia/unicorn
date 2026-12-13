@@ -1,0 +1,3 @@
+fungsi utama() hasil void {
+    vout('AB')
+}

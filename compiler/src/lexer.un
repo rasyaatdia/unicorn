@@ -8,7 +8,7 @@
 // 30=LPAREN, 31=RPAREN, 32=LBRACE, 33=RBRACE, 34=COMMA, 35=COLON, 36=SEMI, 37=DOT,
 // 40=ASSIGN, 41=PLUS, 42=MINUS, 43=STAR, 44=SLASH, 45=PERCENT,
 // 46=EQ, 47=NE, 48=LT, 49=LE, 50=GT, 51=GE, 52=AND, 53=OR, 54=BANG,
-// 99=EOF
+// 61=CHAR, 99=EOF
 
 struktur LexResult {
     kinds: i32,
@@ -157,6 +157,42 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
                 pos = pos + 1
             }
             lex_push(kinds, texts, lines, 3, daftar_teks_gabung(parts), line)
+            lanjutkan
+        }
+        // Character literal. This vertical-slice implementation accepts one ASCII scalar.
+        jika b == 39 {
+            pos = pos + 1
+            ubah ch = -1
+            jika pos < len {
+                ch = teks_byte(src, pos)
+                jika ch == 92 {
+                    ch = -1
+                    pos = pos + 1
+                    jika pos < len {
+                        buat esc = teks_byte(src, pos)
+                        jika esc == 110 { ch = 10 }
+                        jika esc == 114 { ch = 13 }
+                        jika esc == 116 { ch = 9 }
+                        jika esc == 48 { ch = 0 }
+                        jika esc == 92 { ch = 92 }
+                        jika esc == 39 { ch = 39 }
+                        pos = pos + 1
+                    }
+                } jika tidak {
+                    pos = pos + 1
+                }
+            }
+            jika ch >= 0 && ch < 128 && pos < len && teks_byte(src, pos) == 39 {
+                pos = pos + 1
+                lex_push(kinds, texts, lines, 61, i32_ke_teks(ch), line)
+            } jika tidak {
+                verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), ": Lexer: literal karakter harus berisi satu karakter ASCII"))))
+                err_count = err_count + 1
+                selama pos < len && teks_byte(src, pos) != 39 {
+                    pos = pos + 1
+                }
+                jika pos < len { pos = pos + 1 }
+            }
             lanjutkan
         }
         // Two-character operators

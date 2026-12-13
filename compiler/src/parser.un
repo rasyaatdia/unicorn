@@ -209,6 +209,11 @@ fungsi p_parse_primary(p: Parser) hasil i32 {
         p_advance(p)
         kembalikan p_new_node(p, 3, 0, 0, 0, s)
     }
+    jika k == 61 {
+        buat val = teks_ke_i32(p_text(p))
+        p_advance(p)
+        kembalikan p_new_node(p, 13, val, 0, 0, "")
+    }
     jika k == 30 {
         p_advance(p)
         buat e = p_parse_expr(p)

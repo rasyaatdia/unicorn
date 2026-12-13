@@ -1,0 +1,6 @@
+fungsi utama() hasil void {
+    vout('A')
+    vout('\n')
+    vout('\'')
+    vout('\\')
+}
