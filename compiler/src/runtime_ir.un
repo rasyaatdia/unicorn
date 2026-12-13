@@ -21,6 +21,22 @@ fungsi cg_builtin_is_argv(name: teks) hasil bool {
     kembalikan teks_sama(name, "varg") || teks_sama(name, "varg_jumlah")
 }
 
+fungsi cg_builtin_arity(name: teks) hasil i32 {
+    jika teks_sama(name, "vin") || teks_sama(name, "varg_jumlah") || teks_sama(name, "daftar_i32_buat") || teks_sama(name, "daftar_teks_buat") { kembalikan 0 }
+    jika teks_sama(name, "vfin") || teks_sama(name, "teks_panjang") || teks_sama(name, "i32_ke_teks") || teks_sama(name, "teks_ke_i32") || teks_sama(name, "byte_ke_teks") || teks_sama(name, "vexit") || teks_sama(name, "vexec") || teks_sama(name, "varg") || teks_sama(name, "daftar_i32_panjang") || teks_sama(name, "daftar_teks_panjang") || teks_sama(name, "daftar_teks_gabung") { kembalikan 1 }
+    jika teks_sama(name, "teks_byte") || teks_sama(name, "teks_sama") || teks_sama(name, "teks_gabung") || teks_sama(name, "vfout") || teks_sama(name, "vferr") || teks_sama(name, "daftar_i32_tambah") || teks_sama(name, "daftar_i32_ambil") || teks_sama(name, "daftar_teks_tambah") || teks_sama(name, "daftar_teks_ambil") { kembalikan 2 }
+    jika teks_sama(name, "teks_potong") || teks_sama(name, "daftar_i32_ubah") || teks_sama(name, "daftar_teks_ubah") { kembalikan 3 }
+    kembalikan -1
+}
+
+fungsi cg_builtin_param_ty(name: teks, index: i32) hasil i32 {
+    jika teks_sama(name, "vfin") || teks_sama(name, "teks_panjang") || teks_sama(name, "teks_ke_i32") || teks_sama(name, "vexec") { kembalikan 3 }
+    jika teks_sama(name, "vfout") || teks_sama(name, "vferr") || teks_sama(name, "teks_sama") || teks_sama(name, "teks_gabung") { kembalikan 3 }
+    jika teks_sama(name, "teks_byte") && index == 0 || teks_sama(name, "teks_potong") && index == 0 || teks_sama(name, "daftar_teks_tambah") && index == 1 || teks_sama(name, "daftar_teks_ubah") && index == 2 { kembalikan 3 }
+    jika teks_sama(name, "varg") || teks_sama(name, "vexit") || teks_sama(name, "i32_ke_teks") || teks_sama(name, "byte_ke_teks") || teks_sama(name, "daftar_i32_tambah") || teks_sama(name, "daftar_i32_ambil") || teks_sama(name, "daftar_i32_ubah") || teks_sama(name, "daftar_i32_panjang") || teks_sama(name, "daftar_teks_panjang") || teks_sama(name, "daftar_teks_gabung") || teks_sama(name, "daftar_teks_tambah") && index == 0 || teks_sama(name, "daftar_teks_ambil") || teks_sama(name, "daftar_teks_ubah") && index < 2 || teks_sama(name, "teks_byte") && index == 1 || teks_sama(name, "teks_potong") && index > 0 { kembalikan 1 }
+    kembalikan -1
+}
+
 fungsi cg_emit_line(out: i32, line: teks) hasil void {
     daftar_teks_tambah(out, line)
     daftar_teks_tambah(out, "\n")

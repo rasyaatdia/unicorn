@@ -20,6 +20,8 @@ CASES = [
     ("type_if_condition_int.un", "VUE-TYPE-006"),
     ("type_unary_minus_bool.un", "VUE-TYPE-012"),
     ("type_struct_equality.un", "VUE-TYPE-014"),
+    ("type_builtin_wrong_arg.un", "VUE-TYPE-011"),
+    ("type_builtin_wrong_arity.un", "VUE-TYPE-010"),
 ]
 POSITIVE = "type_valid_f64.un"
 

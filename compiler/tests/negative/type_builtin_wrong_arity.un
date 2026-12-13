@@ -1,0 +1,4 @@
+fungsi utama() hasil void {
+    buat result = vexec()
+    vout(result)
+}

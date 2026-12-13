@@ -268,10 +268,21 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
                 daftar_i32_ubah(cg.uses_argv, 0, 1)
             }
             buat argc = daftar_i32_panjang(a)
+            buat expected_argc = cg_builtin_arity(s)
+            jika argc != expected_argc {
+                buat line = daftar_i32_ambil(cg.ast.node_line, id)
+                verr(teks_gabung("galat[VUE-TYPE-010] baris ", teks_gabung(i32_ke_teks(line), teks_gabung(": builtin '", teks_gabung(s, "' menerima jumlah argumen yang salah")))))
+                buat count = daftar_i32_ambil(cg.err_box, 0)
+                daftar_i32_ubah(cg.err_box, 0, count + 1)
+                kembalikan Val { reg: "0", ty: b_ret }
+            }
             buat arg_parts = daftar_teks_buat()
             ubah i = 0
             selama i < argc {
-                buat arg_v = cg_expr(cg, daftar_i32_ambil(a, i))
+                buat arg_id = daftar_i32_ambil(a, i)
+                buat arg_v = cg_expr(cg, arg_id)
+                buat param_ty = cg_builtin_param_ty(s, i)
+                cg_expect_type(cg, "VUE-TYPE-011", arg_id, arg_v.ty, param_ty, "argumen builtin")
                 jika i > 0 { daftar_teks_tambah(arg_parts, ", ") }
                 daftar_teks_tambah(arg_parts, cg_llty(cg.ast, arg_v.ty))
                 daftar_teks_tambah(arg_parts, " ")
