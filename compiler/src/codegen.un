@@ -355,15 +355,12 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             kembalikan Val { reg: res, ty: 2 }
         }
         jika lv.ty == 7 {
-            jika a == 45 {
-                cg_err(cg, "operator modulo tidak didukung untuk f64")
-                kembalikan Val { reg: "0.0", ty: 7 }
-            }
             ubah float_op = "fadd"
             jika a == 41 { float_op = "fadd" }
             jika a == 42 { float_op = "fsub" }
             jika a == 43 { float_op = "fmul" }
             jika a == 44 { float_op = "fdiv" }
+            jika a == 45 { float_op = "frem" }
             cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(float_op, teks_gabung(" double ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))
             kembalikan Val { reg: res, ty: 7 }
         }

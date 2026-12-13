@@ -7,6 +7,7 @@ fungsi utama() hasil void {
     ubah keluaran: f64 = 3.5
     keluaran = keluaran - dasar
     vout(kali_dua(keluaran))
+    vout(5.5 % 2.0)
     jika kali_dua(2.0) >= 3.0 {
         vout(-0.5)
     } jika tidak {

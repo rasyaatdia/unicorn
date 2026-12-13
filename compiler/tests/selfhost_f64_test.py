@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "aarch64-unknown-linux-android24"
 LAYOUT = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"
-EXPECTED = b"4.5\n-0.5\n3.5\n1\n1\n1\n1\n1\n1\n1\n"
+EXPECTED = b"4.5\n1.5\n-0.5\n3.5\n1\n1\n1\n1\n1\n1\n1\n"
 
 
 def main() -> int:
@@ -27,7 +27,6 @@ def main() -> int:
         raise SystemExit("Set UNICORN_STAGE1, UNICORN_STAGE2, and/or UNICORN_STAGE3")
 
     source = ROOT / "compiler/tests/stage2_f64.un"
-    invalid = ROOT / "compiler/tests/negative/f64_modulo.un"
     for compiler_path in compiler_paths:
         compiler = Path(compiler_path).resolve()
         if not compiler.is_file() or not os.access(compiler, os.X_OK):
@@ -50,16 +49,6 @@ def main() -> int:
                     f"{compiler}: native f64 output mismatch: "
                     f"rc={native.returncode}, stdout={native.stdout!r}, expected={EXPECTED!r}"
                 )
-            rejected = subprocess.run(
-                [
-                    str(compiler), str(invalid), "--target", TARGET, "--data-layout", LAYOUT,
-                    "-o", str(Path(temp) / "invalid"),
-                ],
-                capture_output=True,
-                check=False,
-            )
-            if rejected.returncode == 0:
-                raise SystemExit(f"{compiler}: unsupported f64 modulo was accepted")
         print(f"PASS {compiler}: f64 operations, calls, comparison, and native formatting")
 
     print(f"SELF-HOSTED F64 TEST PASSED: {len(compiler_paths)} compiler(s)")
