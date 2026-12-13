@@ -10,7 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 TARGET = "aarch64-unknown-linux-android24"
 LAYOUT = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"
-EXPECTED = b"4.5\n1.5\n15\n20\n0.29999999999999999\n-0.5\n3.5\n1\n1\n1\n1\n1\n1\n1\n"
+EXPECTED = b"4.5\n4.25\n1.5\n15\n20\n0.29999999999999999\n-0.5\n3.5\n1\n1\n1\n1\n1\n1\n1\n"
 
 
 def main() -> int:

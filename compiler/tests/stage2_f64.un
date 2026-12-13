@@ -1,5 +1,13 @@
+struktur Pengukuran {
+    nilai: f64,
+}
+
 fungsi kali_dua(x: f64) hasil f64 {
     kembalikan x * 2.0
+}
+
+fungsi baca_pengukuran(x: Pengukuran) hasil f64 {
+    kembalikan x.nilai
 }
 
 fungsi utama() hasil void {
@@ -7,6 +15,9 @@ fungsi utama() hasil void {
     ubah keluaran: f64 = 3.5
     keluaran = keluaran - dasar
     vout(kali_dua(keluaran))
+    ubah data = Pengukuran { nilai: 2.0 }
+    data.nilai = 4.25
+    vout(baca_pengukuran(data))
     vout(5.5 % 2.0)
     vout(1.5e1)
     vout(2e1)
