@@ -432,6 +432,22 @@ impl Builder {
         matches!(ty, Type::Struct(_)) && crate::contains_stored_reference(&ty, &self.structs)
     }
 
+    fn assign_field_reference_type(&self, root: BindingId, fields: &[u32]) -> Option<Type> {
+        let mut ty = self.cfg.bindings.get(root.0)?.ty.clone()?;
+        for index in fields {
+            let Type::Struct(name) = ty else { return None };
+            ty = self
+                .structs
+                .iter()
+                .find(|decl| decl.name == name)?
+                .fields
+                .get(*index as usize)?
+                .ty
+                .clone();
+        }
+        matches!(ty, Type::Reference { .. }).then_some(ty)
+    }
+
     fn emit_scope_ends(&mut self, from_depth: usize) {
         let dying: HashSet<_> = self
             .scopes
@@ -968,8 +984,16 @@ impl Builder {
                 let binding = self.resolve(*target, stmt.span)?;
                 let replaces_reference_subtree =
                     self.assign_field_replaces_reference_subtree(binding, fields);
-                if replaces_reference_subtree {
-                    self.lower_non_borrow_fields(value)?;
+                let reference_field = self
+                    .assign_field_reference_type(binding, fields)
+                    .is_some_and(|target_ty| {
+                        matches!(value.ty, Type::Reference { .. })
+                            && crate::reference::parameter_compatible(&target_ty, &value.ty)
+                    });
+                if replaces_reference_subtree || reference_field {
+                    if !matches!(value.kind, HirExprKind::Borrow { .. }) {
+                        self.lower_non_borrow_fields(value)?;
+                    }
                     let old_loans: Vec<_> = self
                         .cfg
                         .holder_loans
@@ -987,7 +1011,58 @@ impl Builder {
                     // Construct and register RHS loans before releasing the old subtree. This
                     // preserves RHS evaluation order and lets the regular CFG conflict checks
                     // reject a conflicting borrow during replacement.
-                    self.lower_value_loans(value, binding, fields.clone(), stmt.span)?;
+                    let replacement_value;
+                    let loan_value = if reference_field {
+                        let HirExprKind::Borrow { .. } = value.kind else {
+                            return Err(galat_cfg(
+                                "VUE-REF-022",
+                                "penggantian reference field HIR harus membawa loan yang dapat dibuktikan",
+                                value.span,
+                            ));
+                        };
+                        let mut parent_ty = self.cfg.bindings[binding.0]
+                            .ty
+                            .clone()
+                            .expect("binding memiliki tipe");
+                        for index in &fields[..fields.len().saturating_sub(1)] {
+                            let Type::Struct(name) = parent_ty else {
+                                unreachable!()
+                            };
+                            parent_ty = self
+                                .structs
+                                .iter()
+                                .find(|decl| decl.name == name)
+                                .and_then(|decl| decl.fields.get(*index as usize))
+                                .expect("path field telah divalidasi")
+                                .ty
+                                .clone();
+                        }
+                        let Type::Struct(name) = parent_ty else {
+                            unreachable!()
+                        };
+                        replacement_value = HirExpr {
+                            id: value.id,
+                            ty: Type::Struct(name.clone()),
+                            span: value.span,
+                            kind: HirExprKind::Construct {
+                                name,
+                                fields: vec![(
+                                    *fields.last().expect("field path nonempty"),
+                                    value.clone(),
+                                )],
+                            },
+                        };
+                        &replacement_value
+                    } else {
+                        value
+                    };
+                    self.lower_value_loans(
+                        loan_value,
+                        binding,
+                        fields[..fields.len().saturating_sub(usize::from(reference_field))]
+                            .to_vec(),
+                        stmt.span,
+                    )?;
                     let mut ended = HashSet::new();
                     for old_loan in old_loans {
                         if ended.insert(old_loan)
@@ -1014,7 +1089,15 @@ impl Builder {
                         .map(place::Projection::Field)
                         .collect(),
                 };
-                self.append_access(InstructionKind::WritePlace(binding), place, stmt.span);
+                self.append_access(
+                    if reference_field {
+                        InstructionKind::ReplaceReferenceField(binding)
+                    } else {
+                        InstructionKind::WritePlace(binding)
+                    },
+                    place,
+                    stmt.span,
+                );
             }
             HirStmtKind::Return(value) => {
                 if let Some(value) = value {

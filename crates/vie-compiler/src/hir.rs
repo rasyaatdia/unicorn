@@ -340,8 +340,47 @@ fn lower_block(
                     indexes.push(index as u32);
                     ty = item.ty.clone();
                 }
-                let value = lower_expr(value, scopes, sigs, structs, ids)?;
+                let mut value = lower_expr(value, scopes, sigs, structs, ids)?;
+                let borrowed_reference = match (&ty, &value.kind) {
+                    (
+                        Type::Reference { kind, referent, .. },
+                        HirExprKind::Borrow { mutable, .. },
+                    ) => Some((*kind, referent.clone(), *mutable)),
+                    _ => None,
+                };
+                if let Some((kind, referent, mutable)) = borrowed_reference {
+                    if *referent != value.ty
+                        || (kind == vie_syntax::ReferenceKind::Exclusive) != mutable
+                    {
+                        return Err(diag(
+                            "VUE-REF-007",
+                            "kind atau referent reference field tidak sesuai borrow origin",
+                            value.span,
+                        ));
+                    }
+                    value.ty = Type::Reference {
+                        kind,
+                        referent,
+                        region: vie_syntax::RegionId(ids.loan()),
+                    };
+                }
+                let replaces_reference = match (&ty, &value.ty) {
+                    (
+                        Type::Reference {
+                            kind: target_kind,
+                            referent: target_type,
+                            ..
+                        },
+                        Type::Reference {
+                            kind: value_kind,
+                            referent: value_type,
+                            ..
+                        },
+                    ) => target_kind == value_kind && target_type == value_type,
+                    _ => false,
+                };
                 let expected = match ty {
+                    Type::Reference { .. } if replaces_reference => ty.clone(),
                     Type::Reference {
                         kind: vie_syntax::ReferenceKind::Shared,
                         ..
@@ -360,6 +399,7 @@ fn lower_block(
                     other => other,
                 };
                 if value.ty != expected
+                    && !crate::reference::parameter_compatible(&value.ty, &expected)
                     && !(expected == Type::I64 && matches!(value.kind, HirExprKind::Int(_)))
                 {
                     return Err(diag(
@@ -1749,7 +1789,9 @@ fn projected_type(
     Ok(ty)
 }
 fn compatible(e: &HirExpr, t: &Type) -> bool {
-    e.ty == *t || (*t == Type::I64 && matches!(e.kind, HirExprKind::Int(_)))
+    e.ty == *t
+        || crate::reference::parameter_compatible(&e.ty, t)
+        || (*t == Type::I64 && matches!(e.kind, HirExprKind::Int(_)))
 }
 fn hir_place_root_binding(expression: &HirExpr) -> Option<crate::hir::BindingId> {
     match &expression.kind {
@@ -1940,7 +1982,11 @@ fn verify_block(
                     ));
                 }
                 let field_ty = projected_type(&root.ty, fields, structs, s.span)?;
+                verify_expr(value, scopes, nodes, sigs, structs, call_origins)?;
+                let replaces_reference = matches!(field_ty, Type::Reference { .. })
+                    && crate::reference::parameter_compatible(&value.ty, &field_ty);
                 let ty = match field_ty {
+                    Type::Reference { .. } if replaces_reference => field_ty.clone(),
                     Type::Reference {
                         kind: vie_syntax::ReferenceKind::Shared,
                         ..
@@ -1958,7 +2004,6 @@ fn verify_block(
                     } => *referent,
                     other => other,
                 };
-                verify_expr(value, scopes, nodes, sigs, structs, call_origins)?;
                 if !compatible(value, &ty) {
                     return Err(diag(
                         "VUE-HIR-010",

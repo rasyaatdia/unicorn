@@ -1006,7 +1006,11 @@ fn check_block(
                     ));
                 }
                 let field_ty = struct_path_type(root_ty, fields, structs, *span)?;
+                let got = expr_type(value, env, sigs, structs)?;
+                let replaces_reference = matches!(field_ty, Type::Reference { .. })
+                    && compatible(value, &got, &field_ty);
                 let expected = match field_ty {
+                    Type::Reference { .. } if replaces_reference => field_ty.clone(),
                     Type::Reference {
                         kind: vie_syntax::ReferenceKind::Shared,
                         ..
@@ -1024,7 +1028,6 @@ fn check_block(
                     } => *referent,
                     other => other,
                 };
-                let got = expr_type(value, env, sigs, structs)?;
                 if !compatible(value, &got, &expected) {
                     return Err(diag(
                         "VUE-TYPE-003",

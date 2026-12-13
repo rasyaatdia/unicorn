@@ -301,7 +301,6 @@ impl HirGenerator {
                 fields,
                 value,
             } => {
-                let (rhs, rhs_ty) = self.expr(value, env)?;
                 let slot = env.get(target).cloned().ok_or_else(|| {
                     diag("VUE-CG-023", "target field binding tidak ditemukan", s.span)
                 })?;
@@ -316,11 +315,49 @@ impl HirGenerator {
                 for index in fields {
                     leaf_ty = self.field_type(&leaf_ty, *index)?;
                 }
+                let (rhs, rhs_ty) = if matches!(
+                    (&leaf_ty, &value.kind),
+                    (Type::Reference { .. }, HirExprKind::Borrow { .. })
+                ) {
+                    let HirExprKind::Borrow { value: owner, .. } = &value.kind else {
+                        unreachable!()
+                    };
+                    let (address, owner_ty) = self.projected_address(owner, env)?;
+                    let Type::Reference { referent, .. } = &leaf_ty else {
+                        unreachable!()
+                    };
+                    if owner_ty != **referent {
+                        return Err(diag(
+                            "VUE-CG-031",
+                            "owner tidak cocok dengan referent field reference",
+                            value.span,
+                        ));
+                    }
+                    (address, value.ty.clone())
+                } else {
+                    self.expr(value, env)?
+                };
+                let replaces_reference = match (&leaf_ty, &rhs_ty) {
+                    (
+                        Type::Reference {
+                            kind: target_kind,
+                            referent: target_type,
+                            ..
+                        },
+                        Type::Reference {
+                            kind: value_kind,
+                            referent: value_type,
+                            ..
+                        },
+                    ) => target_kind == value_kind && target_type == value_type,
+                    _ => false,
+                };
                 if let Type::Reference {
                     kind: vie_syntax::ReferenceKind::Exclusive,
                     referent,
                     ..
                 } = &leaf_ty
+                    && !replaces_reference
                 {
                     if **referent != rhs_ty
                         && !(**referent == Type::I64 && matches!(value.kind, HirExprKind::Int(_)))
@@ -352,7 +389,8 @@ impl HirGenerator {
                         kind: vie_syntax::ReferenceKind::Shared,
                         ..
                     }
-                ) {
+                ) && !replaces_reference
+                {
                     return Err(diag(
                         "VUE-REF-011",
                         "write melalui shared reference field ditolak codegen HIR",
@@ -367,6 +405,7 @@ impl HirGenerator {
                 ));
                 let (updated, leaf_ty) = self.update_aggregate(&slot.ty, &old, fields, &rhs)?;
                 if leaf_ty != rhs_ty
+                    && !crate::reference::parameter_compatible(&leaf_ty, &rhs_ty)
                     && !(leaf_ty == Type::I64 && matches!(value.kind, HirExprKind::Int(_)))
                 {
                     return Err(diag(

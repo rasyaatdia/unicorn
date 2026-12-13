@@ -43,6 +43,7 @@ enum InstructionKind {
     ReadPlace(BindingId),
     MovePlace(BindingId),
     WritePlace(BindingId),
+    ReplaceReferenceField(BindingId),
     CreateSharedLoan(LoanId),
     CreateExclusiveLoan(LoanId),
     ReborrowPlace(LoanId),
@@ -313,14 +314,19 @@ fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
                             .map(|place| place_key(&cfg, place))
                             .unwrap_or_else(|| bind(id))
                     ),
-                    InstructionKind::WritePlace(id) => format!(
-                        "write:{}",
-                        instruction
+                    InstructionKind::WritePlace(id)
+                    | InstructionKind::ReplaceReferenceField(id) => {
+                        let path = instruction
                             .place
                             .as_ref()
                             .map(|place| place_key(&cfg, place))
-                            .unwrap_or_else(|| bind(id))
-                    ),
+                            .unwrap_or_else(|| bind(id));
+                        if matches!(instruction.kind, InstructionKind::ReplaceReferenceField(_)) {
+                            format!("replace-reference-field:{path}")
+                        } else {
+                            format!("write:{path}")
+                        }
+                    }
                     InstructionKind::CreateSharedLoan(id) => format!("shared:{}", loan(id)),
                     InstructionKind::CreateExclusiveLoan(id) => format!("exclusive:{}", loan(id)),
                     InstructionKind::ReborrowPlace(id) => format!("reborrow:{}", loan(id)),
@@ -1560,6 +1566,9 @@ impl PembentukCfg {
                             | Expr::Field { .. }
                             | Expr::Call(..)
                     );
+                let replaces_reference_field = matches!(field_ty, Some(Type::Reference { .. }))
+                    && (matches!(value, Expr::Borrow { .. })
+                        || !self.resolve_expr_loans(value).is_empty());
                 if replaces_reference_subtree {
                     if let Some(place) = place {
                         self.lower_non_borrow_fields(value)?;
@@ -1574,6 +1583,58 @@ impl PembentukCfg {
                         self.end_holder_subtree_loans(binding, &prefix, *span);
                         self.lower_value_loans(value, binding, prefix, *span)?;
                         self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                    } else {
+                        self.lower_expr(value)?;
+                        self.append(Instruction {
+                            kind: InstructionKind::WritePlace(binding),
+                            span: *span,
+                            place: None,
+                        });
+                    }
+                } else if replaces_reference_field {
+                    if let (Some(place), Some(field_name)) = (place, fields.last()) {
+                        let parent_ty = self.projected_assignment_type(
+                            root,
+                            &fields[..fields.len().saturating_sub(1)],
+                            *span,
+                        );
+                        if let Some(Type::Struct(parent_name)) = parent_ty {
+                            let prefix: Vec<u32> = place
+                                .projections
+                                .iter()
+                                .take(place.projections.len().saturating_sub(1))
+                                .filter_map(|projection| match projection {
+                                    place::Projection::Field(index) => Some(*index),
+                                    _ => None,
+                                })
+                                .collect();
+                            let full_path: Vec<u32> = place
+                                .projections
+                                .iter()
+                                .filter_map(|projection| match projection {
+                                    place::Projection::Field(index) => Some(*index),
+                                    _ => None,
+                                })
+                                .collect();
+                            self.end_holder_subtree_loans(binding, &full_path, *span);
+                            if !matches!(value, Expr::Borrow { .. }) {
+                                self.lower_non_borrow_fields(value)?;
+                            }
+                            let replacement = Expr::Struct {
+                                name: parent_name,
+                                fields: vec![(field_name.clone(), value.clone())],
+                                span: *span,
+                            };
+                            self.lower_value_loans(&replacement, binding, prefix, *span)?;
+                            self.append_access(
+                                InstructionKind::ReplaceReferenceField(binding),
+                                place,
+                                *span,
+                            );
+                        } else {
+                            self.lower_expr(value)?;
+                            self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                        }
                     } else {
                         self.lower_expr(value)?;
                         self.append(Instruction {
@@ -1814,7 +1875,8 @@ fn verify_cfg(cfg: &ControlFlowGraph) -> Result<(), Diagnostic> {
                 let access_binding = match instruction.kind {
                     InstructionKind::ReadPlace(id)
                     | InstructionKind::MovePlace(id)
-                    | InstructionKind::WritePlace(id) => Some(id),
+                    | InstructionKind::WritePlace(id)
+                    | InstructionKind::ReplaceReferenceField(id) => Some(id),
                     _ => None,
                 };
                 if place.binding.0 >= cfg.bindings.len() || access_binding != Some(place.binding) {
@@ -2056,7 +2118,10 @@ fn ownership_problem(
     access: &Place,
     kind: InstructionKind,
 ) -> Option<(Place, StatusPindah, bool)> {
-    let is_write = matches!(kind, InstructionKind::WritePlace(_));
+    let is_write = matches!(
+        kind,
+        InstructionKind::WritePlace(_) | InstructionKind::ReplaceReferenceField(_)
+    );
     let is_root_write = is_write && access.projections.is_empty();
 
     if let Some(status) = state.bindings.get(&binding).copied()
@@ -2119,7 +2184,7 @@ fn apply_ownership_access(
                     .insert(access.clone(), StatusPindah::Dipindah(span));
             }
         }
-        InstructionKind::WritePlace(_) => {
+        InstructionKind::WritePlace(_) | InstructionKind::ReplaceReferenceField(_) => {
             if access.projections.is_empty() {
                 state.bindings.insert(binding, StatusPindah::Hidup);
                 state
@@ -2149,7 +2214,8 @@ fn transfer_block(block: &BasicBlock, input: &StatusBlock) -> StatusBlock {
             }
             InstructionKind::ReadPlace(id)
             | InstructionKind::MovePlace(id)
-            | InstructionKind::WritePlace(id) => {
+            | InstructionKind::WritePlace(id)
+            | InstructionKind::ReplaceReferenceField(id) => {
                 // CFG events for a binding outside its live declaration state are
                 // not ownership transitions. Well-formed production CFGs resolve
                 // declarations before emitting accesses; this guard also keeps the
@@ -2559,6 +2625,7 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                 }
                 InstructionKind::ReadPlace(binding)
                 | InstructionKind::WritePlace(binding)
+                | InstructionKind::ReplaceReferenceField(binding)
                 | InstructionKind::MovePlace(binding) => {
                     let borrower_loan = cfg.borrower_loans.get(&binding).copied();
                     if let Some(id) = borrower_loan {
@@ -2692,15 +2759,18 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                             }
                             let conflict = match instruction.kind {
                                 InstructionKind::ReadPlace(_) => loan.kind == BorrowKind::Exclusive,
-                                InstructionKind::WritePlace(_) | InstructionKind::MovePlace(_) => {
-                                    true
-                                }
+                                InstructionKind::WritePlace(_)
+                                | InstructionKind::ReplaceReferenceField(_)
+                                | InstructionKind::MovePlace(_) => true,
                                 _ => false,
                             };
                             if conflict {
                                 let action = match instruction.kind {
                                     InstructionKind::ReadPlace(_) => "read",
                                     InstructionKind::WritePlace(_) => "write",
+                                    InstructionKind::ReplaceReferenceField(_) => {
+                                        "replace reference field"
+                                    }
                                     _ => "move",
                                 };
                                 report(
@@ -2808,7 +2878,8 @@ fn diagnostics_at_fixed_point(cfg: &ControlFlowGraph, result: &HasilAnalisis) ->
                 }
                 InstructionKind::ReadPlace(id)
                 | InstructionKind::MovePlace(id)
-                | InstructionKind::WritePlace(id) => {
+                | InstructionKind::WritePlace(id)
+                | InstructionKind::ReplaceReferenceField(id) => {
                     let access = instruction.place.clone().unwrap_or_else(|| root_place(id));
                     if let Some((moved, status, partial)) =
                         ownership_problem(&state, id, &access, instruction.kind)
