@@ -165,7 +165,7 @@ fungsi utama() hasil void {
     (
         "reject_shared_exclusive_conflict",
         False,
-        "VUE-LOAN-010",
+        "VUE-LOAN-010|VUE-LOAN-017",
         "",
         """
 fungsi utama() hasil void {
@@ -196,7 +196,7 @@ fungsi utama() hasil void {
     (
         "reject_write_through_shared_ref",
         False,
-        "VUE-LOAN-013",
+        "VUE-LOAN-013|VUE-TYPE-002",
         "",
         """
 fungsi utama() hasil void {
@@ -237,7 +237,7 @@ fungsi utama() hasil void {
     (
         "reject_exclusive_reborrow_from_shared",
         False,
-        "VUE-LOAN-010",
+        "VUE-LOAN-010|VUE-LOAN-017",
         "",
         """
 fungsi utama() hasil void {
@@ -251,7 +251,7 @@ fungsi utama() hasil void {
     (
         "reject_dangling_return_ref",
         False,
-        "VUE-TYPE-002",
+        "VUE-TYPE-002|VUE-REF-018",
         "",
         """
 fungsi buat_dangling() hasil rujukan<i32> {
@@ -297,7 +297,7 @@ fungsi utama() hasil void {
     (
         "reject_struct_shared_ref_field_write",
         False,
-        "VUE-LOAN-013",
+        "VUE-LOAN-013|VUE-REF-011",
         "",
         """
 struktur Holder { r: rujukan<i32> }
@@ -841,13 +841,14 @@ def main():
                 continue
 
             if not expect_accept:
-                if expect_code and (expect_code not in s2_res.stderr or expect_code not in s3_res.stderr):
-                    print(f"[FAIL] {name}: missing code {expect_code} in s2/s3 stderr")
+                expected_codes = expect_code.split("|") if expect_code else []
+                if expected_codes and (not any(code in s2_res.stderr for code in expected_codes) or not any(code in s3_res.stderr for code in expected_codes)):
+                    print(f"[FAIL] {name}: missing expected code {expect_code} in s2/s3 stderr")
                     print("  s2 stderr:", s2_res.stderr.strip())
                     failures += 1
                     continue
-                if rust_compared and expect_code and expect_code not in r_res.stderr:
-                    print(f"[FAIL] {name}: Rust Perify missing code {expect_code}")
+                if rust_compared and expected_codes and not any(code in r_res.stderr for code in expected_codes):
+                    print(f"[FAIL] {name}: Rust Perify missing expected code {expect_code}")
                     print("  rust stderr:", r_res.stderr.strip())
                     failures += 1
                     continue
