@@ -1,0 +1,4 @@
+fungsi utama() hasil void {
+    buat invalid = -benar
+    vout(invalid)
+}

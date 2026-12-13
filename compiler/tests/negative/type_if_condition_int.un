@@ -1,0 +1,5 @@
+fungsi utama() hasil void {
+    jika 1 {
+        vout(1)
+    }
+}

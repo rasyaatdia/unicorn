@@ -16,6 +16,9 @@ CASES = [
     ("type_decl_f64_int.un", "VUE-TYPE-001"),
     ("type_return_f64_int.un", "VUE-TYPE-004"),
     ("type_argument_f64_int.un", "VUE-TYPE-011"),
+    ("type_binary_mismatch.un", "VUE-TYPE-013"),
+    ("type_if_condition_int.un", "VUE-TYPE-006"),
+    ("type_unary_minus_bool.un", "VUE-TYPE-012"),
 ]
 POSITIVE = "type_valid_f64.un"
 
