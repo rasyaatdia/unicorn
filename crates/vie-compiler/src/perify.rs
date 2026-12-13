@@ -816,6 +816,69 @@ impl PembentukCfg {
         })
     }
 
+    fn projected_assignment_type(&self, root: &str, fields: &[String], span: Span) -> Option<Type> {
+        let binding = self.resolve(root, span).ok()?;
+        let mut ty = self.cfg.bindings[binding.0].ty.clone()?;
+        for name in fields {
+            let Type::Struct(struct_name) = ty else {
+                return None;
+            };
+            let decl = self.structs.iter().find(|item| item.name == struct_name)?;
+            ty = decl
+                .fields
+                .iter()
+                .find(|field| field.name == *name)?
+                .ty
+                .clone();
+        }
+        Some(ty)
+    }
+
+    fn loan_is_held_outside_holder_path(
+        &self,
+        loan: LoanId,
+        holder: BindingId,
+        replaced_path: &[u32],
+    ) -> bool {
+        let in_borrowers = self
+            .cfg
+            .borrower_loans
+            .iter()
+            .any(|(alias, candidate)| *candidate == loan && *alias != holder);
+        let in_holders = self.cfg.holder_loans.iter().any(|(alias, entries)| {
+            entries.iter().any(|(path, candidate)| {
+                *candidate == loan && (*alias != holder || !path.starts_with(replaced_path))
+            })
+        });
+        in_borrowers || in_holders
+    }
+
+    fn end_holder_subtree_loans(&mut self, holder: BindingId, prefix: &[u32], span: Span) {
+        let mut old_loans: Vec<_> = self
+            .cfg
+            .holder_loans
+            .get(&holder)
+            .into_iter()
+            .flatten()
+            .filter(|(path, _)| path.starts_with(prefix))
+            .map(|(_, loan)| *loan)
+            .collect();
+        old_loans.sort_unstable_by_key(|loan| std::cmp::Reverse(loan.0));
+        old_loans.dedup();
+        for loan in old_loans {
+            if !self.loan_is_held_outside_holder_path(loan, holder, prefix) {
+                self.append(Instruction {
+                    kind: InstructionKind::EndLoan {
+                        id: loan,
+                        explicit: false,
+                    },
+                    span,
+                    place: None,
+                });
+            }
+        }
+    }
+
     fn append_access(&mut self, kind: InstructionKind, place: Place, span: Span) {
         self.append(Instruction {
             kind,
@@ -1483,15 +1546,53 @@ impl PembentukCfg {
                 span,
             } => {
                 let binding = self.resolve(root, *span)?;
-                self.lower_expr(value)?;
-                if let Some(place) = self.projected_assignment_place(root, fields, *span) {
-                    self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                let place = self.projected_assignment_place(root, fields, *span);
+                let field_ty = self.projected_assignment_type(root, fields, *span);
+                let replaces_reference_subtree = matches!(field_ty, Some(Type::Struct(_)))
+                    && field_ty
+                        .as_ref()
+                        .is_some_and(|ty| crate::contains_stored_reference(ty, &self.structs))
+                    && matches!(
+                        value,
+                        Expr::Struct { .. }
+                            | Expr::Move { .. }
+                            | Expr::Name(..)
+                            | Expr::Field { .. }
+                            | Expr::Call(..)
+                    );
+                if replaces_reference_subtree {
+                    if let Some(place) = place {
+                        self.lower_non_borrow_fields(value)?;
+                        let prefix: Vec<u32> = place
+                            .projections
+                            .iter()
+                            .filter_map(|projection| match projection {
+                                place::Projection::Field(index) => Some(*index),
+                                _ => None,
+                            })
+                            .collect();
+                        self.end_holder_subtree_loans(binding, &prefix, *span);
+                        self.lower_value_loans(value, binding, prefix, *span)?;
+                        self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                    } else {
+                        self.lower_expr(value)?;
+                        self.append(Instruction {
+                            kind: InstructionKind::WritePlace(binding),
+                            span: *span,
+                            place: None,
+                        });
+                    }
                 } else {
-                    self.append(Instruction {
-                        kind: InstructionKind::WritePlace(binding),
-                        span: *span,
-                        place: None,
-                    });
+                    self.lower_expr(value)?;
+                    if let Some(place) = place {
+                        self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                    } else {
+                        self.append(Instruction {
+                            kind: InstructionKind::WritePlace(binding),
+                            span: *span,
+                            place: None,
+                        });
+                    }
                 }
             }
             Stmt::Return(value, span) => {

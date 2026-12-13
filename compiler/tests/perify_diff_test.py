@@ -10,19 +10,11 @@ STAGE3 = os.environ.get("UNICORN_STAGE3", "target/unicorn-stage3")
 TARGET = "aarch64-unknown-linux-android24"
 LAYOUT = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i8:8:32-i16:16:32-i64:64-i128:128-n32:64-S128-Fn32"
 SELF_HOSTED_ONLY = {
-    "valid_nested_reference_subtree_replacement_releases_old_owner",
-    "reject_nested_reference_subtree_replacement_tracks_new_owner",
     "reject_explicit_end_parent_reference_kept_in_struct_field",
     "valid_nested_reference_field_replacement_releases_old_owner",
     "reject_nested_reference_field_replacement_tracks_new_owner",
-    "reject_subtree_replacement_preserves_sibling_field_loan",
-    "reject_deep_nested_replacement_tracks_new_owner",
-    "reject_branch_nested_reference_replacement_keeps_else_owner_live",
-    "reject_branch_nested_reference_replacement_tracks_new_owner",
-    "reject_loop_nested_reference_replacement_tracks_new_owner",
     "reject_subtree_replacement_preserves_live_field_alias",
     "valid_ended_field_alias_allows_subtree_replacement",
-    "valid_branch_replacement_keeps_field_loan_definite",
     "valid_branch_move_struct_reference_keeps_destination",
     "reject_branch_move_struct_reference_keeps_owner_loan",
 }
