@@ -715,6 +715,13 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
             cg_emit(cg, teks_gabung("  ", teks_gabung(deref_r, teks_gabung(" = load ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(", ptr ", val.reg))))))
             val = Val { reg: deref_r, ty: inner_ty }
         }
+        jika val.ty != 1 && val.ty != 2 && val.ty != 3 && val.ty != 5 && val.ty != 6 && val.ty != 7 {
+            buat line = daftar_i32_ambil(cg.ast.node_line, id)
+            verr(teks_gabung("galat[VUE-TYPE-018] baris ", teks_gabung(i32_ke_teks(line), ": nilai ini tidak dapat dicetak ke stream")))
+            buat count = daftar_i32_ambil(cg.err_box, 0)
+            daftar_i32_ubah(cg.err_box, 0, count + 1)
+            kembalikan
+        }
         buat stream_reg = cg_id(cg)
         jika b == 0 {
             cg_emit(cg, teks_gabung("  ", teks_gabung(stream_reg, " = load ptr, ptr @stdout")))

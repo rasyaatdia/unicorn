@@ -1,0 +1,6 @@
+struktur Box { value: i32, }
+
+fungsi utama() hasil void {
+    buat value: Box = Box { value: 7 }
+    vout(value)
+}

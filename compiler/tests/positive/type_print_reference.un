@@ -1,0 +1,5 @@
+fungsi utama() hasil void {
+    buat owner: i32 = 7
+    buat alias = vpin owner
+    vout(alias)
+}

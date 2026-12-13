@@ -22,8 +22,9 @@ CASES = [
     ("type_struct_equality.un", "VUE-TYPE-014"),
     ("type_builtin_wrong_arg.un", "VUE-TYPE-011"),
     ("type_builtin_wrong_arity.un", "VUE-TYPE-010"),
+    ("type_print_struct.un", "VUE-TYPE-018"),
 ]
-POSITIVE = "type_valid_f64.un"
+POSITIVES = ["type_valid_f64.un", "type_print_reference.un"]
 
 
 def invoke(command: list[str]) -> subprocess.CompletedProcess[str]:
@@ -67,32 +68,33 @@ def main() -> int:
                 )
             print(f"PASS {filename}: both reject with {expected}")
 
-        source = ROOT / "compiler/tests/positive" / POSITIVE
-        rust_out = Path(temp) / "rust-positive"
-        self_out = Path(temp) / "selfhost-positive"
-        rust = invoke([str(RUST_COMPILER), "build", str(source), "-o", str(rust_out)])
-        native = invoke(
-            [
-                str(Path(selfhost).resolve()), str(source), "--target", TARGET,
-                "--data-layout", LAYOUT, "-o", str(self_out),
-            ]
-        )
-        if rust.returncode != 0 or native.returncode != 0:
-            raise SystemExit(
-                f"{POSITIVE}: valid program rejected (Rust rc={rust.returncode}, "
-                f"self-hosted rc={native.returncode})\n{rust.stderr}\n{native.stderr}"
+        for positive in POSITIVES:
+            source = ROOT / "compiler/tests/positive" / positive
+            rust_out = Path(temp) / f"rust-{positive}"
+            self_out = Path(temp) / f"selfhost-{positive}"
+            rust = invoke([str(RUST_COMPILER), "build", str(source), "-o", str(rust_out)])
+            native = invoke(
+                [
+                    str(Path(selfhost).resolve()), str(source), "--target", TARGET,
+                    "--data-layout", LAYOUT, "-o", str(self_out),
+                ]
             )
-        rust_run = invoke([str(rust_out)])
-        self_run = invoke([str(self_out)])
-        if rust_run.returncode != 0 or self_run.returncode != 0 or rust_run.stdout != self_run.stdout:
-            raise SystemExit(
-                f"{POSITIVE}: native behavior mismatch\n"
-                f"Rust rc={rust_run.returncode}, stdout={rust_run.stdout!r}, stderr={rust_run.stderr!r}\n"
-                f"self-hosted rc={self_run.returncode}, stdout={self_run.stdout!r}, stderr={self_run.stderr!r}"
-            )
-        print(f"PASS {POSITIVE}: both accept and native stdout matches {rust_run.stdout!r}")
+            if rust.returncode != 0 or native.returncode != 0:
+                raise SystemExit(
+                    f"{positive}: valid program rejected (Rust rc={rust.returncode}, "
+                    f"self-hosted rc={native.returncode})\n{rust.stderr}\n{native.stderr}"
+                )
+            rust_run = invoke([str(rust_out)])
+            self_run = invoke([str(self_out)])
+            if rust_run.returncode != 0 or self_run.returncode != 0 or rust_run.stdout != self_run.stdout:
+                raise SystemExit(
+                    f"{positive}: native behavior mismatch\n"
+                    f"Rust rc={rust_run.returncode}, stdout={rust_run.stdout!r}, stderr={rust_run.stderr!r}\n"
+                    f"self-hosted rc={self_run.returncode}, stdout={self_run.stdout!r}, stderr={self_run.stderr!r}"
+                )
+            print(f"PASS {positive}: both accept and native stdout matches {rust_run.stdout!r}")
 
-    print(f"SELF-HOSTED TYPE DIFFERENTIAL PASSED: {len(CASES)} negative + 1 positive case")
+    print(f"SELF-HOSTED TYPE DIFFERENTIAL PASSED: {len(CASES)} negative + {len(POSITIVES)} positive cases")
     return 0
 
 
