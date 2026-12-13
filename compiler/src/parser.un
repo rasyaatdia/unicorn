@@ -139,6 +139,7 @@ fungsi p_parse_type(p: Parser) hasil i32 {
     jika k == 22 { p_advance(p); kembalikan 4 }
     jika k == 25 { p_advance(p); kembalikan 5 }
     jika k == 26 { p_advance(p); kembalikan 6 }
+    jika k == 62 { p_advance(p); kembalikan 7 }
     jika k == 57 || k == 58 {
         ubah base = 1000
         jika k == 58 { base = 2000 }
@@ -195,6 +196,11 @@ fungsi p_parse_primary(p: Parser) hasil i32 {
         buat val = teks_ke_i32(p_text(p))
         p_advance(p)
         kembalikan p_new_node(p, 1, val, 0, 0, "")
+    }
+    jika k == 63 {
+        buat literal = p_text(p)
+        p_advance(p)
+        kembalikan p_new_node(p, 14, 0, 0, 0, literal)
     }
     jika k == 14 {
         p_advance(p)

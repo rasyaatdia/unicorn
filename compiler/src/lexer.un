@@ -8,7 +8,7 @@
 // 30=LPAREN, 31=RPAREN, 32=LBRACE, 33=RBRACE, 34=COMMA, 35=COLON, 36=SEMI, 37=DOT,
 // 40=ASSIGN, 41=PLUS, 42=MINUS, 43=STAR, 44=SLASH, 45=PERCENT,
 // 46=EQ, 47=NE, 48=LT, 49=LE, 50=GT, 51=GE, 52=AND, 53=OR, 54=BANG,
-// 61=CHAR, 99=EOF
+// 61=CHAR, 62=KW_F64, 63=FLOAT, 99=EOF
 
 struktur LexResult {
     kinds: i32,
@@ -57,6 +57,7 @@ fungsi lex_keyword_kind(s: teks) hasil i32 {
     jika teks_sama(s, "masukan") { kembalikan 24 }
     jika teks_sama(s, "i64") { kembalikan 25 }
     jika teks_sama(s, "karakter") { kembalikan 26 }
+    jika teks_sama(s, "f64") { kembalikan 62 }
     jika teks_sama(s, "bukan") { kembalikan 27 }
     jika teks_sama(s, "vpin") { kembalikan 28 }
     jika teks_sama(s, "vpinm") { kembalikan 29 }
@@ -118,8 +119,16 @@ fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
             selama pos < len && lex_is_digit(teks_byte(src, pos)) {
                 pos = pos + 1
             }
+            ubah kind = 2
+            jika pos + 1 < len && teks_byte(src, pos) == 46 && lex_is_digit(teks_byte(src, pos + 1)) {
+                kind = 63
+                pos = pos + 1
+                selama pos < len && lex_is_digit(teks_byte(src, pos)) {
+                    pos = pos + 1
+                }
+            }
             buat num = teks_potong(src, start, pos - start)
-            lex_push(kinds, texts, lines, 2, num, line)
+            lex_push(kinds, texts, lines, kind, num, line)
             lanjutkan
         }
         // String literal

@@ -59,6 +59,7 @@ fungsi cg_llty(ast: Ast, ty: i32) hasil teks {
     jika ty == 2 { kembalikan "i1" }
     jika ty == 3 { kembalikan "ptr" }
     jika ty == 5 { kembalikan "i64" }
+    jika ty == 7 { kembalikan "double" }
     jika ty >= 1000 { kembalikan "ptr" }
     jika ty >= 100 {
         buat sidx = ty - 100
@@ -175,6 +176,9 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
     jika kind == 13 {
         kembalikan Val { reg: i32_ke_teks(a), ty: 6 }
     }
+    jika kind == 14 {
+        kembalikan Val { reg: s, ty: 7 }
+    }
     jika kind == 3 {
         buat ptr_r = cg_intern_str(cg, s)
         kembalikan Val { reg: ptr_r, ty: 3 }
@@ -263,6 +267,10 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
         }
         buat res = cg_id(cg)
         jika a == 42 {
+            jika v.ty == 7 {
+                cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = fneg double ", v.reg))))
+                kembalikan Val { reg: res, ty: 7 }
+            }
             cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = sub ", teks_gabung(cg_llty(cg.ast, v.ty), teks_gabung(" 0, ", v.reg))))))
             kembalikan Val { reg: res, ty: v.ty }
         }
@@ -323,14 +331,41 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
         jika a == 45 { op_str = "srem" }
         jika a >= 46 && a <= 51 {
             ubah pred = "eq"
-            jika a == 46 { pred = "eq" }
-            jika a == 47 { pred = "ne" }
-            jika a == 48 { pred = "slt" }
-            jika a == 49 { pred = "sle" }
-            jika a == 50 { pred = "sgt" }
-            jika a == 51 { pred = "sge" }
-            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = icmp ", teks_gabung(pred, teks_gabung(" ", teks_gabung(cg_llty(cg.ast, lv.ty), teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))))
+            ubah cmp_op = "icmp"
+            ubah cmp_ty = cg_llty(cg.ast, lv.ty)
+            jika lv.ty == 7 {
+                cmp_op = "fcmp"
+                jika a == 46 { pred = "oeq" }
+                jika a == 47 { pred = "une" }
+                jika a == 48 { pred = "olt" }
+                jika a == 49 { pred = "ole" }
+                jika a == 50 { pred = "ogt" }
+                jika a == 51 { pred = "oge" }
+            } jika tidak {
+                jika a == 46 { pred = "eq" }
+                jika a == 47 { pred = "ne" }
+                jika a == 48 { pred = "slt" }
+                jika a == 49 { pred = "sle" }
+                jika a == 50 { pred = "sgt" }
+                jika a == 51 { pred = "sge" }
+            }
+            ubah cmp_line = teks_gabung(" = ", cmp_op)
+            cmp_line = teks_gabung(cmp_line, teks_gabung(" ", teks_gabung(pred, teks_gabung(" ", teks_gabung(cmp_ty, teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, cmp_line)))
             kembalikan Val { reg: res, ty: 2 }
+        }
+        jika lv.ty == 7 {
+            jika a == 45 {
+                cg_err(cg, "operator modulo tidak didukung untuk f64")
+                kembalikan Val { reg: "0.0", ty: 7 }
+            }
+            ubah float_op = "fadd"
+            jika a == 41 { float_op = "fadd" }
+            jika a == 42 { float_op = "fsub" }
+            jika a == 43 { float_op = "fmul" }
+            jika a == 44 { float_op = "fdiv" }
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(float_op, teks_gabung(" double ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))
+            kembalikan Val { reg: res, ty: 7 }
         }
         cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(op_str, teks_gabung(" ", teks_gabung(cg_llty(cg.ast, lv.ty), teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))))
         kembalikan Val { reg: res, ty: res_ty }
@@ -587,15 +622,19 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
         jika val.ty == 1 {
             cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(val.reg, ")")))))
         } jika tidak {
-            jika val.ty == 5 {
-                cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i64, i64 ", teks_gabung(val.reg, ")")))))
+            jika val.ty == 7 {
+                cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_f64, double ", teks_gabung(val.reg, ")")))))
             } jika tidak {
-                jika val.ty == 3 {
-                    cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_s, ptr ", teks_gabung(val.reg, ")")))))
+                jika val.ty == 5 {
+                    cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i64, i64 ", teks_gabung(val.reg, ")")))))
                 } jika tidak {
-                    buat ext_r = cg_id(cg)
-                    cg_emit(cg, teks_gabung("  ", teks_gabung(ext_r, teks_gabung(" = zext i1 ", teks_gabung(val.reg, " to i32")))))
-                    cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(ext_r, ")")))))
+                    jika val.ty == 3 {
+                        cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_s, ptr ", teks_gabung(val.reg, ")")))))
+                    } jika tidak {
+                        buat ext_r = cg_id(cg)
+                        cg_emit(cg, teks_gabung("  ", teks_gabung(ext_r, teks_gabung(" = zext i1 ", teks_gabung(val.reg, " to i32")))))
+                        cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(ext_r, ")")))))
+                    }
                 }
             }
         }
@@ -772,6 +811,7 @@ fungsi cg_program(ast: Ast, target_triple: teks, target_layout: teks) hasil teks
 
     cg_emit(cg, "@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"")
     cg_emit(cg, "@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"")
+    cg_emit(cg, "@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"")
     cg_emit(cg, "@.fmt_s = private unnamed_addr constant [4 x i8] c\"%s\\0A\\00\"")
     cg_emit(cg, "@stdout = external global ptr")
     cg_emit(cg, "@stderr = external global ptr")

@@ -81,5 +81,5 @@ Hasil suite di bawah adalah hasil run yang dicatat pada snapshot sebelumnya, buk
 ## 6. Batasan & Blocker Tersisa Pasca-Stage 2
 
 1. **Perify & Tipe Referensi di dalam `.un`**: Pemeriksaan ownership/borrowing penuh (`rujukan<T>`, `rujukan_eksklusif<T>`, `vpin`, `vpinm`) masih dijalankan oleh bootstrap Rust pada Stage 1 dan belum diimplementasikan ulang di dalam `compiler/src/`.
-2. **Fitur Bahasa Lanjutan**: Generics, trait, `enum`/`cocok`, `f64`, closure, dan literal karakter `'a'` belum didukung di `compiler/src/`.
+2. **Fitur Bahasa Lanjutan**: `f64` kini didukung untuk literal desimal tanpa eksponen, operasi aritmetika dasar, perbandingan, parameter/return fungsi, dan output native. Literal karakter Unicode tunggal beserta escape dasar juga didukung. Generics, trait, `enum`/`cocok`, dan closure masih belum tersedia; cakupan `f64` self-hosted belum menyamai seluruh perilaku numerik Rust.
 3. **Target Platform**: Pengujian native hanya dilakukan di host **Android AArch64 (Termux)**; platform lain belum diuji.

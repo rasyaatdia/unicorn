@@ -1,0 +1,52 @@
+fungsi kali_dua(x: f64) hasil f64 {
+    kembalikan x * 2.0
+}
+
+fungsi utama() hasil void {
+    buat dasar: f64 = 1.25
+    ubah keluaran: f64 = 3.5
+    keluaran = keluaran - dasar
+    vout(kali_dua(keluaran))
+    jika kali_dua(2.0) >= 3.0 {
+        vout(-0.5)
+    } jika tidak {
+        vout(0.0)
+    }
+    vout(1.25 + 2.25)
+    jika 2.0 < 3.0 {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    jika 2.0 == 2.0 {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    jika 2.0 != 3.0 {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    jika 2.0 <= 2.0 {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    jika 3.0 > 2.0 {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    buat nan: f64 = 0.0 / 0.0
+    jika nan != nan {
+        vout(1)
+    } jika tidak {
+        vout(0)
+    }
+    jika nan == nan {
+        vout(0)
+    } jika tidak {
+        vout(1)
+    }
+}
