@@ -131,7 +131,13 @@ fn doc_generates_signatures_from_a_validated_module_graph() {
     ));
     std::fs::create_dir_all(&root).unwrap();
     let source = root.join("main.un");
-    std::fs::write(&source, "modul contoh\nfungsi jumlah(a: i32, b: i64) hasil i64 { kembalikan b }\nfungsi utama() hasil void {}\n").unwrap();
+    let code = r#"modul contoh
+struktur Titik { x: i32, y: i64, }
+fungsi salin(t: Titik) hasil Titik { kembalikan t }
+fungsi jumlah(a: i32, b: i64) hasil i64 { kembalikan b }
+fungsi utama() hasil void {}
+"#;
+    std::fs::write(&source, code).unwrap();
     let output = vie().arg("doc").arg(&source).output().expect("run vie doc");
     let _ = std::fs::remove_dir_all(&root);
     assert!(
@@ -141,6 +147,10 @@ fn doc_generates_signatures_from_a_validated_module_graph() {
     );
     let markdown = String::from_utf8(output.stdout).unwrap();
     assert!(markdown.contains("Modul: `contoh`"));
+    assert!(markdown.contains("### `Titik`"));
+    assert!(markdown.contains("- `x`: `i32`"));
+    assert!(markdown.contains("- `y`: `i64`"));
+    assert!(markdown.contains("`fungsi salin(t: Titik) hasil Titik`"));
     assert!(markdown.contains("`fungsi jumlah(a: i32, b: i64) hasil i64`"));
 }
 
@@ -374,4 +384,94 @@ fn fmt_writes_all_project_sources_only_after_every_file_parses() {
     assert!(!malformed.status.success());
     assert_eq!(std::fs::read_to_string(&main_path).unwrap(), original_main);
     let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn project_host_target_resolves_for_build_run_and_test() {
+    for (case, target_config) in [("default", ""), ("explicit", "target = \"host\"\n")] {
+        let root = std::env::temp_dir().join(format!(
+            "vie-target-cli-{}-{}-{}",
+            std::process::id(),
+            case,
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("tests")).unwrap();
+        std::fs::create_dir_all(root.join("build")).unwrap();
+
+        let name = format!("target_{case}");
+        let manifest =
+            format!("[project]\nname = \"{name}\"\n[build]\n{target_config}mode = \"debug\"\n");
+        std::fs::write(root.join("project.vie"), manifest).unwrap();
+
+        std::fs::write(
+            root.join("src/main.un"),
+            "fungsi utama() hasil void { vout(\"TARGET_RESOLVER_OK\") }\n",
+        )
+        .unwrap();
+
+        std::fs::write(
+            root.join("tests/basic.un"),
+            "fungsi utama() hasil void { pastikan(1 == 1); vout(\"TEST_OK\") }\n",
+        )
+        .unwrap();
+
+        let build = vie()
+            .arg("build")
+            .arg(&root)
+            .output()
+            .expect("run vie build project");
+
+        assert!(
+            build.status.success(),
+            "build {case} gagal: {}",
+            String::from_utf8_lossy(&build.stderr)
+        );
+
+        let executable = root.join("build").join(&name);
+        assert!(
+            executable.is_file(),
+            "executable project {case} tidak ditemukan: {}",
+            executable.display()
+        );
+
+        let run = vie()
+            .arg("run")
+            .arg(&root)
+            .output()
+            .expect("run vie run project");
+
+        assert!(
+            run.status.success(),
+            "run {case} gagal: {}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&run.stdout).contains("TARGET_RESOLVER_OK"),
+            "output run {case} tidak sesuai"
+        );
+
+        let test = vie()
+            .arg("test")
+            .arg(&root)
+            .output()
+            .expect("run vie test project");
+
+        assert!(
+            test.status.success(),
+            "test {case} gagal: {}",
+            String::from_utf8_lossy(&test.stderr)
+        );
+        assert!(
+            String::from_utf8_lossy(&test.stdout).contains("1 program test lulus"),
+            "hasil test {case} tidak sesuai: {}",
+            String::from_utf8_lossy(&test.stdout)
+        );
+
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }

@@ -179,6 +179,7 @@ fn production_graph(edges: &[Vec<usize>], events: &[Vec<Event>]) -> ControlFlowG
                         },
                     },
                     span: Span::default(),
+                    place: None,
                 })
                 .collect(),
             terminator: None,
@@ -221,6 +222,7 @@ fn production_graph(edges: &[Vec<usize>], events: &[Vec<Event>]) -> ControlFlowG
             id: BindingId(0),
             name: "owner".into(),
             declaration: Span::default(),
+            ty: None,
         }],
         parameter_bindings: Vec::new(),
         loans: vec![Loan {
@@ -237,6 +239,7 @@ fn production_graph(edges: &[Vec<usize>], events: &[Vec<Event>]) -> ControlFlowG
             state: LoanState::Active,
         }],
         borrower_loans: [(BindingId(1), LoanId(0))].into_iter().collect(),
+        holder_loans: HashMap::new(),
     }
 }
 
@@ -307,6 +310,7 @@ fn bounded_cfgs_match_independent_whole_graph_oracle() {
                 let expected = reference_state.as_ref().map(|state| LoanFlow {
                     maybe_active: state.may.iter().copied().map(LoanId).collect(),
                     definitely_active: state.must.iter().copied().map(LoanId).collect(),
+                    definitely_held: BTreeSet::new(),
                 });
                 assert_eq!(
                     actual.masuk[node], expected,
@@ -362,16 +366,19 @@ fn independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup() {
                     id: BindingId(2),
                     name: "child".into(),
                     declaration: Span::default(),
+                    ty: None,
                 },
                 Binding {
                     id: BindingId(3),
                     name: "owner-b".into(),
                     declaration: Span::default(),
+                    ty: None,
                 },
                 Binding {
                     id: BindingId(4),
                     name: "borrower-b".into(),
                     declaration: Span::default(),
+                    ty: None,
                 },
             ]);
             graph.loans = vec![
@@ -435,6 +442,7 @@ fn independent_multi_loan_may_must_oracle_covers_branch_loop_and_cleanup() {
                             _ => unreachable!(),
                         },
                         span: Span::default(),
+                        place: None,
                     })
                     .collect();
             }
@@ -474,26 +482,31 @@ fn multi_loan_cfg(edges: &[Vec<usize>], events: &[Vec<Event>]) -> ControlFlowGra
             id: BindingId(0),
             name: "owner-a".into(),
             declaration: Span::default(),
+            ty: None,
         },
         Binding {
             id: BindingId(1),
             name: "parent-a".into(),
             declaration: Span::default(),
+            ty: None,
         },
         Binding {
             id: BindingId(2),
             name: "child-a".into(),
             declaration: Span::default(),
+            ty: None,
         },
         Binding {
             id: BindingId(3),
             name: "owner-b".into(),
             declaration: Span::default(),
+            ty: None,
         },
         Binding {
             id: BindingId(4),
             name: "borrower-b".into(),
             declaration: Span::default(),
+            ty: None,
         },
     ];
     cfg.loans = vec![
@@ -557,6 +570,7 @@ fn multi_loan_cfg(edges: &[Vec<usize>], events: &[Vec<Event>]) -> ControlFlowGra
                     _ => unreachable!(),
                 },
                 span: Span::default(),
+                place: None,
             })
             .collect();
     }
@@ -780,10 +794,12 @@ fn production_join_properties_and_unreachable_isolation() {
         LoanFlow {
             maybe_active: [LoanId(0)].into_iter().collect(),
             definitely_active: [LoanId(0)].into_iter().collect(),
+            definitely_held: BTreeSet::new(),
         },
         LoanFlow {
             maybe_active: [LoanId(1)].into_iter().collect(),
             definitely_active: BTreeSet::new(),
+            definitely_held: BTreeSet::new(),
         },
     ];
     for a in &states {
@@ -942,6 +958,7 @@ fn owner_graph(
                         baris: 1,
                         kolom: *pos,
                     },
+                    place: None,
                 })
                 .collect(),
             terminator: Some(match s.as_slice() {
@@ -981,26 +998,31 @@ fn owner_graph(
                 id: BindingId(0),
                 name: "param".into(),
                 declaration: Span::default(),
+                ty: None,
             },
             Binding {
                 id: BindingId(1),
                 name: "local-a".into(),
                 declaration: Span::default(),
+                ty: None,
             },
             Binding {
                 id: BindingId(2),
                 name: "local-b".into(),
                 declaration: Span::default(),
+                ty: None,
             },
             Binding {
                 id: BindingId(3),
                 name: "local-c".into(),
                 declaration: Span::default(),
+                ty: None,
             },
         ],
         parameter_bindings: vec![BindingId(0)],
         loans: vec![],
         borrower_loans: HashMap::new(),
+        holder_loans: HashMap::new(),
     }
 }
 fn oseq() -> Vec<Vec<OEvent>> {
@@ -1043,7 +1065,10 @@ fn oevents(seq: &[OEvent], count: usize) -> Vec<Vec<(OEvent, usize)>> {
 }
 fn production_omap(state: &Option<StatusBlock>) -> Option<OMap> {
     state.as_ref().map(|s| {
-        s.iter()
+        // This oracle models binding-level ownership; projection moves are
+        // verified by the dedicated field-ownership regressions.
+        s.bindings
+            .iter()
             .map(|(id, v)| {
                 (
                     id.0,
@@ -2274,14 +2299,17 @@ fn production_loan_checker_isolated_diagnostic_variance_cases() {
                         BorrowKind::Exclusive => InstructionKind::CreateExclusiveLoan(loan_id),
                     },
                     span: event_span(1),
+                    place: None,
                 },
                 Instruction {
                     kind: access(first),
                     span: event_span(2),
+                    place: None,
                 },
                 Instruction {
                     kind: access(second),
                     span: event_span(3),
+                    place: None,
                 },
             ],
             terminator: Some(Terminator::Exit),
@@ -2298,11 +2326,13 @@ fn production_loan_checker_isolated_diagnostic_variance_cases() {
                     id: owner,
                     name: "owner".into(),
                     declaration: Span::default(),
+                    ty: None,
                 },
                 Binding {
                     id: borrower,
                     name: "borrower".into(),
                     declaration: Span::default(),
+                    ty: None,
                 },
             ],
             parameter_bindings: Vec::new(),
@@ -2320,6 +2350,7 @@ fn production_loan_checker_isolated_diagnostic_variance_cases() {
                 state: LoanState::Active,
             }],
             borrower_loans,
+            holder_loans: HashMap::new(),
         };
         let loan_diagnostics = diagnostics_loans(&cfg, &[Some(LoanFlow::default())]);
         let observed_decision = if loan_diagnostics.is_empty() {
@@ -2567,6 +2598,7 @@ fn joint_cfg(
         id: BindingId(id),
         name: format!("cleanup-{id}"),
         declaration: Span::default(),
+        ty: None,
     }));
     cfg.loans = vec![
         Loan {
@@ -2635,6 +2667,7 @@ fn joint_cfg(
                     baris: 1,
                     kolom: *pos,
                 },
+                place: None,
             })
             .collect();
     }
@@ -2916,9 +2949,10 @@ fn independent_cleanup_ownership_and_loan_path_oracle_checks_every_node() {
     assert!(aggregate.unreachable_state_combinations > 0);
 }
 
-// Separate place/reborrow contract model. It uses path strings rather than
-// production Place/Projection and keeps parent relations after termination.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+// Separate place/reborrow contract model. It uses independent RefPlace and
+// RefProjection types rather than production Place/Projection, and keeps parent
+// relations after termination.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum RefProjection {
     Field(u32),
     Tuple(u32),
@@ -2940,7 +2974,9 @@ enum RefOverlap {
 }
 #[derive(Default)]
 struct RefLayout {
-    separate_fields: BTreeSet<(usize, u32, u32)>,
+    // Like production LayoutFacts, a layout proof is scoped to the exact
+    // parent projection whose Struct declaration supplied the field indexes.
+    separate_fields: BTreeSet<(usize, Vec<RefProjection>, u32, u32)>,
 }
 fn ref_overlap(a: &RefPlace, b: &RefPlace, layout: &RefLayout) -> RefOverlap {
     if a.root != b.root {
@@ -2949,8 +2985,10 @@ fn ref_overlap(a: &RefPlace, b: &RefPlace, layout: &RefLayout) -> RefOverlap {
     if a.path == b.path {
         return RefOverlap::Same;
     }
+    let mut parent = Vec::new();
     for (x, y) in a.path.iter().zip(&b.path) {
         if x == y {
+            parent.push(*x);
             continue;
         }
         match (x, y) {
@@ -2961,9 +2999,12 @@ fn ref_overlap(a: &RefPlace, b: &RefPlace, layout: &RefLayout) -> RefOverlap {
                 return RefOverlap::Separate;
             }
             (RefProjection::Field(i), RefProjection::Field(j))
-                if layout
-                    .separate_fields
-                    .contains(&(a.root, (*i).min(*j), (*i).max(*j))) =>
+                if layout.separate_fields.contains(&(
+                    a.root,
+                    parent.clone(),
+                    (*i).min(*j),
+                    (*i).max(*j),
+                )) =>
             {
                 return RefOverlap::Separate;
             }
@@ -3185,8 +3226,9 @@ fn production_place(place: &RefPlace) -> Place {
 }
 fn production_layout(layout: &RefLayout) -> LayoutFacts {
     let mut facts = LayoutFacts::default();
-    for (root, a, b) in &layout.separate_fields {
-        facts.prove_disjoint_fields(BindingId(*root), *a, *b);
+    for (root, prefix, a, b) in &layout.separate_fields {
+        let parent = production_place(&ref_place(*root, prefix));
+        facts.prove_disjoint_fields(&parent, *a, *b);
     }
     facts
 }
@@ -3342,7 +3384,7 @@ fn independent_nested_place_conflict_and_access_matrix() {
     );
 
     // Proved disjoint sibling fields can host independent exclusive loans.
-    layout.separate_fields.insert((0, 0, 1));
+    layout.separate_fields.insert((0, Vec::new(), 0, 1));
     registry_layout = production_layout(&layout);
     let mut disjoint_model = RefLoanModel::default();
     let mut disjoint_registry = super::loan::LoanRegistry::default();
@@ -3408,6 +3450,76 @@ fn independent_nested_place_conflict_and_access_matrix() {
 }
 
 #[test]
+fn independent_nested_layout_proofs_are_scoped_to_parent_projection() {
+    let mut layout = RefLayout::default();
+    let parent_a = ref_place(0, &[RefProjection::Field(0)]);
+    let parent_b = ref_place(0, &[RefProjection::Field(1)]);
+    let a_left = ref_place(0, &[RefProjection::Field(0), RefProjection::Field(2)]);
+    let a_right = ref_place(0, &[RefProjection::Field(0), RefProjection::Field(3)]);
+    let b_left = ref_place(0, &[RefProjection::Field(1), RefProjection::Field(2)]);
+    let b_right = ref_place(0, &[RefProjection::Field(1), RefProjection::Field(3)]);
+
+    layout
+        .separate_fields
+        .insert((0, vec![RefProjection::Field(0)], 2, 3));
+    assert_eq!(
+        ref_overlap(&a_left, &a_right, &layout),
+        RefOverlap::Separate
+    );
+    assert_eq!(
+        ref_overlap(&b_left, &b_right, &layout),
+        RefOverlap::Uncertain
+    );
+
+    let production = production_layout(&layout);
+    assert_eq!(
+        overlap(
+            &production_place(&a_left),
+            &production_place(&a_right),
+            &production
+        ),
+        Overlap::Disjoint
+    );
+    assert_eq!(
+        overlap(
+            &production_place(&b_left),
+            &production_place(&b_right),
+            &production
+        ),
+        Overlap::Unknown
+    );
+
+    // A root layout proof cannot be reused for a nested Struct's field indexes.
+    let mut root_only = RefLayout::default();
+    root_only.separate_fields.insert((0, Vec::new(), 2, 3));
+    let root_left = ref_place(0, &[RefProjection::Field(2)]);
+    let root_right = ref_place(0, &[RefProjection::Field(3)]);
+    assert_eq!(
+        ref_overlap(&root_left, &root_right, &root_only),
+        RefOverlap::Separate
+    );
+    assert_eq!(
+        ref_overlap(&a_left, &a_right, &root_only),
+        RefOverlap::Uncertain
+    );
+    let root_production = production_layout(&root_only);
+    assert_eq!(
+        overlap(
+            &production_place(&a_left),
+            &production_place(&a_right),
+            &root_production,
+        ),
+        Overlap::Unknown
+    );
+
+    // A proof on parent A cannot prove disjointness between A and B themselves.
+    assert_eq!(
+        ref_overlap(&parent_a, &parent_b, &layout),
+        RefOverlap::Uncertain
+    );
+}
+
+#[test]
 fn independent_place_and_reborrow_contract_matrix() {
     let mut layout = RefLayout::default();
     let base = ref_place(0, &[]);
@@ -3446,7 +3558,7 @@ fn independent_place_and_reborrow_contract_matrix() {
         );
         let _ = &mut facts;
     }
-    layout.separate_fields.insert((0, 1, 2));
+    layout.separate_fields.insert((0, Vec::new(), 1, 2));
     assert_eq!(
         ref_overlap(&field_a, &field_b, &layout),
         RefOverlap::Separate

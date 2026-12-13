@@ -1,11 +1,13 @@
 //! CFG dan analisis aliran-maju ownership Perify untuk subset AST bootstrap.
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 
-use vie_syntax::Span;
 #[cfg(not(feature = "strict-hir"))]
-use vie_syntax::{Expr, Function, Stmt};
+use vie_syntax::{BinaryOp, Expr, Function, Stmt, StructDecl};
+use vie_syntax::{Span, Type};
 
 use crate::Diagnostic;
+#[cfg(not(feature = "strict-hir"))]
+use crate::Signature;
 mod hir;
 mod loan;
 #[cfg(all(test, not(feature = "strict-hir")))]
@@ -23,6 +25,8 @@ struct Binding {
     id: BindingId,
     name: String,
     declaration: Span,
+    #[allow(dead_code)]
+    ty: Option<Type>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,6 +53,8 @@ enum InstructionKind {
 struct Instruction {
     kind: InstructionKind,
     span: Span,
+    /// Jalur proyeksi field untuk akses; None berarti seluruh binding.
+    place: Option<Place>,
 }
 
 #[derive(Clone, Debug)]
@@ -111,6 +117,7 @@ struct ControlFlowGraph {
     parameter_bindings: Vec<BindingId>,
     loans: Vec<Loan>,
     borrower_loans: HashMap<BindingId, LoanId>,
+    holder_loans: HashMap<BindingId, Vec<(Vec<u32>, LoanId)>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -120,7 +127,13 @@ enum StatusPindah {
     MungkinDipindah { pada: Span, melalui: JoinKind },
 }
 
-type StatusBlock = BTreeMap<BindingId, StatusPindah>;
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct StatusBlock {
+    bindings: BTreeMap<BindingId, StatusPindah>,
+    /// Status non-hidup untuk sub-place yang dipindahkan sebagian.
+    /// Place yang tidak tercatat dianggap masih hidup.
+    projections: BTreeMap<Place, StatusPindah>,
+}
 
 #[derive(Clone, Debug)]
 struct HasilAnalisis {
@@ -141,15 +154,51 @@ struct PembentukCfg {
     kini: Option<BasicBlockId>,
     scopes: Vec<HashMap<String, BindingId>>,
     loops: Vec<KonteksLoop>,
+    structs: Vec<StructDecl>,
+    signatures: HashMap<String, Signature>,
+    binding_scope_depth: HashMap<BindingId, usize>,
+    param_derived: HashSet<BindingId>,
 }
 
-#[cfg(not(feature = "strict-hir"))]
+#[cfg(all(test, not(feature = "strict-hir")))]
 pub(super) fn analyze(function: &Function) -> Result<(), Diagnostic> {
     run_cfg(build_cfg(function)?)
 }
 
+#[cfg(not(feature = "strict-hir"))]
+pub(super) fn analyze_with_layout(
+    function: &Function,
+    structs: &[StructDecl],
+    signatures: &HashMap<String, Signature>,
+) -> Result<(), Diagnostic> {
+    run_cfg(build_cfg_with_layout(function, structs, signatures)?)
+}
+
+#[allow(dead_code)]
 pub(crate) fn analyze_hir(function: &crate::hir::HirFunction) -> Result<(), Diagnostic> {
-    run_cfg(hir::build_cfg(function)?)
+    analyze_hir_with_structs(function, &[])
+}
+
+pub(crate) fn analyze_hir_with_structs(
+    function: &crate::hir::HirFunction,
+    structs: &[vie_syntax::StructDecl],
+) -> Result<(), Diagnostic> {
+    analyze_hir_program(std::slice::from_ref(function), structs)
+}
+
+pub(crate) fn analyze_hir_program(
+    functions: &[crate::hir::HirFunction],
+    structs: &[vie_syntax::StructDecl],
+) -> Result<(), Diagnostic> {
+    let call_reference_origins = crate::hir::hir_call_reference_origins(functions, structs)?;
+    for function in functions {
+        run_cfg(hir::build_cfg_with_reference_origins(
+            function,
+            structs,
+            &call_reference_origins,
+        )?)?;
+    }
+    Ok(())
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -161,13 +210,51 @@ pub(super) struct ShadowAnalysis {
     pub category: Option<&'static str>,
 }
 
-#[cfg(not(feature = "strict-hir"))]
+#[cfg(all(test, not(feature = "strict-hir")))]
 pub(super) fn compare_ast_hir(
     ast: &Function,
     hir_function: &crate::hir::HirFunction,
 ) -> (ShadowAnalysis, ShadowAnalysis) {
-    let ast_result = build_cfg(ast).map(summarize_cfg);
-    let hir_result = hir::build_cfg(hir_function).map(summarize_cfg);
+    compare_ast_hir_with_layout(ast, hir_function, &[], &HashMap::new())
+}
+
+#[cfg(all(test, not(feature = "strict-hir")))]
+pub(super) fn compare_ast_hir_with_layout(
+    ast: &Function,
+    hir_function: &crate::hir::HirFunction,
+    structs: &[StructDecl],
+    signatures: &HashMap<String, Signature>,
+) -> (ShadowAnalysis, ShadowAnalysis) {
+    let origins =
+        crate::hir::hir_call_reference_origins(std::slice::from_ref(hir_function), structs);
+    match origins {
+        Ok(origins) => compare_ast_hir_with_layout_and_origins(
+            ast,
+            hir_function,
+            structs,
+            signatures,
+            &origins,
+        ),
+        Err(error) => (
+            build_cfg_with_layout(ast, structs, signatures)
+                .map(summarize_cfg)
+                .unwrap_or_else(|error| failed_summary(error, "AST analyzer defect")),
+            failed_summary(error, "HIR analyzer defect"),
+        ),
+    }
+}
+
+#[cfg(not(feature = "strict-hir"))]
+pub(super) fn compare_ast_hir_with_layout_and_origins(
+    ast: &Function,
+    hir_function: &crate::hir::HirFunction,
+    structs: &[StructDecl],
+    signatures: &HashMap<String, Signature>,
+    origins: &crate::hir::HirCallReferenceOrigins,
+) -> (ShadowAnalysis, ShadowAnalysis) {
+    let ast_result = build_cfg_with_layout(ast, structs, signatures).map(summarize_cfg);
+    let hir_result =
+        hir::build_cfg_with_reference_origins(hir_function, structs, origins).map(summarize_cfg);
     (
         ast_result.unwrap_or_else(|error| failed_summary(error, "AST analyzer defect")),
         hir_result.unwrap_or_else(|error| failed_summary(error, "HIR analyzer defect")),
@@ -210,9 +297,30 @@ fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
                 let loan = |id: LoanId| loan_key(&cfg, id);
                 match instruction.kind {
                     InstructionKind::Declare(id) => format!("declare:{}", bind(id)),
-                    InstructionKind::ReadPlace(id) => format!("read:{}", bind(id)),
-                    InstructionKind::MovePlace(id) => format!("move:{}", bind(id)),
-                    InstructionKind::WritePlace(id) => format!("write:{}", bind(id)),
+                    InstructionKind::ReadPlace(id) => format!(
+                        "read:{}",
+                        instruction
+                            .place
+                            .as_ref()
+                            .map(|place| place_key(&cfg, place))
+                            .unwrap_or_else(|| bind(id))
+                    ),
+                    InstructionKind::MovePlace(id) => format!(
+                        "move:{}",
+                        instruction
+                            .place
+                            .as_ref()
+                            .map(|place| place_key(&cfg, place))
+                            .unwrap_or_else(|| bind(id))
+                    ),
+                    InstructionKind::WritePlace(id) => format!(
+                        "write:{}",
+                        instruction
+                            .place
+                            .as_ref()
+                            .map(|place| place_key(&cfg, place))
+                            .unwrap_or_else(|| bind(id))
+                    ),
                     InstructionKind::CreateSharedLoan(id) => format!("shared:{}", loan(id)),
                     InstructionKind::CreateExclusiveLoan(id) => format!("exclusive:{}", loan(id)),
                     InstructionKind::ReborrowPlace(id) => format!("reborrow:{}", loan(id)),
@@ -222,28 +330,29 @@ fn summarize_cfg(cfg: ControlFlowGraph) -> ShadowAnalysis {
                 }
             })
             .collect::<Vec<_>>();
-        let status = |state: &Option<StatusBlock>| {
-            let Some(state) = state else {
-                return "unreachable".to_owned();
+        let status =
+            |state: &Option<StatusBlock>| {
+                let Some(state) = state else {
+                    return "unreachable".to_owned();
+                };
+                let render = |value: StatusPindah| match value {
+                    StatusPindah::Hidup => "live".to_owned(),
+                    StatusPindah::Dipindah(span) => format!("moved@{}:{}", span.baris, span.kolom),
+                    StatusPindah::MungkinDipindah { pada, melalui } => {
+                        format!("maybe@{}:{}:{melalui:?}", pada.baris, pada.kolom)
+                    }
+                };
+                let mut values = state
+                    .bindings
+                    .iter()
+                    .map(|(id, value)| format!("{}={}", binding_key(&cfg, *id), render(*value)))
+                    .collect::<Vec<_>>();
+                values.extend(state.projections.iter().map(|(place, value)| {
+                    format!("{}={}", place_key(&cfg, place), render(*value))
+                }));
+                values.sort();
+                values.join(",")
             };
-            let mut values = state
-                .iter()
-                .map(|(id, value)| {
-                    let value = match value {
-                        StatusPindah::Hidup => "live".to_owned(),
-                        StatusPindah::Dipindah(span) => {
-                            format!("moved@{}:{}", span.baris, span.kolom)
-                        }
-                        StatusPindah::MungkinDipindah { pada, melalui } => {
-                            format!("maybe@{}:{}:{melalui:?}", pada.baris, pada.kolom)
-                        }
-                    };
-                    format!("{}={value}", binding_key(&cfg, *id))
-                })
-                .collect::<Vec<_>>();
-            values.sort();
-            values.join(",")
-        };
         let loan_state = |state: &Option<LoanFlow>| {
             let Some(state) = state else {
                 return "unreachable".to_owned();
@@ -288,6 +397,21 @@ fn binding_key(cfg: &ControlFlowGraph, id: BindingId) -> String {
         "{}@{}:{}",
         binding.name, binding.declaration.baris, binding.declaration.kolom
     )
+}
+
+#[cfg(not(feature = "strict-hir"))]
+fn place_key(cfg: &ControlFlowGraph, place: &Place) -> String {
+    let mut key = binding_key(cfg, place.binding);
+    for projection in &place.projections {
+        match projection {
+            place::Projection::Field(index) => key.push_str(&format!(".f{index}")),
+            place::Projection::TupleIndex(index) => key.push_str(&format!(".t{index}")),
+            place::Projection::ConstantIndex(index) => key.push_str(&format!("[{index}]")),
+            place::Projection::DynamicIndex(id) => key.push_str(&format!("[?{id}]")),
+            place::Projection::Dereference(id) => key.push_str(&format!(".*{id}")),
+        }
+    }
+    key
 }
 
 #[cfg(not(feature = "strict-hir"))]
@@ -354,17 +478,91 @@ fn verify_cleanup_exit(cfg: &ControlFlowGraph, loans: &HasilLoan) -> Result<(), 
     ))
 }
 
-#[cfg(not(feature = "strict-hir"))]
+fn is_external_parameter_loan(cfg: &ControlFlowGraph, id: LoanId) -> bool {
+    cfg.loans.get(id.0).is_some_and(|loan| {
+        loan.parent.is_none() && cfg.parameter_bindings.contains(&loan.borrower)
+    })
+}
+
+#[cfg(all(test, not(feature = "strict-hir")))]
 fn build_cfg(function: &Function) -> Result<ControlFlowGraph, Diagnostic> {
-    let mut pembentuk = PembentukCfg::new();
+    build_cfg_with_layout(function, &[], &HashMap::new())
+}
+
+#[cfg(not(feature = "strict-hir"))]
+fn build_cfg_with_layout(
+    function: &Function,
+    structs: &[StructDecl],
+    signatures: &HashMap<String, Signature>,
+) -> Result<ControlFlowGraph, Diagnostic> {
+    let mut pembentuk = PembentukCfg::new(structs, signatures);
     for parameter in &function.params {
         let id = pembentuk.declare(
             parameter.name.clone(),
             parameter.span,
             parameter.span,
             false,
+            Some(parameter.ty.clone()),
         )?;
         pembentuk.cfg.parameter_bindings.push(id);
+        if matches!(parameter.ty, Type::Reference { .. })
+            || crate::contains_stored_reference(&parameter.ty, structs)
+        {
+            pembentuk.param_derived.insert(id);
+        }
+    }
+    // Reference parameters enter a function as externally owned loans. Register each stored
+    // reference at its own field path so AST and HIR CFGs agree on parameter provenance.
+    let parameter_references: Vec<_> = function
+        .params
+        .iter()
+        .enumerate()
+        .flat_map(|(index, parameter)| {
+            let binding = BindingId(index);
+            crate::reference::collect_stored_references(&parameter.ty, structs)
+                .into_iter()
+                .map(move |reference| (binding, parameter.span, reference))
+        })
+        .collect();
+    for (parameter, origin, reference) in parameter_references {
+        let id = LoanId(pembentuk.cfg.loans.len());
+        let owner = BindingId(pembentuk.cfg.bindings.len());
+        pembentuk.cfg.bindings.push(Binding {
+            id: owner,
+            name: format!("$param_ref_{}_{}", parameter.0, id.0),
+            declaration: origin,
+            ty: Some(reference.referent.clone()),
+        });
+        pembentuk.cfg.parameter_bindings.push(owner);
+        pembentuk.cfg.loans.push(Loan {
+            id,
+            owner,
+            borrower: parameter,
+            place: Place {
+                binding: owner,
+                projections: Vec::new(),
+            },
+            kind: if reference.kind == vie_syntax::ReferenceKind::Exclusive {
+                BorrowKind::Exclusive
+            } else {
+                BorrowKind::Shared
+            },
+            origin,
+            parent: None,
+            state: LoanState::Active,
+        });
+        if reference.path.is_empty()
+            && matches!(function.params[parameter.0].ty, Type::Reference { .. })
+        {
+            pembentuk.cfg.borrower_loans.insert(parameter, id);
+        } else {
+            pembentuk
+                .cfg
+                .holder_loans
+                .entry(parameter)
+                .or_default()
+                .push((reference.path, id));
+        }
     }
     pembentuk.lower_statements(&function.body)?;
     pembentuk.finish()
@@ -372,7 +570,7 @@ fn build_cfg(function: &Function) -> Result<ControlFlowGraph, Diagnostic> {
 
 #[cfg(not(feature = "strict-hir"))]
 impl PembentukCfg {
-    fn new() -> Self {
+    fn new(structs: &[StructDecl], signatures: &HashMap<String, Signature>) -> Self {
         let mut pembentuk = Self {
             cfg: ControlFlowGraph {
                 blocks: Vec::new(),
@@ -382,10 +580,15 @@ impl PembentukCfg {
                 parameter_bindings: Vec::new(),
                 loans: Vec::new(),
                 borrower_loans: HashMap::new(),
+                holder_loans: HashMap::new(),
             },
             kini: None,
             scopes: vec![HashMap::new()],
             loops: Vec::new(),
+            structs: structs.to_vec(),
+            signatures: signatures.clone(),
+            binding_scope_depth: HashMap::new(),
+            param_derived: HashSet::new(),
         };
         let entry = pembentuk.new_block(None);
         let exit = pembentuk.new_block(None);
@@ -450,7 +653,9 @@ impl PembentukCfg {
         declaration: Span,
         instruction_span: Span,
         emit_instruction: bool,
+        ty: Option<Type>,
     ) -> Result<BindingId, Diagnostic> {
+        let depth = self.scopes.len().saturating_sub(1);
         let current_scope = self.scopes.last_mut().expect("scope fungsi tersedia");
         if current_scope.contains_key(&name) {
             return Err(galat_cfg(
@@ -464,12 +669,15 @@ impl PembentukCfg {
             id,
             name: name.clone(),
             declaration,
+            ty,
         });
+        self.binding_scope_depth.insert(id, depth);
         current_scope.insert(name, id);
         if emit_instruction {
             self.append(Instruction {
                 kind: InstructionKind::Declare(id),
                 span: instruction_span,
+                place: None,
             });
         }
         Ok(id)
@@ -489,6 +697,133 @@ impl PembentukCfg {
             })
     }
 
+    fn infer_expr_type(&self, expression: &Expr) -> Option<Type> {
+        match expression {
+            Expr::Int(value, _) => Some(if i32::try_from(*value).is_ok() {
+                Type::I32
+            } else {
+                Type::I64
+            }),
+            Expr::Float(..) => Some(Type::F64),
+            Expr::Text(..) => Some(Type::Text),
+            Expr::Character(..) => Some(Type::Char),
+            Expr::Bool(..) => Some(Type::Bool),
+            Expr::Name(name, span) => self
+                .resolve(name, *span)
+                .ok()
+                .and_then(|id| self.cfg.bindings[id.0].ty.clone()),
+            Expr::Struct { name, .. } => Some(Type::Struct(name.clone())),
+            Expr::Field { value, name, .. } => {
+                let Type::Struct(struct_name) = self.infer_expr_type(value)? else {
+                    return None;
+                };
+                let decl = self.structs.iter().find(|item| item.name == struct_name)?;
+                decl.fields
+                    .iter()
+                    .find(|field| field.name == *name)
+                    .map(|field| field.ty.clone())
+            }
+            Expr::Call(name, _, _) => self
+                .signatures
+                .get(name)
+                .map(|signature| signature.result.clone()),
+            Expr::Move { value, .. } | Expr::Borrow { value, .. } => self.infer_expr_type(value),
+            Expr::Unary { op, value, .. } => match op {
+                vie_syntax::UnaryOp::Not => Some(Type::Bool),
+                vie_syntax::UnaryOp::Deref => match self.infer_expr_type(value)? {
+                    Type::Reference { referent, .. } => Some(*referent),
+                    _ => None,
+                },
+                vie_syntax::UnaryOp::Neg => self.infer_expr_type(value),
+            },
+            Expr::Binary { op, left, .. } => {
+                if matches!(
+                    *op,
+                    BinaryOp::Eq
+                        | BinaryOp::Ne
+                        | BinaryOp::Lt
+                        | BinaryOp::Le
+                        | BinaryOp::Gt
+                        | BinaryOp::Ge
+                        | BinaryOp::And
+                        | BinaryOp::Or
+                ) {
+                    Some(Type::Bool)
+                } else {
+                    self.infer_expr_type(left)
+                }
+            }
+        }
+    }
+
+    fn projected_place(&self, expression: &Expr) -> Option<Place> {
+        let mut fields = Vec::new();
+        let mut cursor = expression;
+        while let Expr::Field { value, name, .. } = cursor {
+            fields.push(name.as_str());
+            cursor = value.as_ref();
+        }
+        let Expr::Name(root, span) = cursor else {
+            return None;
+        };
+        let binding = self.resolve(root, *span).ok()?;
+        let mut ty = self.cfg.bindings[binding.0].ty.clone()?;
+        let mut projections = Vec::with_capacity(fields.len());
+        for name in fields.into_iter().rev() {
+            let Type::Struct(struct_name) = ty else {
+                return None;
+            };
+            let decl = self.structs.iter().find(|item| item.name == struct_name)?;
+            let (index, field) = decl
+                .fields
+                .iter()
+                .enumerate()
+                .find(|(_, field)| field.name == name)?;
+            projections.push(place::Projection::Field(index as u32));
+            ty = field.ty.clone();
+        }
+        Some(Place {
+            binding,
+            projections,
+        })
+    }
+
+    fn projected_assignment_place(
+        &self,
+        root: &str,
+        fields: &[String],
+        span: Span,
+    ) -> Option<Place> {
+        let binding = self.resolve(root, span).ok()?;
+        let mut ty = self.cfg.bindings[binding.0].ty.clone()?;
+        let mut projections = Vec::with_capacity(fields.len());
+        for name in fields {
+            let Type::Struct(struct_name) = ty else {
+                return None;
+            };
+            let decl = self.structs.iter().find(|item| item.name == struct_name)?;
+            let (index, field) = decl
+                .fields
+                .iter()
+                .enumerate()
+                .find(|(_, field)| field.name == *name)?;
+            projections.push(place::Projection::Field(index as u32));
+            ty = field.ty.clone();
+        }
+        Some(Place {
+            binding,
+            projections,
+        })
+    }
+
+    fn append_access(&mut self, kind: InstructionKind, place: Place, span: Span) {
+        self.append(Instruction {
+            kind,
+            span,
+            place: Some(place),
+        });
+    }
+
     fn lower_expr(&mut self, expression: &Expr) -> Result<(), Diagnostic> {
         match expression {
             Expr::Name(name, span) => {
@@ -496,6 +831,7 @@ impl PembentukCfg {
                 self.append(Instruction {
                     kind: InstructionKind::ReadPlace(id),
                     span: *span,
+                    place: None,
                 });
             }
             Expr::Borrow { span, .. } => {
@@ -506,23 +842,61 @@ impl PembentukCfg {
                 ));
             }
             Expr::Move { value, span } => {
-                if let Expr::Name(name, _) = &**value {
-                    let id = self.resolve(name, *span)?;
-                    self.append(Instruction {
-                        kind: InstructionKind::MovePlace(id),
-                        span: *span,
-                    });
+                if let Some(place) = self.projected_place(value) {
+                    if place.projections.is_empty() {
+                        self.append(Instruction {
+                            kind: InstructionKind::MovePlace(place.binding),
+                            span: *span,
+                            place: None,
+                        });
+                    } else {
+                        self.append_access(InstructionKind::MovePlace(place.binding), place, *span);
+                    }
                 } else {
                     return Err(galat_cfg(
                         "VUE-PERIFY-003",
-                        "vlih saat ini harus memindahkan nama variabel langsung",
+                        "vlih saat ini hanya menerima binding atau field Struct yang teridentifikasi",
                         *span,
                     ));
                 }
             }
+            Expr::Struct { fields, .. } => {
+                for (_, value) in fields {
+                    self.lower_expr(value)?;
+                }
+            }
+            Expr::Field { value, span, .. } => {
+                if let Some(place) = self.projected_place(expression) {
+                    self.append_access(InstructionKind::ReadPlace(place.binding), place, *span);
+                } else {
+                    self.lower_expr(value)?;
+                }
+            }
             Expr::Call(_, args, _) => {
                 for arg in args {
-                    self.lower_expr(arg)?;
+                    if let Expr::Name(name, sp) = arg
+                        && let Ok(id) = self.resolve(name, *sp)
+                        && self
+                            .cfg
+                            .bindings
+                            .get(id.0)
+                            .and_then(|b| b.ty.as_ref())
+                            .is_some_and(|ty| {
+                                matches!(ty, Type::Struct(_))
+                                    && crate::reference::has_exclusive_stored_reference(
+                                        ty,
+                                        &self.structs,
+                                    )
+                            })
+                    {
+                        self.append(Instruction {
+                            kind: InstructionKind::MovePlace(id),
+                            span: *sp,
+                            place: None,
+                        });
+                    } else {
+                        self.lower_expr(arg)?;
+                    }
                 }
             }
             Expr::Unary { value, .. } => self.lower_expr(value)?,
@@ -546,31 +920,362 @@ impl PembentukCfg {
         Ok(())
     }
 
+    fn loan_is_held_elsewhere(
+        &self,
+        loan: LoanId,
+        excluding_binding: Option<BindingId>,
+        dying: &HashSet<BindingId>,
+    ) -> bool {
+        let in_borrowers = self.cfg.borrower_loans.iter().any(|(alias, candidate)| {
+            *candidate == loan && Some(*alias) != excluding_binding && !dying.contains(alias)
+        });
+        let in_holders = self.cfg.holder_loans.iter().any(|(alias, entries)| {
+            Some(*alias) != excluding_binding
+                && !dying.contains(alias)
+                && entries.iter().any(|(_, candidate)| *candidate == loan)
+        });
+        in_borrowers || in_holders
+    }
+
     fn emit_scope_ends(&mut self, from_depth: usize) {
-        let endings: Vec<(LoanId, Span)> = self
+        let dying: HashSet<_> = self
             .scopes
             .iter()
             .skip(from_depth)
             .flat_map(|scope| scope.values().copied())
-            .filter_map(|borrower| {
-                self.cfg
-                    .borrower_loans
-                    .get(&borrower)
-                    .copied()
-                    .map(|id| (id, self.cfg.bindings[borrower.0].declaration))
-            })
             .collect();
-        let mut endings = endings;
-        endings.sort_by_key(|(id, _)| std::cmp::Reverse(id.0));
-        for (id, span) in endings {
+        let mut endings = BTreeMap::<LoanId, Span>::new();
+        for binding in &dying {
+            if let Some(loan) = self.cfg.borrower_loans.get(binding).copied()
+                && !self.loan_is_held_elsewhere(loan, None, &dying)
+            {
+                endings
+                    .entry(loan)
+                    .or_insert(self.cfg.bindings[binding.0].declaration);
+            }
+            if let Some(entries) = self.cfg.holder_loans.get(binding) {
+                for (_, loan) in entries {
+                    if !self.loan_is_held_elsewhere(*loan, None, &dying) {
+                        endings
+                            .entry(*loan)
+                            .or_insert(self.cfg.bindings[binding.0].declaration);
+                    }
+                }
+            }
+        }
+        for (id, span) in endings.into_iter().rev() {
             self.append(Instruction {
                 kind: InstructionKind::EndLoan {
                     id,
                     explicit: false,
                 },
                 span,
+                place: None,
             });
         }
+    }
+
+    fn lower_non_borrow_fields(&mut self, value: &Expr) -> Result<(), Diagnostic> {
+        match value {
+            Expr::Struct { fields, .. } => {
+                for (_, field_val) in fields {
+                    match field_val {
+                        Expr::Borrow { .. } => {}
+                        Expr::Struct { .. } => self.lower_non_borrow_fields(field_val)?,
+                        _ => self.lower_expr(field_val)?,
+                    }
+                }
+            }
+            _ => self.lower_expr(value)?,
+        }
+        Ok(())
+    }
+
+    fn resolve_expr_loans(&self, expr: &Expr) -> Vec<(Vec<u32>, LoanId)> {
+        match expr {
+            Expr::Name(name, span) => {
+                if let Ok(id) = self.resolve(name, *span) {
+                    if let Some(loan) = self.cfg.borrower_loans.get(&id).copied() {
+                        return vec![(Vec::new(), loan)];
+                    }
+                    if let Some(entries) = self.cfg.holder_loans.get(&id) {
+                        return entries.clone();
+                    }
+                }
+                Vec::new()
+            }
+            Expr::Move { value, .. } => self.resolve_expr_loans(value),
+            Expr::Field { .. } => {
+                if let Some(place) = self.projected_place(expr) {
+                    let prefix: Vec<u32> = place
+                        .projections
+                        .iter()
+                        .filter_map(|p| match p {
+                            place::Projection::Field(idx) => Some(*idx),
+                            _ => None,
+                        })
+                        .collect();
+                    if let Some(entries) = self.cfg.holder_loans.get(&place.binding) {
+                        return entries
+                            .iter()
+                            .filter_map(|(path, loan)| {
+                                path.strip_prefix(prefix.as_slice())
+                                    .map(|rest| (rest.to_vec(), *loan))
+                            })
+                            .collect();
+                    }
+                }
+                Vec::new()
+            }
+            Expr::Call(_, args, _) => {
+                let mut out = Vec::new();
+                for arg in args {
+                    for (subpath, loan) in self.resolve_expr_loans(arg) {
+                        if !out.iter().any(|(p, l)| p == &subpath && l == &loan) {
+                            out.push((subpath, loan));
+                        }
+                    }
+                }
+                out
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn expr_is_param_derived(&self, expr: &Expr) -> bool {
+        match expr {
+            Expr::Name(name, span) => self
+                .resolve(name, *span)
+                .is_ok_and(|id| self.param_derived.contains(&id)),
+            Expr::Move { value, .. } | Expr::Field { value, .. } => {
+                self.expr_is_param_derived(value)
+            }
+            Expr::Unary {
+                op: vie_syntax::UnaryOp::Deref,
+                value,
+                ..
+            } => self.expr_is_param_derived(value),
+            Expr::Borrow { value, .. } => {
+                let mut cursor = value.as_ref();
+                while let Expr::Field { value: inner, .. } = cursor {
+                    cursor = inner;
+                }
+                matches!(
+                    cursor,
+                    Expr::Unary {
+                        op: vie_syntax::UnaryOp::Deref,
+                        value: target,
+                        ..
+                    } if self.expr_is_param_derived(target)
+                )
+            }
+            Expr::Call(_, args, _) => args.iter().any(|a| self.expr_is_param_derived(a)),
+            Expr::Struct { fields, .. } => {
+                fields.iter().any(|(_, v)| self.expr_is_param_derived(v))
+            }
+            _ => false,
+        }
+    }
+
+    fn lower_value_loans(
+        &mut self,
+        value: &Expr,
+        holder: BindingId,
+        prefix: Vec<u32>,
+        span: Span,
+    ) -> Result<(), Diagnostic> {
+        match value {
+            Expr::Struct {
+                name: struct_name,
+                fields,
+                ..
+            } => {
+                let decl = self
+                    .structs
+                    .iter()
+                    .find(|item| item.name == *struct_name)
+                    .cloned()
+                    .ok_or_else(|| {
+                        galat_cfg(
+                            "VUE-STRUCT-004",
+                            format!("struktur '{struct_name}' tidak dikenal"),
+                            span,
+                        )
+                    })?;
+                for (field_name, field_expr) in fields {
+                    let Some((field_idx, field_decl)) = decl
+                        .fields
+                        .iter()
+                        .enumerate()
+                        .find(|(_, f)| f.name == *field_name)
+                    else {
+                        continue;
+                    };
+                    let mut field_path = prefix.clone();
+                    field_path.push(field_idx as u32);
+                    match &field_decl.ty {
+                        Type::Reference { kind: ref_kind, .. } => match field_expr {
+                            Expr::Borrow {
+                                mutable,
+                                value: owner_expr,
+                                span: borrow_span,
+                            } => {
+                                let Some(mut place) = self.projected_place(owner_expr) else {
+                                    return Err(galat_cfg(
+                                        "VUE-REF-022",
+                                        "origin reference field harus berupa owner place yang dapat dibuktikan",
+                                        *borrow_span,
+                                    ));
+                                };
+                                let parent = self.cfg.borrower_loans.get(&place.binding).copied();
+                                let owner = place.binding;
+                                let owner_depth =
+                                    self.binding_scope_depth.get(&owner).copied().unwrap_or(0);
+                                let holder_depth =
+                                    self.binding_scope_depth.get(&holder).copied().unwrap_or(0);
+                                if owner_depth > holder_depth {
+                                    return Err(galat_cfg(
+                                        "VUE-REF-025",
+                                        "reference field tidak boleh menunjuk owner dengan scope lebih pendek dari struct pemegang",
+                                        *borrow_span,
+                                    ));
+                                }
+                                if let Some(parent_id) = parent {
+                                    let mut parent_place =
+                                        self.cfg.loans[parent_id.0].place.clone();
+                                    parent_place.projections.extend(place.projections);
+                                    place = parent_place;
+                                }
+                                let loan_id = LoanId(self.cfg.loans.len());
+                                let kind = if *mutable {
+                                    BorrowKind::Exclusive
+                                } else {
+                                    BorrowKind::Shared
+                                };
+                                if parent.is_some_and(|id| {
+                                    self.cfg.loans[id.0].kind == BorrowKind::Shared
+                                        && kind == BorrowKind::Exclusive
+                                }) {
+                                    return Err(galat_cfg(
+                                        "VUE-LOAN-018",
+                                        "peminjaman eksklusif tidak dapat dibuat dari peminjam bersama",
+                                        *borrow_span,
+                                    ));
+                                }
+                                self.cfg.loans.push(Loan {
+                                    id: loan_id,
+                                    owner,
+                                    borrower: holder,
+                                    place,
+                                    kind,
+                                    origin: *borrow_span,
+                                    parent,
+                                    state: LoanState::Active,
+                                });
+                                self.cfg
+                                    .holder_loans
+                                    .entry(holder)
+                                    .or_default()
+                                    .push((field_path, loan_id));
+                                self.append(Instruction {
+                                    kind: if parent.is_some() {
+                                        InstructionKind::ReborrowPlace(loan_id)
+                                    } else if *mutable {
+                                        InstructionKind::CreateExclusiveLoan(loan_id)
+                                    } else {
+                                        InstructionKind::CreateSharedLoan(loan_id)
+                                    },
+                                    span: *borrow_span,
+                                    place: None,
+                                });
+                            }
+                            other => {
+                                if *ref_kind == vie_syntax::ReferenceKind::Exclusive
+                                    && !matches!(other, Expr::Move { .. } | Expr::Call(..))
+                                {
+                                    return Err(galat_cfg(
+                                        "VUE-REF-022",
+                                        "exclusive reference field harus berasal dari vpinm, vlih, atau hasil call",
+                                        span,
+                                    ));
+                                }
+                                let loans = self.resolve_expr_loans(other);
+                                if loans.is_empty() {
+                                    if !self.expr_is_param_derived(other) {
+                                        return Err(galat_cfg(
+                                            "VUE-REF-022",
+                                            "origin reference field tidak dapat dibuktikan",
+                                            span,
+                                        ));
+                                    }
+                                } else {
+                                    let entry = self.cfg.holder_loans.entry(holder).or_default();
+                                    for (_, loan_id) in loans {
+                                        entry.push((field_path.clone(), loan_id));
+                                    }
+                                }
+                            }
+                        },
+                        Type::Struct(_)
+                            if crate::contains_stored_reference(&field_decl.ty, &self.structs) =>
+                        {
+                            self.lower_value_loans(field_expr, holder, field_path, span)?;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            Expr::Move { .. } | Expr::Name(..) | Expr::Field { .. } => {
+                let loans = self.resolve_expr_loans(value);
+                let entry = self.cfg.holder_loans.entry(holder).or_default();
+                for (subpath, loan_id) in loans {
+                    let mut full_path = prefix.clone();
+                    full_path.extend(subpath);
+                    entry.push((full_path, loan_id));
+                }
+            }
+            Expr::Call(callee, args, _) => {
+                let Some(holder_ty) = self.cfg.bindings[holder.0].ty.clone() else {
+                    return Ok(());
+                };
+                if let Some(sig) = self.signatures.get(callee).cloned()
+                    && crate::contains_stored_reference(&sig.result, &self.structs)
+                {
+                    let stored_fields =
+                        crate::reference::collect_stored_references(&holder_ty, &self.structs);
+                    let mut arg_loans = Vec::new();
+                    for arg in args {
+                        for (_, loan) in self.resolve_expr_loans(arg) {
+                            if !arg_loans.contains(&loan) {
+                                arg_loans.push(loan);
+                            }
+                        }
+                    }
+                    let entry = self.cfg.holder_loans.entry(holder).or_default();
+                    for field in stored_fields {
+                        if field.path.starts_with(prefix.as_slice()) {
+                            for loan_id in &arg_loans {
+                                entry.push((field.path.clone(), *loan_id));
+                            }
+                        }
+                    }
+                } else {
+                    for arg in args {
+                        for (subpath, loan_id) in self.resolve_expr_loans(arg) {
+                            let mut full_path = prefix.clone();
+                            full_path.extend(subpath);
+                            self.cfg
+                                .holder_loans
+                                .entry(holder)
+                                .or_default()
+                                .push((full_path, loan_id));
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     fn lower_scoped(&mut self, statements: &[Stmt]) -> Result<(), Diagnostic> {
@@ -588,7 +1293,11 @@ impl PembentukCfg {
         let current = self.current();
         match statement {
             Stmt::Let {
-                name, value, span, ..
+                name,
+                ty,
+                value,
+                span,
+                ..
             } => {
                 if let Expr::Borrow {
                     mutable,
@@ -596,28 +1305,28 @@ impl PembentukCfg {
                     span: borrow_span,
                 } = value
                 {
-                    let Expr::Name(owner_name, _) = &**value else {
+                    let Some(mut place) = self.projected_place(value) else {
                         return Err(galat_cfg(
                             "VUE-LOAN-002",
-                            "borrow hanya menerima binding langsung",
+                            "borrow hanya menerima binding atau field Struct yang teridentifikasi",
                             *borrow_span,
                         ));
                     };
-                    let owner = self.resolve(owner_name, *borrow_span)?;
+                    let owner = place.binding;
                     let parent = self.cfg.borrower_loans.get(&owner).copied();
-                    let borrower = self.declare(name.clone(), *span, *span, true)?;
+                    let borrower_ty = self.infer_expr_type(value);
+                    let borrower = self.declare(name.clone(), *span, *span, true, borrower_ty)?;
                     let id = LoanId(self.cfg.loans.len());
                     let kind = if *mutable {
                         BorrowKind::Exclusive
                     } else {
                         BorrowKind::Shared
                     };
-                    let place = parent
-                        .map(|parent_id| self.cfg.loans[parent_id.0].place.clone())
-                        .unwrap_or(Place {
-                            binding: owner,
-                            projections: Vec::new(),
-                        });
+                    if let Some(parent_id) = parent {
+                        let mut parent_place = self.cfg.loans[parent_id.0].place.clone();
+                        parent_place.projections.extend(place.projections);
+                        place = parent_place;
+                    }
                     if let Some(parent_id) = parent {
                         let parent_loan = &self.cfg.loans[parent_id.0];
                         if parent_loan.kind == BorrowKind::Shared && kind == BorrowKind::Exclusive {
@@ -648,10 +1357,58 @@ impl PembentukCfg {
                             InstructionKind::CreateSharedLoan(id)
                         },
                         span: *borrow_span,
+                        place: None,
                     });
                 } else {
-                    self.lower_expr(value)?;
-                    self.declare(name.clone(), *span, *span, true)?;
+                    self.lower_non_borrow_fields(value)?;
+                    let inferred_ty = ty.clone().or_else(|| self.infer_expr_type(value));
+                    let borrower =
+                        self.declare(name.clone(), *span, *span, true, inferred_ty.clone())?;
+                    let returned_origin = if let Expr::Call(name, args, _) = value {
+                        self.signatures
+                            .get(name)
+                            .and_then(|signature| {
+                                crate::reference::resolve_return_origin(
+                                    &signature.result,
+                                    &signature.params,
+                                )
+                            })
+                            .and_then(|origin| args.get(origin.parameter_index))
+                            .and_then(|argument| match argument {
+                                Expr::Name(name, span) => self.resolve(name, *span).ok(),
+                                _ => None,
+                            })
+                    } else {
+                        None
+                    };
+                    if let Some(origin_binding) = returned_origin
+                        && let Some(origin_loan) =
+                            self.cfg.borrower_loans.get(&origin_binding).copied()
+                    {
+                        self.cfg.borrower_loans.insert(borrower, origin_loan);
+                    }
+                    let moved_origin = if let Expr::Move { value: inner, .. } = value {
+                        match inner.as_ref() {
+                            Expr::Name(name, span) => self.resolve(name, *span).ok(),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    };
+                    if let Some(origin) = moved_origin
+                        && let Some(loan) = self.cfg.borrower_loans.get(&origin).copied()
+                    {
+                        self.cfg.borrower_loans.insert(borrower, loan);
+                    }
+                    if self.expr_is_param_derived(value) {
+                        self.param_derived.insert(borrower);
+                    }
+                    if inferred_ty
+                        .as_ref()
+                        .is_some_and(|t| crate::contains_stored_reference(t, &self.structs))
+                    {
+                        self.lower_value_loans(value, borrower, Vec::new(), *span)?;
+                    }
                 }
             }
             Stmt::EndBorrow { name, span } => {
@@ -663,17 +1420,50 @@ impl PembentukCfg {
                         *span,
                     ));
                 };
-                self.append(Instruction {
-                    kind: InstructionKind::EndLoan { id, explicit: true },
-                    span: *span,
-                });
+                let dying = HashSet::new();
+                if !self.loan_is_held_elsewhere(id, Some(borrower), &dying) {
+                    self.append(Instruction {
+                        kind: InstructionKind::EndLoan { id, explicit: true },
+                        span: *span,
+                        place: None,
+                    });
+                }
             }
             Stmt::Assign { name, value, span } => {
-                self.lower_expr(value)?;
+                self.lower_non_borrow_fields(value)?;
                 let id = self.resolve(name, *span)?;
+                let is_struct_ref = self
+                    .cfg
+                    .bindings
+                    .get(id.0)
+                    .and_then(|b| b.ty.as_ref())
+                    .is_some_and(|t| crate::contains_stored_reference(t, &self.structs));
+                if is_struct_ref {
+                    let old_loans = self.cfg.holder_loans.get(&id).cloned().unwrap_or_default();
+                    let dying = HashSet::new();
+                    for (_, old_loan) in &old_loans {
+                        if !self.loan_is_held_elsewhere(*old_loan, Some(id), &dying) {
+                            self.append(Instruction {
+                                kind: InstructionKind::EndLoan {
+                                    id: *old_loan,
+                                    explicit: false,
+                                },
+                                span: *span,
+                                place: None,
+                            });
+                        }
+                    }
+                    let same_depth = self.scopes.len().saturating_sub(1)
+                        == self.binding_scope_depth.get(&id).copied().unwrap_or(0);
+                    if same_depth {
+                        self.cfg.holder_loans.remove(&id);
+                    }
+                    self.lower_value_loans(value, id, Vec::new(), *span)?;
+                }
                 self.append(Instruction {
                     kind: InstructionKind::WritePlace(id),
                     span: *span,
+                    place: None,
                 });
             }
             Stmt::Print(expression, _)
@@ -684,6 +1474,24 @@ impl PembentukCfg {
             Stmt::LibraryCall { args, .. } => {
                 for arg in args {
                     self.lower_expr(arg)?;
+                }
+            }
+            Stmt::AssignField {
+                root,
+                fields,
+                value,
+                span,
+            } => {
+                let binding = self.resolve(root, *span)?;
+                self.lower_expr(value)?;
+                if let Some(place) = self.projected_assignment_place(root, fields, *span) {
+                    self.append_access(InstructionKind::WritePlace(binding), place, *span);
+                } else {
+                    self.append(Instruction {
+                        kind: InstructionKind::WritePlace(binding),
+                        span: *span,
+                        place: None,
+                    });
                 }
             }
             Stmt::Return(value, span) => {
@@ -855,7 +1663,11 @@ fn verify_cfg(cfg: &ControlFlowGraph) -> Result<(), Diagnostic> {
             || loan.owner.0 >= cfg.bindings.len()
             || loan.borrower.0 >= cfg.bindings.len()
             || loan.parent.is_some_and(|parent| parent.0 >= index)
-            || cfg.borrower_loans.get(&loan.borrower) != Some(&loan.id)
+            || (cfg.borrower_loans.get(&loan.borrower) != Some(&loan.id)
+                && !matches!(
+                    cfg.bindings[loan.borrower.0].ty.as_ref(),
+                    Some(Type::Struct(_))
+                ))
         {
             return Err(galat_cfg(
                 "VUE-CFG-024",
@@ -897,6 +1709,21 @@ fn verify_cfg(cfg: &ControlFlowGraph) -> Result<(), Diagnostic> {
             ));
         }
         for instruction in &block.instructions {
+            if let Some(place) = &instruction.place {
+                let access_binding = match instruction.kind {
+                    InstructionKind::ReadPlace(id)
+                    | InstructionKind::MovePlace(id)
+                    | InstructionKind::WritePlace(id) => Some(id),
+                    _ => None,
+                };
+                if place.binding.0 >= cfg.bindings.len() || access_binding != Some(place.binding) {
+                    return Err(galat_cfg(
+                        "VUE-CFG-027",
+                        "place projection tidak cocok dengan binding event CFG",
+                        instruction.span,
+                    ));
+                }
+            }
             let loan_id = match instruction.kind {
                 InstructionKind::CreateSharedLoan(id)
                 | InstructionKind::CreateExclusiveLoan(id)
@@ -1036,10 +1863,11 @@ fn join_predecessors(
     if sources.is_empty() {
         return None;
     }
-    let mut merged = StatusBlock::new();
-    for source in sources {
-        for (id, state) in source {
+    let mut merged = StatusBlock::default();
+    for source in &sources {
+        for (id, state) in &source.bindings {
             merged
+                .bindings
                 .entry(*id)
                 .and_modify(|prior| {
                     *prior = join_status(*prior, *state, cfg.blocks[block.0].join_kind)
@@ -1047,7 +1875,167 @@ fn join_predecessors(
                 .or_insert(*state);
         }
     }
+
+    // Projection absent on a predecessor means that projection was not moved
+    // on that path, so it participates in the join as Hidup.
+    let projection_keys: BTreeSet<Place> = sources
+        .iter()
+        .flat_map(|source| source.projections.keys().cloned())
+        .collect();
+    for place in projection_keys {
+        let mut states = sources.iter().map(|source| {
+            source
+                .projections
+                .get(&place)
+                .copied()
+                .unwrap_or(StatusPindah::Hidup)
+        });
+        let Some(first) = states.next() else { continue };
+        let joined = states.fold(first, |left, right| {
+            join_status(left, right, cfg.blocks[block.0].join_kind)
+        });
+        if joined != StatusPindah::Hidup {
+            merged.projections.insert(place, joined);
+        }
+    }
     Some(merged)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlaceRelation {
+    Equal,
+    MovedAncestor,
+    AccessAncestor,
+    Disjoint,
+    Unknown,
+}
+
+/// Relasi ini hanya menganggap indeks field/tuple/array-konstan yang berbeda
+/// sebagai disjoint. Indeks dinamis dan dereference tetap konservatif.
+fn place_relation(moved: &Place, access: &Place) -> PlaceRelation {
+    if moved.binding != access.binding {
+        return PlaceRelation::Disjoint;
+    }
+    for (left, right) in moved.projections.iter().zip(&access.projections) {
+        if left == right {
+            continue;
+        }
+        return match (left, right) {
+            (place::Projection::Field(a), place::Projection::Field(b)) if a != b => {
+                PlaceRelation::Disjoint
+            }
+            (place::Projection::TupleIndex(a), place::Projection::TupleIndex(b)) if a != b => {
+                PlaceRelation::Disjoint
+            }
+            (place::Projection::ConstantIndex(a), place::Projection::ConstantIndex(b))
+                if a != b =>
+            {
+                PlaceRelation::Disjoint
+            }
+            _ => PlaceRelation::Unknown,
+        };
+    }
+    match moved.projections.len().cmp(&access.projections.len()) {
+        std::cmp::Ordering::Equal => PlaceRelation::Equal,
+        std::cmp::Ordering::Less => PlaceRelation::MovedAncestor,
+        std::cmp::Ordering::Greater => PlaceRelation::AccessAncestor,
+    }
+}
+
+fn root_place(binding: BindingId) -> Place {
+    Place {
+        binding,
+        projections: Vec::new(),
+    }
+}
+
+fn ownership_problem(
+    state: &StatusBlock,
+    binding: BindingId,
+    access: &Place,
+    kind: InstructionKind,
+) -> Option<(Place, StatusPindah, bool)> {
+    let is_write = matches!(kind, InstructionKind::WritePlace(_));
+    let is_root_write = is_write && access.projections.is_empty();
+
+    if let Some(status) = state.bindings.get(&binding).copied()
+        && status != StatusPindah::Hidup
+    {
+        return Some((root_place(binding), status, false));
+    }
+    if is_root_write {
+        // A whole-value assignment restores all partial field moves, but does
+        // not silently revive a binding that was moved as a whole.
+        return None;
+    }
+
+    for (moved, status) in &state.projections {
+        if moved.binding != binding {
+            continue;
+        }
+        match place_relation(moved, access) {
+            PlaceRelation::Disjoint => continue,
+            PlaceRelation::MovedAncestor | PlaceRelation::Equal => {
+                if is_write && matches!(place_relation(moved, access), PlaceRelation::Equal) {
+                    continue;
+                }
+                return Some((moved.clone(), *status, false));
+            }
+            PlaceRelation::AccessAncestor => {
+                // Writing the complete parent place reinitializes all of its
+                // moved descendants. Reading/moving the parent is still partial.
+                if is_write {
+                    continue;
+                }
+                return Some((moved.clone(), *status, true));
+            }
+            PlaceRelation::Unknown => return Some((moved.clone(), *status, true)),
+        }
+    }
+    None
+}
+
+fn apply_ownership_access(
+    state: &mut StatusBlock,
+    binding: BindingId,
+    access: &Place,
+    kind: InstructionKind,
+    span: Span,
+) {
+    if ownership_problem(state, binding, access, kind).is_some() {
+        return;
+    }
+    match kind {
+        InstructionKind::MovePlace(_) => {
+            if access.projections.is_empty() {
+                state.bindings.insert(binding, StatusPindah::Dipindah(span));
+                state
+                    .projections
+                    .retain(|place, _| place.binding != binding);
+            } else {
+                state
+                    .projections
+                    .insert(access.clone(), StatusPindah::Dipindah(span));
+            }
+        }
+        InstructionKind::WritePlace(_) => {
+            if access.projections.is_empty() {
+                state.bindings.insert(binding, StatusPindah::Hidup);
+                state
+                    .projections
+                    .retain(|place, _| place.binding != binding);
+            } else {
+                state.projections.retain(|moved, _| {
+                    moved.binding != binding
+                        || !matches!(
+                            place_relation(access, moved),
+                            PlaceRelation::Equal | PlaceRelation::MovedAncestor
+                        )
+                });
+            }
+        }
+        _ => {}
+    }
 }
 
 fn transfer_block(block: &BasicBlock, input: &StatusBlock) -> StatusBlock {
@@ -1055,16 +2043,23 @@ fn transfer_block(block: &BasicBlock, input: &StatusBlock) -> StatusBlock {
     for instruction in &block.instructions {
         match instruction.kind {
             InstructionKind::Declare(id) => {
-                state.insert(id, StatusPindah::Hidup);
+                state.bindings.insert(id, StatusPindah::Hidup);
+                state.projections.retain(|place, _| place.binding != id);
             }
-            InstructionKind::MovePlace(id) => {
-                if matches!(state.get(&id), Some(StatusPindah::Hidup)) {
-                    state.insert(id, StatusPindah::Dipindah(instruction.span));
+            InstructionKind::ReadPlace(id)
+            | InstructionKind::MovePlace(id)
+            | InstructionKind::WritePlace(id) => {
+                // CFG events for a binding outside its live declaration state are
+                // not ownership transitions. Well-formed production CFGs resolve
+                // declarations before emitting accesses; this guard also keeps the
+                // transfer function conservative on malformed/unreachable test CFGs.
+                if !state.bindings.contains_key(&id) {
+                    continue;
                 }
+                let access = instruction.place.clone().unwrap_or_else(|| root_place(id));
+                apply_ownership_access(&mut state, id, &access, instruction.kind, instruction.span);
             }
-            InstructionKind::ReadPlace(_)
-            | InstructionKind::WritePlace(_)
-            | InstructionKind::CreateSharedLoan(_)
+            InstructionKind::CreateSharedLoan(_)
             | InstructionKind::CreateExclusiveLoan(_)
             | InstructionKind::ReborrowPlace(_)
             | InstructionKind::EndLoan { .. } => {}
@@ -1076,9 +2071,9 @@ fn transfer_block(block: &BasicBlock, input: &StatusBlock) -> StatusBlock {
 fn solve_fixed_point(cfg: &ControlFlowGraph, reachable: &HashSet<BasicBlockId>) -> HasilAnalisis {
     let mut masuk = vec![None; cfg.blocks.len()];
     let mut keluar = vec![None; cfg.blocks.len()];
-    let mut initial = StatusBlock::new();
+    let mut initial = StatusBlock::default();
     for id in &cfg.parameter_bindings {
-        initial.insert(*id, StatusPindah::Hidup);
+        initial.bindings.insert(*id, StatusPindah::Hidup);
     }
     masuk[cfg.entry.0] = Some(initial);
     let mut pending = VecDeque::from([cfg.entry]);
@@ -1114,10 +2109,12 @@ fn solve_fixed_point(cfg: &ControlFlowGraph, reachable: &HashSet<BasicBlockId>) 
 }
 
 type LoanSet = std::collections::BTreeSet<LoanId>;
+type HeldPathSet = std::collections::BTreeSet<(BindingId, Vec<u32>)>;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct LoanFlow {
     maybe_active: LoanSet,
     definitely_active: LoanSet,
+    definitely_held: HeldPathSet,
 }
 
 fn join_loan_flows<'a>(states: impl IntoIterator<Item = &'a LoanFlow>) -> Option<LoanFlow> {
@@ -1131,11 +2128,44 @@ fn join_loan_flows<'a>(states: impl IntoIterator<Item = &'a LoanFlow>) -> Option
         joined
             .definitely_active
             .retain(|loan| state.definitely_active.contains(loan));
+        joined
+            .definitely_held
+            .retain(|held| state.definitely_held.contains(held));
     }
     Some(joined)
 }
 
-fn transfer_loan_block(block: &BasicBlock, input: &LoanFlow) -> LoanFlow {
+fn update_held_on_create(cfg: &ControlFlowGraph, id: LoanId, definitely_held: &mut HeldPathSet) {
+    for (holder, entries) in &cfg.holder_loans {
+        for (path, loan) in entries {
+            if *loan == id {
+                definitely_held.insert((*holder, path.clone()));
+            }
+        }
+    }
+}
+
+fn update_held_on_end(
+    cfg: &ControlFlowGraph,
+    id: LoanId,
+    definitely_active: &LoanSet,
+    definitely_held: &mut HeldPathSet,
+) {
+    for (holder, entries) in &cfg.holder_loans {
+        for (path, loan) in entries {
+            if *loan == id {
+                let still_held = entries
+                    .iter()
+                    .any(|(p, other)| p == path && definitely_active.contains(other));
+                if !still_held {
+                    definitely_held.remove(&(*holder, path.clone()));
+                }
+            }
+        }
+    }
+}
+
+fn transfer_loan_block(cfg: &ControlFlowGraph, block: &BasicBlock, input: &LoanFlow) -> LoanFlow {
     let mut state = input.clone();
     for instruction in &block.instructions {
         match instruction.kind {
@@ -1144,10 +2174,17 @@ fn transfer_loan_block(block: &BasicBlock, input: &LoanFlow) -> LoanFlow {
             | InstructionKind::ReborrowPlace(id) => {
                 state.maybe_active.insert(id);
                 state.definitely_active.insert(id);
+                update_held_on_create(cfg, id, &mut state.definitely_held);
             }
             InstructionKind::EndLoan { id, .. } => {
                 state.maybe_active.remove(&id);
                 state.definitely_active.remove(&id);
+                update_held_on_end(
+                    cfg,
+                    id,
+                    &state.definitely_active,
+                    &mut state.definitely_held,
+                );
             }
             _ => {}
         }
@@ -1163,7 +2200,15 @@ struct HasilLoan {
 fn solve_loan_flow(cfg: &ControlFlowGraph, reachable: &HashSet<BasicBlockId>) -> HasilLoan {
     let mut incoming: Vec<Option<LoanFlow>> = vec![None; cfg.blocks.len()];
     let mut outgoing: Vec<Option<LoanFlow>> = vec![None; cfg.blocks.len()];
-    incoming[cfg.entry.0] = Some(LoanFlow::default());
+    let mut initial = LoanFlow::default();
+    for loan in &cfg.loans {
+        if is_external_parameter_loan(cfg, loan.id) {
+            initial.maybe_active.insert(loan.id);
+            initial.definitely_active.insert(loan.id);
+            update_held_on_create(cfg, loan.id, &mut initial.definitely_held);
+        }
+    }
+    incoming[cfg.entry.0] = Some(initial);
     let mut pending = VecDeque::from([cfg.entry]);
     let mut queued = vec![false; cfg.blocks.len()];
     queued[cfg.entry.0] = true;
@@ -1186,7 +2231,7 @@ fn solve_loan_flow(cfg: &ControlFlowGraph, reachable: &HashSet<BasicBlockId>) ->
         let Some(input) = incoming[id.0].as_ref() else {
             continue;
         };
-        let output = transfer_loan_block(&cfg.blocks[id.0], input);
+        let output = transfer_loan_block(cfg, &cfg.blocks[id.0], input);
         if outgoing[id.0].as_ref() == Some(&output) {
             continue;
         }
@@ -1227,7 +2272,7 @@ fn verify_loan_flow(
                 block.span.unwrap_or_default(),
             ));
         };
-        if transfer_loan_block(block, input) != *output {
+        if transfer_loan_block(cfg, block, input) != *output {
             return Err(galat_cfg(
                 "VUE-PFY-032",
                 "loan transfer tidak konsisten setelah fixed point",
@@ -1270,8 +2315,50 @@ fn is_loan_ancestor(cfg: &ControlFlowGraph, ancestor: LoanId, loan: &Loan) -> bo
     false
 }
 
+fn layout_facts_for_cfg(cfg: &ControlFlowGraph) -> LayoutFacts {
+    // CFG places are emitted only after AST/HIR type checking resolves each field
+    // name/index. Pair paths seen in this graph to record field siblings at the
+    // same typed parent; unknown or dynamic projections remain conservative.
+    let mut places: Vec<Place> = cfg.loans.iter().map(|loan| loan.place.clone()).collect();
+    places.extend(cfg.blocks.iter().flat_map(|block| {
+        block
+            .instructions
+            .iter()
+            .filter_map(|instruction| instruction.place.clone())
+    }));
+    let mut facts = LayoutFacts::default();
+    for left in &places {
+        for right in &places {
+            if left.binding != right.binding {
+                continue;
+            }
+            for (depth, (a, b)) in left.projections.iter().zip(&right.projections).enumerate() {
+                if left.projections[..depth] != right.projections[..depth] {
+                    break;
+                }
+                if let (place::Projection::Field(a), place::Projection::Field(b)) = (a, b)
+                    && a != b
+                {
+                    facts.prove_disjoint_fields(
+                        &Place {
+                            binding: left.binding,
+                            projections: left.projections[..depth].to_vec(),
+                        },
+                        *a,
+                        *b,
+                    );
+                }
+                if a != b {
+                    break;
+                }
+            }
+        }
+    }
+    facts
+}
+
 fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> Vec<Diagnostic> {
-    let facts = LayoutFacts::default();
+    let facts = layout_facts_for_cfg(cfg);
     let mut errors = Vec::new();
     let mut ordered: Vec<&BasicBlock> = cfg.blocks.iter().collect();
     ordered.sort_by_key(|block| block.id);
@@ -1281,6 +2368,7 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
         };
         let mut active = input.maybe_active.clone();
         let mut definite = input.definitely_active.clone();
+        let mut definitely_held = input.definitely_held.clone();
         for instruction in &block.instructions {
             let mut report =
                 |code, message: String| errors.push(galat_perify(code, message, instruction.span));
@@ -1337,6 +2425,7 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                     }
                     active.insert(id);
                     definite.insert(id);
+                    update_held_on_create(cfg, id, &mut definitely_held);
                 }
                 InstructionKind::EndLoan { id, explicit } => {
                     let has_active_child = active
@@ -1365,6 +2454,7 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                     }
                     active.remove(&id);
                     definite.remove(&id);
+                    update_held_on_end(cfg, id, &definite, &mut definitely_held);
                 }
                 InstructionKind::ReadPlace(binding)
                 | InstructionKind::WritePlace(binding)
@@ -1403,7 +2493,9 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                                     loan.origin.baris, loan.origin.kolom
                                 ),
                             );
-                        } else if matches!(instruction.kind, InstructionKind::MovePlace(_)) {
+                        } else if matches!(instruction.kind, InstructionKind::MovePlace(_))
+                            && !matches!(cfg.bindings[binding.0].ty.as_ref(), Some(Type::Struct(_)))
+                        {
                             report(
                                 "VUE-LOAN-014",
                                 format!(
@@ -1413,13 +2505,88 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                             );
                         }
                     } else {
-                        let place = Place {
+                        if let Some(entries) = cfg.holder_loans.get(&binding) {
+                            let proj_path: Option<Vec<u32>> =
+                                instruction.place.as_ref().map(|place| {
+                                    place
+                                        .projections
+                                        .iter()
+                                        .filter_map(|p| match p {
+                                            place::Projection::Field(idx) => Some(*idx),
+                                            _ => None,
+                                        })
+                                        .collect()
+                                });
+                            let is_whole_overwrite =
+                                matches!(instruction.kind, InstructionKind::WritePlace(_))
+                                    && proj_path.is_none();
+                            if !is_whole_overwrite {
+                                for (field_path, id) in entries {
+                                    let matches_path = match &proj_path {
+                                        None => true,
+                                        Some(p) => {
+                                            field_path.starts_with(p.as_slice())
+                                                || p.starts_with(field_path.as_slice())
+                                        }
+                                    };
+                                    if !matches_path {
+                                        continue;
+                                    }
+                                    let loan = &cfg.loans[id.0];
+                                    if !definite.contains(id)
+                                        && !definitely_held.contains(&(binding, field_path.clone()))
+                                    {
+                                        report(
+                                            "VUE-LOAN-012",
+                                            format!(
+                                                "penggunaan borrower setelah loan berakhir atau tidak aktif; loan dibuat di {}:{}",
+                                                loan.origin.baris, loan.origin.kolom
+                                            ),
+                                        );
+                                    } else if active.contains(id)
+                                        && active.iter().any(|child| {
+                                            let child_loan = &cfg.loans[child.0];
+                                            child_loan.parent == Some(*id)
+                                                && (loan.kind == BorrowKind::Exclusive
+                                                    || child_loan.kind == BorrowKind::Exclusive)
+                                        })
+                                    {
+                                        report(
+                                            "VUE-LOAN-020",
+                                            format!(
+                                                "parent loan sedang ditangguhkan oleh child; parent dibuat di {}:{}",
+                                                loan.origin.baris, loan.origin.kolom
+                                            ),
+                                        );
+                                    } else if active.contains(id)
+                                        && matches!(
+                                            instruction.kind,
+                                            InstructionKind::WritePlace(_)
+                                        )
+                                        && proj_path.as_deref() == Some(field_path.as_slice())
+                                        && loan.kind != BorrowKind::Exclusive
+                                    {
+                                        report(
+                                            "VUE-LOAN-013",
+                                            format!(
+                                                "write melalui shared loan ditolak; loan dibuat di {}:{}",
+                                                loan.origin.baris, loan.origin.kolom
+                                            ),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                        let access_place = instruction.place.clone().unwrap_or(Place {
                             binding,
                             projections: Vec::new(),
-                        };
+                        });
                         for id in &active {
                             let loan = &cfg.loans[id.0];
-                            if matches!(overlap(&place, &loan.place, &facts), Overlap::Disjoint) {
+                            if matches!(
+                                overlap(&access_place, &loan.place, &facts),
+                                Overlap::Disjoint
+                            ) {
                                 continue;
                             }
                             let conflict = match instruction.kind {
@@ -1440,7 +2607,7 @@ fn diagnostics_loans(cfg: &ControlFlowGraph, incoming: &[Option<LoanFlow>]) -> V
                                     format!(
                                         "{action} owner konflik dengan {:?} loan pada place {:?}; borrow di {}:{}, akses di {}:{}",
                                         loan.kind,
-                                        overlap(&place, &loan.place, &facts),
+                                        overlap(&access_place, &loan.place, &facts),
                                         loan.origin.baris,
                                         loan.origin.kolom,
                                         instruction.span.baris,
@@ -1535,28 +2702,38 @@ fn diagnostics_at_fixed_point(cfg: &ControlFlowGraph, result: &HasilAnalisis) ->
         for instruction in &block.instructions {
             match instruction.kind {
                 InstructionKind::Declare(id) => {
-                    state.insert(id, StatusPindah::Hidup);
+                    state.bindings.insert(id, StatusPindah::Hidup);
+                    state.projections.retain(|place, _| place.binding != id);
                 }
                 InstructionKind::ReadPlace(id)
                 | InstructionKind::MovePlace(id)
-                | InstructionKind::WritePlace(id) => match state.get(&id).copied() {
-                    Some(StatusPindah::Hidup) => {
-                        if matches!(instruction.kind, InstructionKind::MovePlace(_)) {
-                            state.insert(id, StatusPindah::Dipindah(instruction.span));
+                | InstructionKind::WritePlace(id) => {
+                    let access = instruction.place.clone().unwrap_or_else(|| root_place(id));
+                    if let Some((moved, status, partial)) =
+                        ownership_problem(&state, id, &access, instruction.kind)
+                    {
+                        if moved.projections.is_empty() {
+                            errors.push(diagnostic_for_status(cfg, id, status, instruction.span));
+                        } else {
+                            errors.push(diagnostic_for_projection(
+                                cfg,
+                                id,
+                                &moved,
+                                status,
+                                partial,
+                                instruction.span,
+                            ));
                         }
+                    } else {
+                        apply_ownership_access(
+                            &mut state,
+                            id,
+                            &access,
+                            instruction.kind,
+                            instruction.span,
+                        );
                     }
-                    Some(status) => {
-                        errors.push(diagnostic_for_status(cfg, id, status, instruction.span))
-                    }
-                    None => errors.push(galat_perify(
-                        "VUE-PERIFY-004",
-                        format!(
-                            "nilai '{}' belum terinisialisasi pada jalur ini",
-                            cfg.bindings[id.0].name
-                        ),
-                        instruction.span,
-                    )),
-                },
+                }
                 InstructionKind::CreateSharedLoan(id)
                 | InstructionKind::CreateExclusiveLoan(id)
                 | InstructionKind::ReborrowPlace(id) => {
@@ -1568,22 +2745,30 @@ fn diagnostics_at_fixed_point(cfg: &ControlFlowGraph, result: &HasilAnalisis) ->
                         ));
                         continue;
                     };
-                    match state.get(&loan.owner).copied() {
-                        Some(StatusPindah::Hidup) => {}
-                        Some(status) => errors.push(diagnostic_for_status(
-                            cfg,
-                            loan.owner,
-                            status,
-                            instruction.span,
-                        )),
-                        None => errors.push(galat_perify(
-                            "VUE-PERIFY-004",
-                            format!(
-                                "nilai '{}' belum terinisialisasi pada jalur ini",
-                                cfg.bindings[loan.owner.0].name
-                            ),
-                            instruction.span,
-                        )),
+                    let access = root_place(loan.owner);
+                    if let Some((moved, status, partial)) = ownership_problem(
+                        &state,
+                        loan.owner,
+                        &access,
+                        InstructionKind::ReadPlace(loan.owner),
+                    ) {
+                        if moved.projections.is_empty() {
+                            errors.push(diagnostic_for_status(
+                                cfg,
+                                loan.owner,
+                                status,
+                                instruction.span,
+                            ));
+                        } else {
+                            errors.push(diagnostic_for_projection(
+                                cfg,
+                                loan.owner,
+                                &moved,
+                                status,
+                                partial,
+                                instruction.span,
+                            ));
+                        }
                     }
                 }
                 InstructionKind::EndLoan { .. } => {}
@@ -1592,6 +2777,42 @@ fn diagnostics_at_fixed_point(cfg: &ControlFlowGraph, result: &HasilAnalisis) ->
     }
     errors.sort_by_key(|error| (error.baris, error.kolom, error.kode));
     errors
+}
+
+fn diagnostic_for_projection(
+    cfg: &ControlFlowGraph,
+    id: BindingId,
+    moved: &Place,
+    status: StatusPindah,
+    partial: bool,
+    use_span: Span,
+) -> Diagnostic {
+    let binding = &cfg.bindings[id.0];
+    let state = match status {
+        StatusPindah::Dipindah(at) => format!("dipindahkan di {}:{}", at.baris, at.kolom),
+        StatusPindah::MungkinDipindah { pada, melalui } => {
+            format!(
+                "mungkin dipindahkan di {}:{} melalui {:?}",
+                pada.baris, pada.kolom, melalui
+            )
+        }
+        StatusPindah::Hidup => unreachable!(),
+    };
+    let reason = if partial {
+        "tidak dapat diakses karena mencakup field yang sudah dipindahkan"
+    } else {
+        "field sudah dipindahkan dan tidak dapat diakses"
+    };
+    galat_perify(
+        "VUE-PERIFY-005",
+        format!(
+            "{} pada '{}' {reason}; proyeksi {:?}, {state}",
+            if partial { "nilai" } else { "field" },
+            binding.name,
+            moved.projections,
+        ),
+        use_span,
+    )
 }
 
 fn diagnostic_for_status(
@@ -1656,6 +2877,40 @@ mod tests {
 
     fn cfg(source: &str) -> ControlFlowGraph {
         build_cfg(&function(source)).unwrap()
+    }
+
+    #[test]
+    fn ast_and_hir_cfgs_preserve_nested_field_access_paths() {
+        let source = r#"
+struktur Titik { x: i32, y: i32 }
+struktur Paket { titik: Titik, kode: i32 }
+fungsi utama() hasil void {
+    ubah paket: Paket = Paket { titik: Titik { x: 1, y: 2 }, kode: 7 }
+    paket.titik.x = paket.titik.x + 1
+    vout(paket.titik.x)
+}
+"#;
+        let program = parse(source).expect("nested Struct source parses");
+        let signatures = crate::signatures(&program).expect("function signatures validate");
+        let module = crate::compile(&program).expect("AST and HIR Perify accept field accesses");
+        let source_function = &program.functions[0];
+        let hir_function = &module.hir.functions[0];
+        let (ast, hir) = compare_ast_hir_with_layout(
+            source_function,
+            hir_function,
+            &program.structs,
+            &signatures,
+        );
+        assert!(ast.accepted, "AST Perify: {:?}", ast.diagnostic);
+        assert!(hir.accepted, "HIR Perify: {:?}", hir.diagnostic);
+        assert_eq!(ast.trace, hir.trace, "AST/HIR place event paths must match");
+        let events = ast.trace.join("\n");
+        assert!(events.contains("write:paket@"));
+        assert!(
+            events.contains(".f0.f0"),
+            "nested projection path retained: {events}"
+        );
+        assert!(events.contains("read:paket@"));
     }
 
     fn span(mulai: usize) -> Span {
@@ -1766,6 +3021,97 @@ mod tests {
     }
 
     #[test]
+    fn projected_move_keeps_siblings_live_and_write_reinitializes_place() {
+        let source = r#"
+struktur Pasangan { kiri: i32, kanan: i32 }
+fungsi utama() hasil void {
+    ubah pasangan: Pasangan = Pasangan { kiri: 1, kanan: 2 }
+    buat kiri = vlih pasangan.kiri
+    vout(pasangan.kanan)
+    pasangan.kiri = 9
+    vout(pasangan.kiri)
+    vout(pasangan.kanan)
+}
+"#;
+        let program = parse(source).unwrap();
+        let module =
+            crate::compile(&program).expect("partial move is accepted after reinitialization");
+        let (ast, hir) = compare_ast_hir_with_layout(
+            program
+                .functions
+                .iter()
+                .find(|f| f.name == "utama")
+                .unwrap(),
+            module
+                .hir
+                .functions
+                .iter()
+                .find(|f| f.name == "utama")
+                .unwrap(),
+            &program.structs,
+            &HashMap::new(),
+        );
+        assert!(ast.accepted && hir.accepted);
+        assert_eq!(ast.trace, hir.trace);
+    }
+
+    #[test]
+    fn projected_move_branch_join_tracks_maybe_moved_field_only() {
+        let source = r#"
+struktur Pasangan { kiri: i32, kanan: i32 }
+fungsi utama() hasil void {
+    ubah pasangan: Pasangan = Pasangan { kiri: 1, kanan: 2 }
+    jika benar {
+        buat kiri = vlih pasangan.kiri
+    } jika tidak {}
+    vout(pasangan.kanan)
+    pasangan.kiri = 8
+    vout(pasangan.kiri)
+}
+"#;
+        let program = parse(source).unwrap();
+        let module = crate::compile(&program)
+            .expect("sibling access and unconditional reinitialization are valid after join");
+        let (ast, hir) = compare_ast_hir_with_layout(
+            program
+                .functions
+                .iter()
+                .find(|f| f.name == "utama")
+                .unwrap(),
+            module
+                .hir
+                .functions
+                .iter()
+                .find(|f| f.name == "utama")
+                .unwrap(),
+            &program.structs,
+            &HashMap::new(),
+        );
+        assert!(ast.accepted && hir.accepted);
+        assert_eq!(ast.trace, hir.trace);
+        assert!(ast.trace.iter().any(|line| line.contains("maybe@")));
+    }
+
+    #[test]
+    fn projected_move_rejects_aggregate_read_until_reinitialized() {
+        let source = r#"
+struktur Pasangan { kiri: i32, kanan: i32 }
+fungsi jumlah(nilai: Pasangan) hasil i32 {
+    kembalikan nilai.kiri + nilai.kanan
+}
+fungsi utama() hasil void {
+    ubah pasangan: Pasangan = Pasangan { kiri: 1, kanan: 2 }
+    buat kiri = vlih pasangan.kiri
+    vout(jumlah(pasangan))
+}
+"#;
+        let program = parse(source).unwrap();
+        let error =
+            crate::compile(&program).expect_err("whole Struct access after partial move must fail");
+        assert_eq!(error.kode, "VUE-PERIFY-005");
+    }
+
+    #[test]
     fn transfer_deklarasi_dan_move_memperbarui_state() {
         let id = BindingId(0);
         let block = BasicBlock {
@@ -1775,10 +3121,12 @@ mod tests {
                 Instruction {
                     kind: InstructionKind::Declare(id),
                     span: span(1),
+                    place: None,
                 },
                 Instruction {
                     kind: InstructionKind::MovePlace(id),
                     span: span(2),
+                    place: None,
                 },
             ],
             terminator: Some(Terminator::Exit),
@@ -1786,8 +3134,11 @@ mod tests {
             predecessors: Vec::new(),
             join_kind: None,
         };
-        let result = transfer_block(&block, &StatusBlock::new());
-        assert_eq!(result.get(&id), Some(&StatusPindah::Dipindah(span(2))));
+        let result = transfer_block(&block, &StatusBlock::default());
+        assert_eq!(
+            result.bindings.get(&id),
+            Some(&StatusPindah::Dipindah(span(2)))
+        );
     }
 
     #[test]
@@ -1886,7 +3237,11 @@ mod tests {
             .unwrap()
             .id;
         assert!(matches!(
-            solution.masuk[header.id.0].as_ref().unwrap().get(&id),
+            solution.masuk[header.id.0]
+                .as_ref()
+                .unwrap()
+                .bindings
+                .get(&id),
             Some(StatusPindah::MungkinDipindah {
                 melalui: JoinKind::LoopHeader,
                 ..

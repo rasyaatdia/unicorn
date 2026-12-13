@@ -1,0 +1,629 @@
+// Parser recursive-descent untuk compiler Unicorn self-hosted (Stage 2).
+// Type codes: 0=infer, 1=i32, 2=bool, 3=teks, 4=void, 5=i64, 6=karakter, >=100=Struct(idx = ty - 100)
+
+struktur Ast {
+    node_kind: i32,
+    node_a: i32,
+    node_b: i32,
+    node_c: i32,
+    node_s: i32,
+    node_line: i32,
+    struct_names: i32,
+    struct_field_names: i32,
+    struct_field_types: i32,
+    func_names: i32,
+    func_param_names: i32,
+    func_param_types: i32,
+    func_ret_types: i32,
+    func_bodies: i32,
+    func_files: i32,
+    func_ret_origins: i32,
+    err_count: i32,
+}
+
+struktur Parser {
+    kinds: i32,
+    texts: i32,
+    lines: i32,
+    pos_box: i32,
+    ast: Ast,
+    file_path: teks,
+    last_origin_box: i32,
+}
+
+fungsi ast_baru() hasil Ast {
+    buat ast = Ast {
+        node_kind: daftar_i32_buat(),
+        node_a: daftar_i32_buat(),
+        node_b: daftar_i32_buat(),
+        node_c: daftar_i32_buat(),
+        node_s: daftar_teks_buat(),
+        node_line: daftar_i32_buat(),
+        struct_names: daftar_teks_buat(),
+        struct_field_names: daftar_i32_buat(),
+        struct_field_types: daftar_i32_buat(),
+        func_names: daftar_teks_buat(),
+        func_param_names: daftar_i32_buat(),
+        func_param_types: daftar_i32_buat(),
+        func_ret_types: daftar_i32_buat(),
+        func_bodies: daftar_i32_buat(),
+        func_files: daftar_teks_buat(),
+        func_ret_origins: daftar_teks_buat(),
+        err_count: daftar_i32_buat(),
+    }
+    daftar_i32_tambah(ast.err_count, 0)
+    kembalikan ast
+}
+
+fungsi p_intern_struct(ast: Ast, name: teks) hasil i32 {
+    buat n = daftar_teks_panjang(ast.struct_names)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(ast.struct_names, i), name) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    daftar_teks_tambah(ast.struct_names, name)
+    daftar_i32_tambah(ast.struct_field_names, -1)
+    daftar_i32_tambah(ast.struct_field_types, -1)
+    kembalikan n
+}
+
+fungsi p_pos(p: Parser) hasil i32 {
+    kembalikan daftar_i32_ambil(p.pos_box, 0)
+}
+
+fungsi p_set_pos(p: Parser, np: i32) hasil void {
+    daftar_i32_ubah(p.pos_box, 0, np)
+}
+
+fungsi p_peek(p: Parser) hasil i32 {
+    kembalikan daftar_i32_ambil(p.kinds, p_pos(p))
+}
+
+fungsi p_peek_at(p: Parser, offset: i32) hasil i32 {
+    buat idx = p_pos(p) + offset
+    buat n = daftar_i32_panjang(p.kinds)
+    jika idx >= n { kembalikan 99 }
+    kembalikan daftar_i32_ambil(p.kinds, idx)
+}
+
+fungsi p_text(p: Parser) hasil teks {
+    kembalikan daftar_teks_ambil(p.texts, p_pos(p))
+}
+
+fungsi p_line(p: Parser) hasil i32 {
+    kembalikan daftar_i32_ambil(p.lines, p_pos(p))
+}
+
+fungsi p_advance(p: Parser) hasil i32 {
+    buat cur = p_pos(p)
+    buat k = daftar_i32_ambil(p.kinds, cur)
+    jika k != 99 {
+        p_set_pos(p, cur + 1)
+    }
+    kembalikan k
+}
+
+fungsi p_err(p: Parser, msg: teks) hasil void {
+    verr(teks_gabung(p.file_path, teks_gabung(":", teks_gabung(i32_ke_teks(p_line(p)), teks_gabung(": ", msg)))))
+    buat c = daftar_i32_ambil(p.ast.err_count, 0)
+    daftar_i32_ubah(p.ast.err_count, 0, c + 1)
+}
+
+fungsi p_expect(p: Parser, want: i32, msg: teks) hasil void {
+    jika p_peek(p) == want {
+        p_advance(p)
+    } jika tidak {
+        p_err(p, msg)
+    }
+}
+
+fungsi p_new_node(p: Parser, kind: i32, a: i32, b: i32, c: i32, s: teks) hasil i32 {
+    buat id = daftar_i32_panjang(p.ast.node_kind)
+    daftar_i32_tambah(p.ast.node_kind, kind)
+    daftar_i32_tambah(p.ast.node_a, a)
+    daftar_i32_tambah(p.ast.node_b, b)
+    daftar_i32_tambah(p.ast.node_c, c)
+    daftar_teks_tambah(p.ast.node_s, s)
+    daftar_i32_tambah(p.ast.node_line, p_line(p))
+    kembalikan id
+}
+
+fungsi p_parse_type(p: Parser) hasil i32 {
+    buat k = p_peek(p)
+    jika k == 19 { p_advance(p); kembalikan 1 }
+    jika k == 20 { p_advance(p); kembalikan 2 }
+    jika k == 21 { p_advance(p); kembalikan 3 }
+    jika k == 22 { p_advance(p); kembalikan 4 }
+    jika k == 25 { p_advance(p); kembalikan 5 }
+    jika k == 26 { p_advance(p); kembalikan 6 }
+    jika k == 57 || k == 58 {
+        ubah base = 1000
+        jika k == 58 { base = 2000 }
+        p_advance(p)
+        p_expect(p, 48, "diharapkan '<' setelah rujukan")
+        buat inner = p_parse_type(p)
+        jika p_peek(p) == 34 {
+            p_advance(p)
+            jika p_peek(p) == 1 { p_advance(p) }
+        }
+        p_expect(p, 50, "diharapkan '>' setelah tipe rujukan")
+        jika p_peek(p) == 30 {
+            p_advance(p)
+            selama p_peek(p) != 31 && p_peek(p) != 99 { p_advance(p) }
+            p_expect(p, 31, "diharapkan ')'")
+        }
+        daftar_teks_ubah(p.last_origin_box, 0, "")
+        kembalikan base + inner
+    }
+    jika k == 59 || k == 60 {
+        ubah base = 1000
+        jika k == 60 { base = 2000 }
+        p_advance(p)
+        p_expect(p, 48, "diharapkan '<' setelah rujukan_dari")
+        buat orig_name = p_text(p)
+        p_expect(p, 1, "diharapkan nama parameter origin pada rujukan_dari")
+        p_expect(p, 34, "diharapkan ',' setelah nama parameter origin")
+        buat inner = p_parse_type(p)
+        p_expect(p, 50, "diharapkan '>' setelah tipe rujukan_dari")
+        daftar_teks_ubah(p.last_origin_box, 0, orig_name)
+        kembalikan base + inner
+    }
+    jika k == 28 || k == 29 || k == 56 {
+        p_advance(p)
+        buat arg = p_parse_unary(p)
+        ubah nkind = 10
+        jika k == 29 { nkind = 11 }
+        jika k == 56 { nkind = 12 }
+        kembalikan p_new_node(p, nkind, arg, 0, 0, "")
+    }
+    jika k == 1 {
+        buat sname = p_text(p)
+        p_advance(p)
+        buat sidx = p_intern_struct(p.ast, sname)
+        kembalikan 100 + sidx
+    }
+    p_err(p, teks_gabung("tipe tidak dikenal: ", p_text(p)))
+    kembalikan 1
+}
+
+fungsi p_parse_primary(p: Parser) hasil i32 {
+    buat k = p_peek(p)
+    jika k == 2 {
+        buat val = teks_ke_i32(p_text(p))
+        p_advance(p)
+        kembalikan p_new_node(p, 1, val, 0, 0, "")
+    }
+    jika k == 14 {
+        p_advance(p)
+        kembalikan p_new_node(p, 2, 1, 0, 0, "")
+    }
+    jika k == 15 {
+        p_advance(p)
+        kembalikan p_new_node(p, 2, 0, 0, 0, "")
+    }
+    jika k == 3 {
+        buat s = p_text(p)
+        p_advance(p)
+        kembalikan p_new_node(p, 3, 0, 0, 0, s)
+    }
+    jika k == 30 {
+        p_advance(p)
+        buat e = p_parse_expr(p)
+        p_expect(p, 31, "diharapkan ')'")
+        kembalikan e
+    }
+    jika k == 28 || k == 29 || k == 56 {
+        p_advance(p)
+        buat arg = p_parse_unary(p)
+        ubah nkind = 10
+        jika k == 29 { nkind = 11 }
+        jika k == 56 { nkind = 12 }
+        kembalikan p_new_node(p, nkind, arg, 0, 0, "")
+    }
+    jika k == 1 {
+        buat name = p_text(p)
+        p_advance(p)
+        jika p_peek(p) == 30 {
+            p_advance(p)
+            buat args = daftar_i32_buat()
+            jika p_peek(p) != 31 {
+                selama p_peek(p) != 99 {
+                    daftar_i32_tambah(args, p_parse_expr(p))
+                    jika p_peek(p) == 34 {
+                        p_advance(p)
+                    } jika tidak {
+                        hentikan
+                    }
+                }
+            }
+            p_expect(p, 31, "diharapkan ')' setelah argumen")
+            kembalikan p_new_node(p, 5, args, 0, 0, name)
+        }
+        // Cek apakah ini konstruksi Struct: Nama { field: val, ... }
+        jika p_peek(p) == 32 && p_peek_at(p, 1) == 1 && p_peek_at(p, 2) == 35 {
+            p_advance(p)
+            buat fnames = daftar_teks_buat()
+            buat fexprs = daftar_i32_buat()
+            selama p_peek(p) != 33 && p_peek(p) != 99 {
+                buat fn = p_text(p)
+                p_expect(p, 1, "diharapkan nama field struktur")
+                p_expect(p, 35, "diharapkan ':' setelah nama field")
+                buat fv = p_parse_expr(p)
+                daftar_teks_tambah(fnames, fn)
+                daftar_i32_tambah(fexprs, fv)
+                jika p_peek(p) == 34 {
+                    p_advance(p)
+                } jika tidak {
+                    hentikan
+                }
+            }
+            p_expect(p, 33, "diharapkan '}' setelah inisialisasi struktur")
+            kembalikan p_new_node(p, 8, fnames, fexprs, 0, name)
+        }
+        kembalikan p_new_node(p, 4, 0, 0, 0, name)
+    }
+    p_err(p, teks_gabung("ekspresi tidak terduga: ", p_text(p)))
+    p_advance(p)
+    kembalikan p_new_node(p, 1, 0, 0, 0, "")
+}
+
+fungsi p_parse_postfix(p: Parser) hasil i32 {
+    ubah expr = p_parse_primary(p)
+    selama p_peek(p) == 37 {
+        p_advance(p)
+        buat fname = p_text(p)
+        p_expect(p, 1, "diharapkan nama field setelah '.'")
+        expr = p_new_node(p, 9, expr, 0, 0, fname)
+    }
+    kembalikan expr
+}
+
+fungsi p_parse_unary(p: Parser) hasil i32 {
+    buat k = p_peek(p)
+    jika k == 42 || k == 43 || k == 54 || k == 27 {
+        p_advance(p)
+        buat operand = p_parse_unary(p)
+        ubah op = k
+        jika op == 27 { op = 54 }
+        kembalikan p_new_node(p, 6, op, operand, 0, "")
+    }
+    kembalikan p_parse_postfix(p)
+}
+
+fungsi p_parse_mul(p: Parser) hasil i32 {
+    ubah left = p_parse_unary(p)
+    selama p_peek(p) == 43 || p_peek(p) == 44 || p_peek(p) == 45 {
+        buat op = p_advance(p)
+        buat right = p_parse_unary(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_add(p: Parser) hasil i32 {
+    ubah left = p_parse_mul(p)
+    selama p_peek(p) == 41 || p_peek(p) == 42 {
+        buat op = p_advance(p)
+        buat right = p_parse_mul(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_cmp(p: Parser) hasil i32 {
+    ubah left = p_parse_add(p)
+    selama p_peek(p) >= 48 && p_peek(p) <= 51 {
+        buat op = p_advance(p)
+        buat right = p_parse_add(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_eq(p: Parser) hasil i32 {
+    ubah left = p_parse_cmp(p)
+    selama p_peek(p) == 46 || p_peek(p) == 47 {
+        buat op = p_advance(p)
+        buat right = p_parse_cmp(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_and(p: Parser) hasil i32 {
+    ubah left = p_parse_eq(p)
+    selama p_peek(p) == 52 {
+        buat op = p_advance(p)
+        buat right = p_parse_eq(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_expr(p: Parser) hasil i32 {
+    ubah left = p_parse_and(p)
+    selama p_peek(p) == 53 {
+        buat op = p_advance(p)
+        buat right = p_parse_and(p)
+        left = p_new_node(p, 7, op, left, right, "")
+    }
+    kembalikan left
+}
+
+fungsi p_parse_block(p: Parser) hasil i32 {
+    p_expect(p, 32, "diharapkan '{'")
+    buat stmts = daftar_i32_buat()
+    selama p_peek(p) != 33 && p_peek(p) != 99 {
+        jika p_peek(p) == 36 {
+            p_advance(p)
+            lanjutkan
+        }
+        daftar_i32_tambah(stmts, p_parse_stmt(p))
+    }
+    p_expect(p, 33, "diharapkan '}'")
+    kembalikan stmts
+}
+
+fungsi p_parse_stmt(p: Parser) hasil i32 {
+    buat k = p_peek(p)
+    // buat / ubah
+    jika k == 6 || k == 7 {
+        ubah mutable = 0
+        jika k == 7 { mutable = 1 }
+        p_advance(p)
+        buat name = p_text(p)
+        p_expect(p, 1, "diharapkan nama variabel")
+        ubah ty = 0
+        jika p_peek(p) == 35 {
+            p_advance(p)
+            ty = p_parse_type(p)
+        }
+        p_expect(p, 40, "diharapkan '='")
+        buat val = p_parse_expr(p)
+        kembalikan p_new_node(p, 20, mutable, ty, val, name)
+    }
+    // kembalikan
+    jika k == 8 {
+        p_advance(p)
+        buat next = p_peek(p)
+        jika next == 33 || next == 36 || next == 99 {
+            kembalikan p_new_node(p, 22, -1, 0, 0, "")
+        }
+        buat val = p_parse_expr(p)
+        kembalikan p_new_node(p, 22, val, 0, 0, "")
+    }
+    // vout / verr
+    jika k == 16 || k == 17 {
+        ubah is_err = 0
+        jika k == 17 { is_err = 1 }
+        p_advance(p)
+        p_expect(p, 30, "diharapkan '('")
+        buat val = p_parse_expr(p)
+        p_expect(p, 31, "diharapkan ')'")
+        kembalikan p_new_node(p, 23, val, is_err, 0, "")
+    }
+    // pastikan
+    jika k == 18 {
+        p_advance(p)
+        p_expect(p, 30, "diharapkan '('")
+        buat val = p_parse_expr(p)
+        p_expect(p, 31, "diharapkan ')'")
+        kembalikan p_new_node(p, 24, val, 0, 0, "")
+    }
+    // vakh ident atau vakh(ident)
+    jika k == 55 {
+        p_advance(p)
+        ubah has_paren = salah
+        jika p_peek(p) == 30 {
+            has_paren = benar
+            p_advance(p)
+        }
+        buat name = p_text(p)
+        p_expect(p, 1, "diharapkan nama peminjam pada vakh")
+        jika has_paren {
+            p_expect(p, 31, "diharapkan ')'")
+        }
+        kembalikan p_new_node(p, 32, 0, 0, 0, name)
+    }
+    // *ident = expr
+    jika k == 43 && p_peek_at(p, 1) == 1 && p_peek_at(p, 2) == 40 {
+        p_advance(p)
+        buat name = p_text(p)
+        p_advance(p)
+        p_advance(p)
+        buat val = p_parse_expr(p)
+        kembalikan p_new_node(p, 31, val, 0, 0, name)
+    }
+    // jika
+    jika k == 9 {
+        p_advance(p)
+        buat cond = p_parse_expr(p)
+        buat yes_blk = p_parse_block(p)
+        ubah no_blk = -1
+        jika p_peek(p) == 9 && p_peek_at(p, 1) == 10 {
+            p_advance(p)
+            p_advance(p)
+            no_blk = p_parse_block(p)
+        }
+        kembalikan p_new_node(p, 25, cond, yes_blk, no_blk, "")
+    }
+    // selama
+    jika k == 11 {
+        p_advance(p)
+        buat cond = p_parse_expr(p)
+        buat body = p_parse_block(p)
+        kembalikan p_new_node(p, 26, cond, body, 0, "")
+    }
+    // hentikan / lanjutkan
+    jika k == 12 {
+        p_advance(p)
+        kembalikan p_new_node(p, 27, 0, 0, 0, "")
+    }
+    jika k == 13 {
+        p_advance(p)
+        kembalikan p_new_node(p, 28, 0, 0, 0, "")
+    }
+    // assignment (x = ... atau x.f1.f2 = ...)
+    jika k == 28 || k == 29 || k == 56 {
+        p_advance(p)
+        buat arg = p_parse_unary(p)
+        ubah nkind = 10
+        jika k == 29 { nkind = 11 }
+        jika k == 56 { nkind = 12 }
+        kembalikan p_new_node(p, nkind, arg, 0, 0, "")
+    }
+    jika k == 1 {
+        jika p_peek_at(p, 1) == 40 {
+            buat name = p_text(p)
+            p_advance(p)
+            p_advance(p)
+            buat val = p_parse_expr(p)
+            kembalikan p_new_node(p, 21, val, 0, 0, name)
+        }
+        // Cek apakah ident (. ident)+ =
+        ubah look = 1
+        selama p_peek_at(p, look) == 37 && p_peek_at(p, look + 1) == 1 {
+            look = look + 2
+        }
+        jika look > 1 && p_peek_at(p, look) == 40 {
+            buat root = p_text(p)
+            p_advance(p)
+            buat fpath = daftar_teks_buat()
+            selama p_peek(p) == 37 {
+                p_advance(p)
+                daftar_teks_tambah(fpath, p_text(p))
+                p_advance(p)
+            }
+            p_advance(p)
+            buat val = p_parse_expr(p)
+            kembalikan p_new_node(p, 30, fpath, val, 0, root)
+        }
+    }
+    buat expr = p_parse_expr(p)
+    kembalikan p_new_node(p, 29, expr, 0, 0, "")
+}
+
+fungsi p_parse_struct(p: Parser) hasil void {
+    p_expect(p, 23, "diharapkan 'struktur'")
+    buat sname = p_text(p)
+    p_expect(p, 1, "diharapkan nama struktur")
+    buat sidx = p_intern_struct(p.ast, sname)
+    p_expect(p, 32, "diharapkan '{'")
+    buat fnames = daftar_teks_buat()
+    buat ftypes = daftar_i32_buat()
+    selama p_peek(p) != 33 && p_peek(p) != 99 {
+        buat fn = p_text(p)
+        p_expect(p, 1, "diharapkan nama field")
+        p_expect(p, 35, "diharapkan ':'")
+        buat fty = p_parse_type(p)
+        daftar_teks_tambah(fnames, fn)
+        daftar_i32_tambah(ftypes, fty)
+        jika p_peek(p) == 34 {
+            p_advance(p)
+        }
+    }
+    p_expect(p, 33, "diharapkan '}'")
+    daftar_i32_ubah(p.ast.struct_field_names, sidx, fnames)
+    daftar_i32_ubah(p.ast.struct_field_types, sidx, ftypes)
+}
+
+fungsi p_parse_import(p: Parser) hasil teks {
+    p_expect(p, 24, "diharapkan 'masukan'")
+    p_expect(p, 48, "diharapkan '<'")
+    jika p_peek(p) == 3 {
+        buat s = p_text(p)
+        p_advance(p)
+        p_expect(p, 50, "diharapkan '>'")
+        kembalikan s
+    }
+    buat parts = daftar_teks_buat()
+    daftar_teks_tambah(parts, p_text(p))
+    p_expect(p, 1, "diharapkan nama modul")
+    selama p_peek(p) == 37 {
+        p_advance(p)
+        daftar_teks_tambah(parts, ".")
+        daftar_teks_tambah(parts, p_text(p))
+        p_expect(p, 1, "diharapkan submodul")
+    }
+    p_expect(p, 50, "diharapkan '>'")
+    kembalikan daftar_teks_gabung(parts)
+}
+
+fungsi p_parse_function(p: Parser) hasil void {
+    p_expect(p, 4, "diharapkan 'fungsi'")
+    buat fname = p_text(p)
+    p_expect(p, 1, "diharapkan nama fungsi")
+    p_expect(p, 30, "diharapkan '('")
+    buat pnames = daftar_teks_buat()
+    buat ptypes = daftar_i32_buat()
+    jika p_peek(p) != 31 {
+        selama p_peek(p) != 99 {
+            buat pname = p_text(p)
+            p_expect(p, 1, "diharapkan nama parameter")
+            p_expect(p, 35, "diharapkan ':'")
+            buat pty = p_parse_type(p)
+            daftar_teks_tambah(pnames, pname)
+            daftar_i32_tambah(ptypes, pty)
+            jika p_peek(p) == 34 {
+                p_advance(p)
+            } jika tidak {
+                hentikan
+            }
+        }
+    }
+    p_expect(p, 31, "diharapkan ')'")
+    p_expect(p, 5, "diharapkan 'hasil'")
+    daftar_teks_ubah(p.last_origin_box, 0, "")
+    buat ret_ty = p_parse_type(p)
+    buat ret_origin = daftar_teks_ambil(p.last_origin_box, 0)
+    buat body = p_parse_block(p)
+    daftar_teks_tambah(p.ast.func_names, fname)
+    daftar_i32_tambah(p.ast.func_param_names, pnames)
+    daftar_i32_tambah(p.ast.func_param_types, ptypes)
+    daftar_i32_tambah(p.ast.func_ret_types, ret_ty)
+    daftar_i32_tambah(p.ast.func_bodies, body)
+    daftar_teks_tambah(p.ast.func_files, p.file_path)
+    daftar_teks_tambah(p.ast.func_ret_origins, ret_origin)
+}
+
+fungsi parse_file_into(lex: LexResult, ast: Ast, imports_out: i32, file_path: teks) hasil void {
+    buat pos_box = daftar_i32_buat()
+    daftar_i32_tambah(pos_box, 0)
+    buat origin_box = daftar_teks_buat()
+    daftar_teks_tambah(origin_box, "")
+    buat p = Parser {
+        kinds: lex.kinds,
+        texts: lex.texts,
+        lines: lex.lines,
+        pos_box: pos_box,
+        ast: ast,
+        file_path: file_path,
+        last_origin_box: origin_box,
+    }
+    selama p_peek(p) == 24 {
+        daftar_teks_tambah(imports_out, p_parse_import(p))
+    }
+    selama p_peek(p) != 99 {
+        buat k = p_peek(p)
+        jika k == 23 {
+            p_parse_struct(p)
+        } jika tidak {
+            jika k == 4 {
+                p_parse_function(p)
+            } jika tidak {
+                p_err(p, teks_gabung("deklarasi tingkat atas tidak dikenal: ", p_text(p)))
+                p_advance(p)
+            }
+        }
+    }
+}
+
+fungsi parse_program(lex: LexResult) hasil Ast {
+    buat ast = ast_baru()
+    buat imps = daftar_teks_buat()
+    parse_file_into(lex, ast, imps, "<mem>")
+    kembalikan ast
+}

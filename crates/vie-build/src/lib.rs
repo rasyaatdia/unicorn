@@ -13,6 +13,7 @@ pub struct Project {
     pub mode: String,
     pub output_directory: String,
     pub source: PathBuf,
+    pub dependencies: BTreeMap<String, String>,
 }
 #[derive(Debug)]
 pub struct ConfigError(pub String);
@@ -96,6 +97,16 @@ impl Project {
                 source.display()
             )));
         }
+        let dependencies: BTreeMap<String, String> = values
+            .iter()
+            .filter_map(|(k, v)| {
+                k.strip_prefix("dependencies.")
+                    .map(|n| (n.to_owned(), v.clone()))
+            })
+            .collect();
+        for requirement in dependencies.values() {
+            vie_package::VersionReq::parse(requirement).map_err(|e| ConfigError(e.to_string()))?;
+        }
         Ok(Self {
             root,
             name,
@@ -105,6 +116,7 @@ impl Project {
             mode,
             output_directory,
             source,
+            dependencies,
         })
     }
     pub fn output(&self) -> PathBuf {
@@ -126,7 +138,10 @@ fn parse(text: &str) -> Result<BTreeMap<String, String>, ConfigError> {
         }
         if line.starts_with('[') && line.ends_with(']') {
             section = line[1..line.len() - 1].trim().to_owned();
-            if !matches!(section.as_str(), "project" | "build" | "output") {
+            if !matches!(
+                section.as_str(),
+                "project" | "build" | "output" | "dependencies"
+            ) {
                 return Err(ConfigError(format!(
                     "section tidak dikenal di baris {}: {section}",
                     i + 1
@@ -145,6 +160,12 @@ fn parse(text: &str) -> Result<BTreeMap<String, String>, ConfigError> {
             "project" => matches!(k.trim(), "name" | "version" | "edition"),
             "build" => matches!(k.trim(), "target" | "mode"),
             "output" => k.trim() == "directory",
+            "dependencies" => {
+                let n = k.trim();
+                !n.is_empty()
+                    && n.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+            }
             _ => false,
         };
         if !allowed {
@@ -187,6 +208,145 @@ pub fn load_sources(entry: &Path, root: &Path) -> Result<vie_syntax::Program, Co
     visit(&entry, &root, &mut seen, &mut merged)?;
     merged.ok_or_else(|| ConfigError("graph source kosong".into()))
 }
+/// Loads project sources and packages from a VPM cache verified by `vie.lock`.
+pub fn load_project_sources(
+    project: &Project,
+    cache: &Path,
+) -> Result<vie_syntax::Program, ConfigError> {
+    use std::collections::BTreeMap;
+    let lock_path = project.root.join("vie.lock");
+    let lock = vie_package::Lockfile::parse(
+        &std::fs::read_to_string(&lock_path)
+            .map_err(|e| ConfigError(format!("dependency project memerlukan vie.lock: {e}")))?,
+    )
+    .map_err(|e| ConfigError(e.to_string()))?;
+    let mut packages = BTreeMap::new();
+    for package in &lock.packages {
+        let root = cache.join(&package.name).join(package.version.to_string());
+        let root = root
+            .canonicalize()
+            .map_err(|e| ConfigError(format!("cache package tidak ditemukan: {e}")))?;
+        let actual = vie_package::tree_hash(&root).map_err(|e| ConfigError(e.to_string()))?;
+        if actual != package.checksum {
+            return Err(ConfigError(format!(
+                "integrity cache gagal {}@{}",
+                package.name, package.version
+            )));
+        }
+        let metadata =
+            vie_package::Metadata::read(&root).map_err(|e| ConfigError(e.to_string()))?;
+        packages.insert(
+            package.name.clone(),
+            (root.clone(), root.join(metadata.entry)),
+        );
+    }
+    for (name, requirement) in &project.dependencies {
+        let Some((_, entry)) = packages.get(name) else {
+            return Err(ConfigError(format!(
+                "vie.lock tidak mencakup dependency {name}"
+            )));
+        };
+        let metadata_root = entry
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| ConfigError("path package cache tidak valid".into()))?;
+        let metadata =
+            vie_package::Metadata::read(metadata_root).map_err(|e| ConfigError(e.to_string()))?;
+        let requirement =
+            vie_package::VersionReq::parse(requirement).map_err(|e| ConfigError(e.to_string()))?;
+        if !requirement.matches(metadata.version) {
+            return Err(ConfigError(format!(
+                "versi cache {}@{} tidak memenuhi manifest",
+                name, metadata.version
+            )));
+        }
+    }
+    let root = project
+        .root
+        .join("src")
+        .canonicalize()
+        .map_err(|e| ConfigError(e.to_string()))?;
+    let entry = project
+        .source
+        .canonicalize()
+        .map_err(|e| ConfigError(e.to_string()))?;
+    let mut seen = std::collections::HashSet::new();
+    let mut merged = None;
+    visit_packages(&entry, &root, &packages, &mut seen, &mut merged)?;
+    merged.ok_or_else(|| ConfigError("graph source kosong".into()))
+}
+fn visit_packages(
+    path: &Path,
+    root: &Path,
+    packages: &BTreeMap<String, (PathBuf, PathBuf)>,
+    seen: &mut std::collections::HashSet<PathBuf>,
+    merged: &mut Option<vie_syntax::Program>,
+) -> Result<(), ConfigError> {
+    let path = path
+        .canonicalize()
+        .map_err(|e| ConfigError(format!("source tidak ditemukan {}: {e}", path.display())))?;
+    if !path.starts_with(root) && !packages.values().any(|(r, _)| path.starts_with(r)) {
+        return Err(ConfigError(format!(
+            "import keluar dari source/cache yang diizinkan: {}",
+            path.display()
+        )));
+    }
+    if !seen.insert(path.clone()) {
+        return Ok(());
+    }
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| ConfigError(format!("gagal membaca {}: {e}", path.display())))?;
+    let mut parsed =
+        vie_syntax::parse(&text).map_err(|e| ConfigError(format!("{}: {e}", path.display())))?;
+    let imports = std::mem::take(&mut parsed.imports);
+    if let Some(graph) = merged.as_mut() {
+        graph.structs.extend(parsed.structs);
+        graph.functions.extend(parsed.functions)
+    } else {
+        *merged = Some(parsed)
+    }
+    for import in imports {
+        if matches!(import.as_str(), "mtk" | "streaming") {
+            continue;
+        }
+        if let Some((pkg, entry)) = packages.get(&import) {
+            visit_packages(entry, pkg, packages, seen, merged)?;
+            continue;
+        }
+        let candidate = if import.contains('/') || import.ends_with(".un") {
+            PathBuf::from(&import)
+        } else {
+            let mut p = PathBuf::new();
+            for part in import.split('.') {
+                if part.is_empty() || part == ".." {
+                    return Err(ConfigError(format!("nama modul tidak aman: {import}")));
+                }
+                p.push(part)
+            }
+            p.set_extension("un");
+            p
+        };
+        if candidate.is_absolute()
+            || candidate
+                .components()
+                .any(|c| matches!(c, std::path::Component::ParentDir))
+        {
+            return Err(ConfigError(format!("import harus relatif: {import}")));
+        }
+        let child = path.parent().unwrap_or(root).join(candidate);
+        let allowed = if path.starts_with(root) {
+            root
+        } else {
+            packages
+                .values()
+                .find(|(r, _)| path.starts_with(r))
+                .map(|(r, _)| r.as_path())
+                .unwrap_or(root)
+        };
+        visit_packages(&child, allowed, packages, seen, merged)?;
+    }
+    Ok(())
+}
 fn visit(
     path: &Path,
     root: &Path,
@@ -211,6 +371,7 @@ fn visit(
         vie_syntax::parse(&text).map_err(|e| ConfigError(format!("{}: {e}", path.display())))?;
     let imports = std::mem::take(&mut parsed.imports);
     if let Some(graph) = merged.as_mut() {
+        graph.structs.extend(parsed.structs);
         graph.functions.extend(parsed.functions);
     } else {
         *merged = Some(parsed);
@@ -267,6 +428,7 @@ mode = "debug"
         std::fs::write(d.join("src/main.un"), "fungsi utama() hasil void {}").unwrap();
         let p = Project::load(&d).unwrap();
         assert_eq!(p.name, "demo");
+        assert_eq!(p.target, "host");
         assert_eq!(p.output(), d.join("build/demo"));
         let _ = std::fs::remove_dir_all(d);
     }
@@ -312,6 +474,100 @@ mode = "debug"
             let _ = std::fs::remove_dir_all(d);
         }
     }
+    #[test]
+    fn vpm_project_resolves_loads_and_rejects_tampered_cached_package() {
+        let d = std::env::temp_dir().join(format!(
+            "vie-vpm-project-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let package = d.join("package");
+        let project_root = d.join("project");
+        let registry = d.join("registry");
+        let cache = project_root.join(".vie/packages");
+        std::fs::create_dir_all(package.join("src")).unwrap();
+        std::fs::create_dir_all(project_root.join("src")).unwrap();
+        std::fs::write(
+            package.join("package.vmd"),
+            "[crate]\nname = \"sapaan\"\nversion = \"1.2.0\"\nentry = \"src/lib.un\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            package.join("src/lib.un"),
+            "fungsi salam() hasil i32 { kembalikan 42 }\n",
+        )
+        .unwrap();
+        std::fs::write(
+            project_root.join("project.vie"),
+            "[project]\nname = \"app\"\n[dependencies]\nsapaan = \"^1.0.0\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            project_root.join("src/main.un"),
+            "masukan <sapaan>\nfungsi utama() hasil void { vout(salam()) }\n",
+        )
+        .unwrap();
+        vie_package::publish(&package, &registry).unwrap();
+        let project = Project::load(&project_root).unwrap();
+        let first = vie_package::resolve(&project.dependencies, &registry).unwrap();
+        let second = vie_package::resolve(&project.dependencies, &registry).unwrap();
+        assert_eq!(first, second);
+        vie_package::write_lock(&project_root.join("vie.lock"), &first).unwrap();
+        let lock_text = std::fs::read_to_string(project_root.join("vie.lock")).unwrap();
+        vie_package::validate_lock(&first, &registry, &project.dependencies).unwrap();
+        vie_package::install_locked(&first, &registry, &cache).unwrap();
+        let graph = load_project_sources(&project, &cache).unwrap();
+        assert_eq!(graph.functions.len(), 2);
+        let cached_source = cache.join("sapaan/1.2.0/src/lib.un");
+        std::fs::write(
+            &cached_source,
+            "fungsi salam() hasil i32 { kembalikan 0 }\n",
+        )
+        .unwrap();
+        assert!(
+            load_project_sources(&project, &cache)
+                .unwrap_err()
+                .0
+                .contains("integrity cache gagal")
+        );
+        assert_eq!(
+            std::fs::read_to_string(project_root.join("vie.lock")).unwrap(),
+            lock_text
+        );
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn project_target_defaults_to_host_when_omitted() {
+        let d = std::env::temp_dir().join(format!(
+            "vie-project-default-target-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(d.join("src")).unwrap();
+        std::fs::write(
+            d.join("project.vie"),
+            r#"[project]
+name = "default_target"
+[build]
+mode = "debug"
+"#,
+        )
+        .unwrap();
+        std::fs::write(d.join("src/main.un"), "fungsi utama() hasil void {}").unwrap();
+
+        let project = Project::load(&d).unwrap();
+        assert_eq!(project.target, "host");
+
+        let _ = std::fs::remove_dir_all(d);
+    }
+
     #[test]
     fn cross_target_is_rejected() {
         let d = std::env::temp_dir().join(format!("vie-project-cross-{}", std::process::id()));

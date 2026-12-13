@@ -1,0 +1,22 @@
+struktur PapanBersama {
+    acuan: rujukan<i32>,
+}
+
+struktur PapanEksklusif {
+    acuan: rujukan_eksklusif<i32>,
+}
+
+fungsi utama() hasil void {
+    ubah pemilik = 41
+    jika benar {
+        buat papan: PapanBersama = PapanBersama { acuan: vpin pemilik }
+        vout(*papan.acuan)
+    } jika tidak {}
+    jika benar {
+        ubah papan: PapanEksklusif = PapanEksklusif { acuan: vpinm pemilik }
+        vout(*papan.acuan)
+        ubah pindah: PapanEksklusif = vlih papan
+        pindah.acuan = 42
+    } jika tidak {}
+    vout(pemilik)
+}

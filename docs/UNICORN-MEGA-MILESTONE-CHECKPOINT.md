@@ -1,5 +1,7 @@
 # Unicorn mega-milestone checkpoint
 
+> **Status self-hosting terkini, 2026-12-13:** Tabel dan fase awal di bawah adalah rekaman checkpoint historis. Bootstrap dasar Stage 1→2→3 sekarang terbukti; reproduksi segar menghasilkan LLVM IR Stage 2/3 identik. CLI produksi `vie` dan jalur normal masih Rust, Stage 1 masih memakai bootstrap Rust, dan self-hosting penuh belum selesai. Lihat [`UNICORN-SELF-HOSTING-STAGE2.md`](UNICORN-SELF-HOSTING-STAGE2.md).
+
 ## Phase 0 — baseline and repository governance
 
 Baseline date: 2026-12-11. Root commit: `475336f1bdd1aa8c004a589747023e821cc97f5b`. This commit records the workspace as found, plus a protective `.gitignore`; historical audit documents and mutation archives are preserved. It contains 119 files and 29,570 inserted lines. Initial tree was clean after commit; this is a real Git baseline, not a claim that the pre-init workspace came from a clean checkout.
@@ -24,7 +26,7 @@ Baseline date: 2026-12-11. Root commit: `475336f1bdd1aa8c004a589747023e821cc97f5
 - Current source-feature subset and exact feature denominator are **not yet frozen**. Existing `VERIFICATION_CONTRACT.toml` is P2.6-oriented and lacks stable feature/test/case/mutation records for this milestone.
 - Git baseline commit verified by `git rev-parse`; clean working tree verified immediately after commit. Rust baseline: 1.99.1; Cargo: 1.99.1; host `aarch64-linux-android`.
 
-## Phase progress — snapshot awal sebelum implementasi checkpoint 98b8718
+## Phase progress — snapshot awal sebelum implementasi checkpoint 98b8718 (historical baseline)
 
 | Phase | Status | Checkpoint |
 |---|---|---|
@@ -58,14 +60,14 @@ Bagian phase awal di atas dipertahankan sebagai rekaman kondisi sebelum implemen
 |---|---|---|
 | 0. Baseline/governance | PASS | Baseline/root, phase 0, and contract commits recorded above; repo was initialized during this work, no upstream clean checkout claimed. |
 | 1. Verification contract | PARTIAL | v2 contract has 45 feature records, 997 manifest rows, 1,309 oracle evidence count, 45 mutation records, six gates and 16 cleanup/place categories. Structural feature mappings are aggregate, not one isolated test per feature. |
-| 2. Perify completion | PARTIAL | Added 340 individual owner/root-place/loan outcomes; fixed move-then-borrow false acceptance; 8 cleanup CFG remain bounded and projection grammar is absent. |
+| 2. Perify completion | PARTIAL | Added 340 individual owner/root-place/loan outcomes; fixed move-then-borrow false acceptance; 8 cleanup CFG remain bounded; Struct field read/write paths now reach AST/HIR Perify CFG while field-level loans and partial moves remain unsupported. |
 | 3. Independent oracle | PARTIAL | Path/sequence reference implementation and own state; no production transfer call. Shared language contract/solver comparison premises remain; bounded domain does not prove universal completeness. |
 | 4. AST/HIR equivalence | PARTIAL | 997 manifest cases validated; 27 pipeline tests; 12 old diagnostic-code variances resolved by source-location priority. Zero unexplained mismatch/false acceptance/false rejection in recorded corpus only. |
 | 5. Mutation testing | PARTIAL | 45/45 mutants rerun on current compiler source after backend reproducibility fix: 18 baseline, 10 place, 9 reborrow, 8 cleanup; 45 KILLED, 0 SURVIVED/INVALID/EQUIVALENT/HARNESS_ERROR. P2.5/P2.6 archives retained. |
 | 6. HIR production migration | BLOCKED | Default `compile()` still selects AST semantic and Perify decisions. No promotion. |
 | 7. Strict HIR/no fallback | PARTIAL | `strict-hir` wired through compiler and CLI; AST semantic checker, AST Perify entry/CFG builder, and shadow comparator are cfg-excluded. Strict test runs parse→HIR verifier/Perify→HIR fold→LLVM→native. Shared solver/frontend and AST compatibility code remain compiled; strict mode is opt-in, not production default. |
 | 8. Compiler stabilization | PARTIAL | Default workspace, fmt, clippy pass; strict native and Android host smoke pass. Broader malformed-input fuzzing, dependency/security review, and HIR-default CLI compatibility are open. |
-| 9. Self-host readiness | PARTIAL | Capability inventory and bootstrap-repeat design documented. No compiler source in Unicorn or self-build yet; struct, general collection and file-I/O needs are gaps. |
+| 9. Self-host readiness (snapshot checkpoint) | PARTIAL | Pada snapshot tersebut belum ada self-build; lihat koreksi 2026-12-13 di awal dokumen. Bootstrap dasar kini terbukti, tetapi full self-hosting belum selesai. |
 | 10. Multi-target | PARTIAL | Android AArch64 host smoke only. Other architecture/OS triples, ABI, linker and runtime portability are not verified. |
 | 11. Final quality gates | PASS_HOST | `cargo test --workspace`: 112; strict workspace tests: 44; fmt/clippy and strict clippy pass; oracle/contract/source audits pass; `vie doctor` + sample run pass on Android AArch64 host. No cross-target smoke claim. |
 | 12. Final documentation | PASS | Purpose, contract, Perify reports, strict mode, stabilization, self-host, multi-target, reproducibility and checkpoint updated/created. Historical audit docs retained and current updates appended. |

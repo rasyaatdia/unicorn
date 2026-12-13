@@ -1,0 +1,909 @@
+// Codegen LLVM IR untuk compiler Unicorn self-hosted (Stage 2).
+
+struktur Codegen {
+    ast: Ast,
+    out: i32,
+    strs: i32,
+    next_id: i32,
+    var_names: i32,
+    var_ptrs: i32,
+    var_types: i32,
+    loop_cond: i32,
+    loop_end: i32,
+    loop_depth: i32,
+    term_box: i32,
+    cur_ret_ty: i32,
+    uses_builtins: i32,
+    uses_argv: i32,
+    err_box: i32,
+}
+
+struktur Val {
+    reg: teks,
+    ty: i32,
+}
+
+fungsi cg_err(cg: Codegen, msg: teks) hasil void {
+    verr(teks_gabung("Codegen: ", msg))
+    buat c = daftar_i32_ambil(cg.err_box, 0)
+    daftar_i32_ubah(cg.err_box, 0, c + 1)
+}
+
+fungsi cg_id(cg: Codegen) hasil teks {
+    buat n = daftar_i32_ambil(cg.next_id, 0)
+    daftar_i32_ubah(cg.next_id, 0, n + 1)
+    kembalikan teks_gabung("%v", i32_ke_teks(n))
+}
+
+fungsi cg_lbl(cg: Codegen) hasil teks {
+    buat n = daftar_i32_ambil(cg.next_id, 0)
+    daftar_i32_ubah(cg.next_id, 0, n + 1)
+    kembalikan teks_gabung("L", i32_ke_teks(n))
+}
+
+fungsi cg_emit(cg: Codegen, line: teks) hasil void {
+    daftar_teks_tambah(cg.out, line)
+    daftar_teks_tambah(cg.out, "\n")
+}
+
+fungsi cg_is_term(cg: Codegen) hasil bool {
+    kembalikan daftar_i32_ambil(cg.term_box, 0) == 1
+}
+
+fungsi cg_set_term(cg: Codegen, v: i32) hasil void {
+    daftar_i32_ubah(cg.term_box, 0, v)
+}
+
+fungsi cg_llty(ast: Ast, ty: i32) hasil teks {
+    jika ty == 1 || ty == 6 { kembalikan "i32" }
+    jika ty == 2 { kembalikan "i1" }
+    jika ty == 3 { kembalikan "ptr" }
+    jika ty == 5 { kembalikan "i64" }
+    jika ty >= 1000 { kembalikan "ptr" }
+    jika ty >= 100 {
+        buat sidx = ty - 100
+        kembalikan teks_gabung("%struct.", daftar_teks_ambil(ast.struct_names, sidx))
+    }
+    kembalikan "void"
+}
+
+fungsi cg_hex_digit(v: i32) hasil teks {
+    jika v < 10 { kembalikan i32_ke_teks(v) }
+    jika v == 10 { kembalikan "A" }
+    jika v == 11 { kembalikan "B" }
+    jika v == 12 { kembalikan "C" }
+    jika v == 13 { kembalikan "D" }
+    jika v == 14 { kembalikan "E" }
+    kembalikan "F"
+}
+
+fungsi cg_escape_llvm(s: teks) hasil teks {
+    buat parts = daftar_teks_buat()
+    buat len = teks_panjang(s)
+    ubah i = 0
+    selama i < len {
+        buat b = teks_byte(s, i)
+        buat is_safe = (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 32 || b == 46 || b == 44 || b == 33 || b == 45 || b == 95
+        jika is_safe {
+            daftar_teks_tambah(parts, byte_ke_teks(b))
+        } jika tidak {
+            buat hi = b / 16
+            buat lo = b % 16
+            daftar_teks_tambah(parts, "\\")
+            daftar_teks_tambah(parts, cg_hex_digit(hi))
+            daftar_teks_tambah(parts, cg_hex_digit(lo))
+        }
+        i = i + 1
+    }
+    kembalikan daftar_teks_gabung(parts)
+}
+
+fungsi cg_intern_str(cg: Codegen, s: teks) hasil teks {
+    buat idx = daftar_teks_panjang(cg.strs)
+    daftar_teks_tambah(cg.strs, s)
+    buat len = teks_panjang(s) + 1
+    buat r = cg_id(cg)
+    buat gname = teks_gabung("@.str", i32_ke_teks(idx))
+    buat ty_s = teks_gabung("[", teks_gabung(i32_ke_teks(len), " x i8]"))
+    cg_emit(cg, teks_gabung("  ", teks_gabung(r, teks_gabung(" = getelementptr inbounds ", teks_gabung(ty_s, teks_gabung(", ptr ", teks_gabung(gname, ", i32 0, i32 0")))))))
+    kembalikan r
+}
+
+fungsi cg_find_var(cg: Codegen, name: teks) hasil i32 {
+    ubah i = daftar_teks_panjang(cg.var_names) - 1
+    selama i >= 0 {
+        buat vn = daftar_teks_ambil(cg.var_names, i)
+        jika !teks_sama(vn, "") && teks_sama(vn, name) {
+            kembalikan i
+        }
+        i = i - 1
+    }
+    kembalikan -1
+}
+
+fungsi cg_find_func(cg: Codegen, name: teks) hasil i32 {
+    buat n = daftar_teks_panjang(cg.ast.func_names)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(cg.ast.func_names, i), name) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi cg_find_struct(ast: Ast, name: teks) hasil i32 {
+    buat n = daftar_teks_panjang(ast.struct_names)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(ast.struct_names, i), name) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi cg_find_field(ast: Ast, sidx: i32, fname: teks) hasil i32 {
+    buat fnames = daftar_i32_ambil(ast.struct_field_names, sidx)
+    jika fnames < 0 { kembalikan -1 }
+    buat n = daftar_teks_panjang(fnames)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(fnames, i), fname) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
+    buat kind = daftar_i32_ambil(cg.ast.node_kind, id)
+    buat a = daftar_i32_ambil(cg.ast.node_a, id)
+    buat b = daftar_i32_ambil(cg.ast.node_b, id)
+    buat c = daftar_i32_ambil(cg.ast.node_c, id)
+    buat s = daftar_teks_ambil(cg.ast.node_s, id)
+
+    jika kind == 1 {
+        kembalikan Val { reg: i32_ke_teks(a), ty: 1 }
+    }
+    jika kind == 2 {
+        kembalikan Val { reg: i32_ke_teks(a), ty: 2 }
+    }
+    jika kind == 3 {
+        buat ptr_r = cg_intern_str(cg, s)
+        kembalikan Val { reg: ptr_r, ty: 3 }
+    }
+    jika kind == 4 {
+        buat vi = cg_find_var(cg, s)
+        jika vi < 0 {
+            cg_err(cg, teks_gabung("variabel tidak ditemukan: ", s))
+            kembalikan Val { reg: "0", ty: 1 }
+        }
+        buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+        buat vty = daftar_i32_ambil(cg.var_types, vi)
+        buat res = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = load ", teks_gabung(cg_llty(cg.ast, vty), teks_gabung(", ptr ", vptr))))))
+        kembalikan Val { reg: res, ty: vty }
+    }
+    jika kind == 5 {
+        buat fi = cg_find_func(cg, s)
+        jika fi >= 0 {
+            buat ptypes = daftar_i32_ambil(cg.ast.func_param_types, fi)
+            buat ret_ty = daftar_i32_ambil(cg.ast.func_ret_types, fi)
+            buat argc = daftar_i32_panjang(a)
+            buat arg_parts = daftar_teks_buat()
+            ubah i = 0
+            selama i < argc {
+                buat arg_v = cg_expr(cg, daftar_i32_ambil(a, i))
+                buat pty = daftar_i32_ambil(ptypes, i)
+                jika i > 0 { daftar_teks_tambah(arg_parts, ", ") }
+                daftar_teks_tambah(arg_parts, cg_llty(cg.ast, pty))
+                daftar_teks_tambah(arg_parts, " ")
+                daftar_teks_tambah(arg_parts, arg_v.reg)
+                i = i + 1
+            }
+            buat arg_str = daftar_teks_gabung(arg_parts)
+            jika ret_ty == 4 {
+                cg_emit(cg, teks_gabung("  call void @vie_", teks_gabung(s, teks_gabung("(", teks_gabung(arg_str, ")")))))
+                kembalikan Val { reg: "0", ty: 4 }
+            }
+            buat res = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = call ", teks_gabung(cg_llty(cg.ast, ret_ty), teks_gabung(" @vie_", teks_gabung(s, teks_gabung("(", teks_gabung(arg_str, ")")))))))))
+            kembalikan Val { reg: res, ty: ret_ty }
+        }
+        buat b_ret = cg_builtin_ret_ty(s)
+        jika b_ret > 0 {
+            daftar_i32_ubah(cg.uses_builtins, 0, 1)
+            jika cg_builtin_is_argv(s) {
+                daftar_i32_ubah(cg.uses_argv, 0, 1)
+            }
+            buat argc = daftar_i32_panjang(a)
+            buat arg_parts = daftar_teks_buat()
+            ubah i = 0
+            selama i < argc {
+                buat arg_v = cg_expr(cg, daftar_i32_ambil(a, i))
+                jika i > 0 { daftar_teks_tambah(arg_parts, ", ") }
+                daftar_teks_tambah(arg_parts, cg_llty(cg.ast, arg_v.ty))
+                daftar_teks_tambah(arg_parts, " ")
+                daftar_teks_tambah(arg_parts, arg_v.reg)
+                i = i + 1
+            }
+            buat arg_str = daftar_teks_gabung(arg_parts)
+            jika b_ret == 4 {
+                cg_emit(cg, teks_gabung("  call void @vie_", teks_gabung(s, teks_gabung("(", teks_gabung(arg_str, ")")))))
+                kembalikan Val { reg: "0", ty: 4 }
+            }
+            buat res = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = call ", teks_gabung(cg_llty(cg.ast, b_ret), teks_gabung(" @vie_", teks_gabung(s, teks_gabung("(", teks_gabung(arg_str, ")")))))))))
+            kembalikan Val { reg: res, ty: b_ret }
+        }
+        cg_err(cg, teks_gabung("fungsi tidak ditemukan: ", s))
+        kembalikan Val { reg: "0", ty: 1 }
+    }
+    jika kind == 6 {
+        buat v = cg_expr(cg, b)
+        jika a == 43 {
+            ubah inner_ty = v.ty
+            jika inner_ty >= 2000 {
+                inner_ty = inner_ty - 2000
+            } jika tidak {
+                jika inner_ty >= 1000 {
+                    inner_ty = inner_ty - 1000
+                }
+            }
+            buat res = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = load ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(", ptr ", v.reg))))))
+            kembalikan Val { reg: res, ty: inner_ty }
+        }
+        buat res = cg_id(cg)
+        jika a == 42 {
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = sub ", teks_gabung(cg_llty(cg.ast, v.ty), teks_gabung(" 0, ", v.reg))))))
+            kembalikan Val { reg: res, ty: v.ty }
+        }
+        cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = xor i1 ", teks_gabung(v.reg, ", true")))))
+        kembalikan Val { reg: res, ty: 2 }
+    }
+    jika kind == 7 {
+        // Short-circuit && (52) dan || (53)
+        jika a == 52 {
+            buat sc_ptr = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(sc_ptr, " = alloca i1")))
+            buat lv = cg_expr(cg, b)
+            buat rhs_l = cg_lbl(cg)
+            buat false_l = cg_lbl(cg)
+            buat end_l = cg_lbl(cg)
+            cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(lv.reg, teks_gabung(", label %", teks_gabung(rhs_l, teks_gabung(", label %", false_l))))))
+            cg_emit(cg, teks_gabung(rhs_l, ":"))
+            buat rv = cg_expr(cg, c)
+            cg_emit(cg, teks_gabung("  store i1 ", teks_gabung(rv.reg, teks_gabung(", ptr ", sc_ptr))))
+            cg_emit(cg, teks_gabung("  br label %", end_l))
+            cg_emit(cg, teks_gabung(false_l, ":"))
+            cg_emit(cg, teks_gabung("  store i1 0, ptr ", sc_ptr))
+            cg_emit(cg, teks_gabung("  br label %", end_l))
+            cg_emit(cg, teks_gabung(end_l, ":"))
+            buat res = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = load i1, ptr ", sc_ptr))))
+            kembalikan Val { reg: res, ty: 2 }
+        }
+        jika a == 53 {
+            buat sc_ptr = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(sc_ptr, " = alloca i1")))
+            buat lv = cg_expr(cg, b)
+            buat true_l = cg_lbl(cg)
+            buat rhs_l = cg_lbl(cg)
+            buat end_l = cg_lbl(cg)
+            cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(lv.reg, teks_gabung(", label %", teks_gabung(true_l, teks_gabung(", label %", rhs_l))))))
+            cg_emit(cg, teks_gabung(true_l, ":"))
+            cg_emit(cg, teks_gabung("  store i1 1, ptr ", sc_ptr))
+            cg_emit(cg, teks_gabung("  br label %", end_l))
+            cg_emit(cg, teks_gabung(rhs_l, ":"))
+            buat rv = cg_expr(cg, c)
+            cg_emit(cg, teks_gabung("  store i1 ", teks_gabung(rv.reg, teks_gabung(", ptr ", sc_ptr))))
+            cg_emit(cg, teks_gabung("  br label %", end_l))
+            cg_emit(cg, teks_gabung(end_l, ":"))
+            buat res = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = load i1, ptr ", sc_ptr))))
+            kembalikan Val { reg: res, ty: 2 }
+        }
+        buat lv = cg_expr(cg, b)
+        buat rv = cg_expr(cg, c)
+        buat res = cg_id(cg)
+        ubah op_str = "add"
+        ubah res_ty = lv.ty
+        jika a == 41 { op_str = "add" }
+        jika a == 42 { op_str = "sub" }
+        jika a == 43 { op_str = "mul" }
+        jika a == 44 { op_str = "sdiv" }
+        jika a == 45 { op_str = "srem" }
+        jika a >= 46 && a <= 51 {
+            ubah pred = "eq"
+            jika a == 46 { pred = "eq" }
+            jika a == 47 { pred = "ne" }
+            jika a == 48 { pred = "slt" }
+            jika a == 49 { pred = "sle" }
+            jika a == 50 { pred = "sgt" }
+            jika a == 51 { pred = "sge" }
+            cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = icmp ", teks_gabung(pred, teks_gabung(" ", teks_gabung(cg_llty(cg.ast, lv.ty), teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))))
+            kembalikan Val { reg: res, ty: 2 }
+        }
+        cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(op_str, teks_gabung(" ", teks_gabung(cg_llty(cg.ast, lv.ty), teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))))
+        kembalikan Val { reg: res, ty: res_ty }
+    }
+    jika kind == 8 {
+        buat sidx = cg_find_struct(cg.ast, s)
+        jika sidx < 0 || daftar_i32_ambil(cg.ast.struct_field_names, sidx) < 0 {
+            cg_err(cg, teks_gabung("struktur tidak didefinisikan: ", s))
+            kembalikan Val { reg: "0", ty: 1 }
+        }
+        buat sty = 100 + sidx
+        buat s_ll = cg_llty(cg.ast, sty)
+        buat ftypes = daftar_i32_ambil(cg.ast.struct_field_types, sidx)
+        // Evaluasi field sesuai urutan source (kiri ke kanan)
+        buat nf = daftar_teks_panjang(a)
+        buat eval_regs = daftar_teks_buat()
+        buat eval_idxs = daftar_i32_buat()
+        buat eval_tys = daftar_i32_buat()
+        ubah i = 0
+        selama i < nf {
+            buat fname = daftar_teks_ambil(a, i)
+            buat fexpr = daftar_i32_ambil(b, i)
+            buat fval = cg_expr(cg, fexpr)
+            buat fidx = cg_find_field(cg.ast, sidx, fname)
+            jika fidx < 0 {
+                cg_err(cg, teks_gabung("field tidak dikenal pada struktur ", teks_gabung(s, teks_gabung(": ", fname))))
+                kembalikan Val { reg: "0", ty: 1 }
+            }
+            daftar_teks_tambah(eval_regs, fval.reg)
+            daftar_i32_tambah(eval_idxs, fidx)
+            daftar_i32_tambah(eval_tys, daftar_i32_ambil(ftypes, fidx))
+            i = i + 1
+        }
+        ubah cur = "undef"
+        i = 0
+        selama i < nf {
+            buat nxt = cg_id(cg)
+            buat fidx = daftar_i32_ambil(eval_idxs, i)
+            buat fty = daftar_i32_ambil(eval_tys, i)
+            buat freg = daftar_teks_ambil(eval_regs, i)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(nxt, teks_gabung(" = insertvalue ", teks_gabung(s_ll, teks_gabung(" ", teks_gabung(cur, teks_gabung(", ", teks_gabung(cg_llty(cg.ast, fty), teks_gabung(" ", teks_gabung(freg, teks_gabung(", ", i32_ke_teks(fidx)))))))))))))
+            cur = nxt
+            i = i + 1
+        }
+        kembalikan Val { reg: cur, ty: sty }
+    }
+    jika kind == 9 {
+        buat base = cg_expr(cg, a)
+        jika base.ty < 100 {
+            cg_err(cg, teks_gabung("akses field pada tipe non-struktur: ", s))
+            kembalikan Val { reg: "0", ty: 1 }
+        }
+        buat sidx = base.ty - 100
+        buat fidx = cg_find_field(cg.ast, sidx, s)
+        jika fidx < 0 {
+            cg_err(cg, teks_gabung("field tidak ditemukan: ", s))
+            kembalikan Val { reg: "0", ty: 1 }
+        }
+        buat ftypes = daftar_i32_ambil(cg.ast.struct_field_types, sidx)
+        buat fty = daftar_i32_ambil(ftypes, fidx)
+        buat res = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = extractvalue ", teks_gabung(cg_llty(cg.ast, base.ty), teks_gabung(" ", teks_gabung(base.reg, teks_gabung(", ", i32_ke_teks(fidx)))))))))
+        kembalikan Val { reg: res, ty: fty }
+    }
+    jika kind == 10 || kind == 11 {
+        ubah ref_base = 1000
+        jika kind == 11 { ref_base = 2000 }
+        buat akind = daftar_i32_ambil(cg.ast.node_kind, a)
+        jika akind == 4 {
+            buat aname = daftar_teks_ambil(cg.ast.node_s, a)
+            buat vi = cg_find_var(cg, aname)
+            jika vi >= 0 {
+                buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+                buat vty = daftar_i32_ambil(cg.var_types, vi)
+                kembalikan Val { reg: vptr, ty: ref_base + vty }
+            }
+        }
+        jika akind == 9 {
+            buat base_node = daftar_i32_ambil(cg.ast.node_a, a)
+            buat fname = daftar_teks_ambil(cg.ast.node_s, a)
+            jika daftar_i32_ambil(cg.ast.node_kind, base_node) == 4 {
+                buat rname = daftar_teks_ambil(cg.ast.node_s, base_node)
+                buat vi = cg_find_var(cg, rname)
+                jika vi >= 0 {
+                    buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+                    buat vty = daftar_i32_ambil(cg.var_types, vi)
+                    jika vty >= 100 && vty < 1000 {
+                        buat sidx = vty - 100
+                        buat fidx = cg_find_field(cg.ast, sidx, fname)
+                        jika fidx >= 0 {
+                            buat ftypes = daftar_i32_ambil(cg.ast.struct_field_types, sidx)
+                            buat fty = daftar_i32_ambil(ftypes, fidx)
+                            buat fptr = cg_id(cg)
+                            cg_emit(cg, teks_gabung("  ", teks_gabung(fptr, teks_gabung(" = getelementptr inbounds ", teks_gabung(cg_llty(cg.ast, vty), teks_gabung(", ptr ", teks_gabung(vptr, teks_gabung(", i32 0, i32 ", i32_ke_teks(fidx)))))))))
+                            kembalikan Val { reg: fptr, ty: ref_base + fty }
+                        }
+                    }
+                }
+            }
+        }
+        buat av = cg_expr(cg, a)
+        jika av.ty >= 1000 {
+            ubah inner_ty = av.ty
+            jika inner_ty >= 2000 { inner_ty = inner_ty - 2000 }
+            jika inner_ty >= 1000 { inner_ty = inner_ty - 1000 }
+            kembalikan Val { reg: av.reg, ty: ref_base + inner_ty }
+        }
+        buat tmp = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(tmp, teks_gabung(" = alloca ", cg_llty(cg.ast, av.ty)))))
+        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, av.ty), teks_gabung(" ", teks_gabung(av.reg, teks_gabung(", ptr ", tmp))))))
+        kembalikan Val { reg: tmp, ty: ref_base + av.ty }
+    }
+    jika kind == 12 {
+        kembalikan cg_expr(cg, a)
+    }
+    kembalikan Val { reg: "0", ty: 1 }
+}
+
+fungsi cg_block(cg: Codegen, stmts: i32) hasil void {
+    buat saved_vars = daftar_teks_panjang(cg.var_names)
+    buat n = daftar_i32_panjang(stmts)
+    ubah i = 0
+    selama i < n {
+        jika cg_is_term(cg) {
+            hentikan
+        }
+        cg_stmt(cg, daftar_i32_ambil(stmts, i))
+        i = i + 1
+    }
+    buat cur_vars = daftar_teks_panjang(cg.var_names)
+    ubah k = saved_vars
+    selama k < cur_vars {
+        daftar_teks_ubah(cg.var_names, k, "")
+        k = k + 1
+    }
+}
+
+fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
+    buat kind = daftar_i32_ambil(cg.ast.node_kind, id)
+    buat a = daftar_i32_ambil(cg.ast.node_a, id)
+    buat b = daftar_i32_ambil(cg.ast.node_b, id)
+    buat c = daftar_i32_ambil(cg.ast.node_c, id)
+    buat s = daftar_teks_ambil(cg.ast.node_s, id)
+
+    jika kind == 20 {
+        buat val = cg_expr(cg, c)
+        ubah ty = b
+        jika ty == 0 { ty = val.ty }
+        buat ptr_r = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(ptr_r, teks_gabung(" = alloca ", cg_llty(cg.ast, ty)))))
+        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", ptr_r))))))
+        daftar_teks_tambah(cg.var_names, s)
+        daftar_teks_tambah(cg.var_ptrs, ptr_r)
+        daftar_i32_tambah(cg.var_types, ty)
+        kembalikan
+    }
+    jika kind == 21 {
+        buat val = cg_expr(cg, a)
+        buat vi = cg_find_var(cg, s)
+        jika vi < 0 {
+            cg_err(cg, teks_gabung("variabel tidak ditemukan saat assignment: ", s))
+            kembalikan
+        }
+        buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+        buat vty = daftar_i32_ambil(cg.var_types, vi)
+        jika vty >= 1000 && val.ty < 1000 {
+            ubah inner_ty = vty
+            jika inner_ty >= 2000 { inner_ty = inner_ty - 2000 }
+            jika inner_ty >= 1000 { inner_ty = inner_ty - 1000 }
+            buat rptr = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(rptr, teks_gabung(" = load ptr, ptr ", vptr))))
+            cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", rptr))))))
+            kembalikan
+        }
+        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, vty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", vptr))))))
+        kembalikan
+    }
+    jika kind == 30 {
+        buat val = cg_expr(cg, b)
+        buat vi = cg_find_var(cg, s)
+        jika vi < 0 {
+            cg_err(cg, teks_gabung("variabel struktur tidak ditemukan: ", s))
+            kembalikan
+        }
+        buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+        buat root_ty = daftar_i32_ambil(cg.var_types, vi)
+        ubah cur_ty = root_ty
+        buat gep_parts = daftar_teks_buat()
+        daftar_teks_tambah(gep_parts, ", i32 0")
+        buat nf = daftar_teks_panjang(a)
+        ubah fi = 0
+        selama fi < nf {
+            jika cur_ty < 100 {
+                cg_err(cg, teks_gabung("mutasi field pada non-struktur: ", s))
+                kembalikan
+            }
+            buat sidx = cur_ty - 100
+            buat fname = daftar_teks_ambil(a, fi)
+            buat fidx = cg_find_field(cg.ast, sidx, fname)
+            jika fidx < 0 {
+                cg_err(cg, teks_gabung("field mutasi tidak ditemukan: ", fname))
+                kembalikan
+            }
+            daftar_teks_tambah(gep_parts, ", i32 ")
+            daftar_teks_tambah(gep_parts, i32_ke_teks(fidx))
+            buat ftypes = daftar_i32_ambil(cg.ast.struct_field_types, sidx)
+            cur_ty = daftar_i32_ambil(ftypes, fidx)
+            fi = fi + 1
+        }
+        buat fptr = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(fptr, teks_gabung(" = getelementptr inbounds ", teks_gabung(cg_llty(cg.ast, root_ty), teks_gabung(", ptr ", teks_gabung(vptr, daftar_teks_gabung(gep_parts))))))))
+        jika cur_ty >= 1000 && val.ty < 1000 {
+            ubah inner_ty = cur_ty
+            jika inner_ty >= 2000 { inner_ty = inner_ty - 2000 }
+            jika inner_ty >= 1000 { inner_ty = inner_ty - 1000 }
+            buat rptr = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(rptr, teks_gabung(" = load ptr, ptr ", fptr))))
+            cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", rptr))))))
+            kembalikan
+        }
+        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, cur_ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", fptr))))))
+        kembalikan
+    }
+    jika kind == 22 {
+        jika a < 0 {
+            cg_emit(cg, "  ret void")
+        } jika tidak {
+            buat val = cg_expr(cg, a)
+            cg_emit(cg, teks_gabung("  ret ", teks_gabung(cg_llty(cg.ast, val.ty), teks_gabung(" ", val.reg))))
+        }
+        cg_set_term(cg, 1)
+        kembalikan
+    }
+    jika kind == 23 {
+        ubah val = cg_expr(cg, a)
+        jika val.ty >= 1000 {
+            ubah inner_ty = val.ty
+            jika inner_ty >= 2000 { inner_ty = inner_ty - 2000 }
+            jika inner_ty >= 1000 { inner_ty = inner_ty - 1000 }
+            buat deref_r = cg_id(cg)
+            cg_emit(cg, teks_gabung("  ", teks_gabung(deref_r, teks_gabung(" = load ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(", ptr ", val.reg))))))
+            val = Val { reg: deref_r, ty: inner_ty }
+        }
+        buat stream_reg = cg_id(cg)
+        jika b == 0 {
+            cg_emit(cg, teks_gabung("  ", teks_gabung(stream_reg, " = load ptr, ptr @stdout")))
+        } jika tidak {
+            cg_emit(cg, teks_gabung("  ", teks_gabung(stream_reg, " = load ptr, ptr @stderr")))
+        }
+        jika val.ty == 1 || val.ty == 6 {
+            cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(val.reg, ")")))))
+        } jika tidak {
+            jika val.ty == 5 {
+                cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i64, i64 ", teks_gabung(val.reg, ")")))))
+            } jika tidak {
+                jika val.ty == 3 {
+                    cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_s, ptr ", teks_gabung(val.reg, ")")))))
+                } jika tidak {
+                    buat ext_r = cg_id(cg)
+                    cg_emit(cg, teks_gabung("  ", teks_gabung(ext_r, teks_gabung(" = zext i1 ", teks_gabung(val.reg, " to i32")))))
+                    cg_emit(cg, teks_gabung("  call i32 (ptr, ptr, ...) @fprintf(ptr ", teks_gabung(stream_reg, teks_gabung(", ptr @.fmt_i32, i32 ", teks_gabung(ext_r, ")")))))
+                }
+            }
+        }
+        kembalikan
+    }
+    jika kind == 24 {
+        buat cond = cg_expr(cg, a)
+        buat pass_l = cg_lbl(cg)
+        buat fail_l = cg_lbl(cg)
+        cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(pass_l, teks_gabung(", label %", fail_l))))))
+        cg_emit(cg, teks_gabung(fail_l, ":"))
+        cg_emit(cg, "  call void @llvm.trap()")
+        cg_emit(cg, "  unreachable")
+        cg_emit(cg, teks_gabung(pass_l, ":"))
+        kembalikan
+    }
+    jika kind == 25 {
+        buat cond = cg_expr(cg, a)
+        buat yes_l = cg_lbl(cg)
+        buat no_l = cg_lbl(cg)
+        buat end_l = cg_lbl(cg)
+        jika c < 0 {
+            cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(yes_l, teks_gabung(", label %", end_l))))))
+            cg_emit(cg, teks_gabung(yes_l, ":"))
+            cg_set_term(cg, 0)
+            cg_block(cg, b)
+            buat yes_term = cg_is_term(cg)
+            jika !yes_term {
+                cg_emit(cg, teks_gabung("  br label %", end_l))
+            }
+            cg_emit(cg, teks_gabung(end_l, ":"))
+            cg_set_term(cg, 0)
+        } jika tidak {
+            cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(yes_l, teks_gabung(", label %", no_l))))))
+            cg_emit(cg, teks_gabung(yes_l, ":"))
+            cg_set_term(cg, 0)
+            cg_block(cg, b)
+            buat yes_term = cg_is_term(cg)
+            jika !yes_term {
+                cg_emit(cg, teks_gabung("  br label %", end_l))
+            }
+            cg_emit(cg, teks_gabung(no_l, ":"))
+            cg_set_term(cg, 0)
+            cg_block(cg, c)
+            buat no_term = cg_is_term(cg)
+            jika !no_term {
+                cg_emit(cg, teks_gabung("  br label %", end_l))
+            }
+            jika yes_term && no_term {
+                cg_set_term(cg, 1)
+            } jika tidak {
+                cg_emit(cg, teks_gabung(end_l, ":"))
+                cg_set_term(cg, 0)
+            }
+        }
+        kembalikan
+    }
+    jika kind == 26 {
+        buat cond_l = cg_lbl(cg)
+        buat body_l = cg_lbl(cg)
+        buat end_l = cg_lbl(cg)
+        cg_emit(cg, teks_gabung("  br label %", cond_l))
+        cg_emit(cg, teks_gabung(cond_l, ":"))
+        buat cond = cg_expr(cg, a)
+        cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(body_l, teks_gabung(", label %", end_l))))))
+        cg_emit(cg, teks_gabung(body_l, ":"))
+        buat depth = daftar_i32_ambil(cg.loop_depth, 0)
+        jika depth < daftar_teks_panjang(cg.loop_cond) {
+            daftar_teks_ubah(cg.loop_cond, depth, cond_l)
+            daftar_teks_ubah(cg.loop_end, depth, end_l)
+        } jika tidak {
+            daftar_teks_tambah(cg.loop_cond, cond_l)
+            daftar_teks_tambah(cg.loop_end, end_l)
+        }
+        daftar_i32_ubah(cg.loop_depth, 0, depth + 1)
+        cg_set_term(cg, 0)
+        cg_block(cg, b)
+        daftar_i32_ubah(cg.loop_depth, 0, depth)
+        jika !cg_is_term(cg) {
+            cg_emit(cg, teks_gabung("  br label %", cond_l))
+        }
+        cg_emit(cg, teks_gabung(end_l, ":"))
+        cg_set_term(cg, 0)
+        kembalikan
+    }
+    jika kind == 27 {
+        buat depth = daftar_i32_ambil(cg.loop_depth, 0)
+        jika depth > 0 {
+            buat end_l = daftar_teks_ambil(cg.loop_end, depth - 1)
+            cg_emit(cg, teks_gabung("  br label %", end_l))
+            cg_set_term(cg, 1)
+        }
+        kembalikan
+    }
+    jika kind == 28 {
+        buat depth = daftar_i32_ambil(cg.loop_depth, 0)
+        jika depth > 0 {
+            buat cond_l = daftar_teks_ambil(cg.loop_cond, depth - 1)
+            cg_emit(cg, teks_gabung("  br label %", cond_l))
+            cg_set_term(cg, 1)
+        }
+        kembalikan
+    }
+    jika kind == 29 {
+        buat _v = cg_expr(cg, a)
+        kembalikan
+    }
+    jika kind == 31 {
+        buat val = cg_expr(cg, a)
+        buat vi = cg_find_var(cg, s)
+        jika vi < 0 {
+            cg_err(cg, teks_gabung("variabel referensi tidak ditemukan: ", s))
+            kembalikan
+        }
+        buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
+        buat vty = daftar_i32_ambil(cg.var_types, vi)
+        ubah inner_ty = vty
+        jika inner_ty >= 2000 {
+            inner_ty = inner_ty - 2000
+        } jika tidak {
+            jika inner_ty >= 1000 {
+                inner_ty = inner_ty - 1000
+            }
+        }
+        buat rptr = cg_id(cg)
+        cg_emit(cg, teks_gabung("  ", teks_gabung(rptr, teks_gabung(" = load ptr, ptr ", vptr))))
+        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, inner_ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", rptr))))))
+        kembalikan
+    }
+    jika kind == 32 {
+        kembalikan
+    }
+}
+
+fungsi cg_program(ast: Ast, target_triple: teks, target_layout: teks) hasil teks {
+    buat out = daftar_teks_buat()
+    buat strs = daftar_teks_buat()
+    buat next_id = daftar_i32_buat()
+    daftar_i32_tambah(next_id, 0)
+    buat term_box = daftar_i32_buat()
+    daftar_i32_tambah(term_box, 0)
+    buat cur_ret_ty = daftar_i32_buat()
+    daftar_i32_tambah(cur_ret_ty, 4)
+    buat uses_builtins = daftar_i32_buat()
+    daftar_i32_tambah(uses_builtins, 0)
+    buat uses_argv = daftar_i32_buat()
+    daftar_i32_tambah(uses_argv, 0)
+    buat err_box = daftar_i32_buat()
+    daftar_i32_tambah(err_box, 0)
+    buat loop_depth = daftar_i32_buat()
+    daftar_i32_tambah(loop_depth, 0)
+
+    buat cg = Codegen {
+        ast: ast,
+        out: out,
+        strs: strs,
+        next_id: next_id,
+        var_names: daftar_teks_buat(),
+        var_ptrs: daftar_teks_buat(),
+        var_types: daftar_i32_buat(),
+        loop_cond: daftar_teks_buat(),
+        loop_end: daftar_teks_buat(),
+        loop_depth: loop_depth,
+        term_box: term_box,
+        cur_ret_ty: cur_ret_ty,
+        uses_builtins: uses_builtins,
+        uses_argv: uses_argv,
+        err_box: err_box,
+    }
+
+    cg_emit(cg, teks_gabung("target datalayout = \"", teks_gabung(target_layout, "\"")))
+    cg_emit(cg, teks_gabung("target triple = \"", teks_gabung(target_triple, "\"")))
+    cg_emit(cg, "")
+
+    cg_emit(cg, "@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"")
+    cg_emit(cg, "@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"")
+    cg_emit(cg, "@.fmt_s = private unnamed_addr constant [4 x i8] c\"%s\\0A\\00\"")
+    cg_emit(cg, "@stdout = external global ptr")
+    cg_emit(cg, "@stderr = external global ptr")
+    cg_emit(cg, "declare i32 @fprintf(ptr, ptr, ...)")
+    cg_emit(cg, "declare void @llvm.trap()")
+    cg_emit(cg, "")
+
+    // Emit semua deklarasi Struct
+    buat ns_decl = daftar_teks_panjang(ast.struct_names)
+    ubah sdi = 0
+    selama sdi < ns_decl {
+        buat sname = daftar_teks_ambil(ast.struct_names, sdi)
+        buat ftypes = daftar_i32_ambil(ast.struct_field_types, sdi)
+        jika ftypes < 0 {
+            cg_err(cg, teks_gabung("struktur tidak didefinisikan: ", sname))
+            sdi = sdi + 1
+            lanjutkan
+        }
+        buat nf = daftar_i32_panjang(ftypes)
+        buat fparts = daftar_teks_buat()
+        ubah fi = 0
+        selama fi < nf {
+            jika fi > 0 { daftar_teks_tambah(fparts, ", ") }
+            daftar_teks_tambah(fparts, cg_llty(ast, daftar_i32_ambil(ftypes, fi)))
+            fi = fi + 1
+        }
+        cg_emit(cg, teks_gabung("%struct.", teks_gabung(sname, teks_gabung(" = type { ", teks_gabung(daftar_teks_gabung(fparts), " }")))))
+        sdi = sdi + 1
+    }
+    jika ns_decl > 0 {
+        cg_emit(cg, "")
+    }
+
+    buat nf = daftar_teks_panjang(ast.func_names)
+    ubah fi = 0
+    selama fi < nf {
+        buat fname = daftar_teks_ambil(ast.func_names, fi)
+        buat pnames = daftar_i32_ambil(ast.func_param_names, fi)
+        buat ptypes = daftar_i32_ambil(ast.func_param_types, fi)
+        buat ret_ty = daftar_i32_ambil(ast.func_ret_types, fi)
+        buat body = daftar_i32_ambil(ast.func_bodies, fi)
+
+        buat f_cg = Codegen {
+            ast: ast,
+            out: cg.out,
+            strs: cg.strs,
+            next_id: cg.next_id,
+            var_names: daftar_teks_buat(),
+            var_ptrs: daftar_teks_buat(),
+            var_types: daftar_i32_buat(),
+            loop_cond: daftar_teks_buat(),
+            loop_end: daftar_teks_buat(),
+            loop_depth: cg.loop_depth,
+            term_box: cg.term_box,
+            cur_ret_ty: cg.cur_ret_ty,
+            uses_builtins: cg.uses_builtins,
+            uses_argv: cg.uses_argv,
+            err_box: cg.err_box,
+        }
+        daftar_i32_ubah(f_cg.cur_ret_ty, 0, ret_ty)
+        cg_set_term(f_cg, 0)
+
+        buat np = daftar_teks_panjang(pnames)
+        buat sig_parts = daftar_teks_buat()
+        ubah pi = 0
+        selama pi < np {
+            jika pi > 0 { daftar_teks_tambah(sig_parts, ", ") }
+            buat pty = daftar_i32_ambil(ptypes, pi)
+            daftar_teks_tambah(sig_parts, cg_llty(ast, pty))
+            daftar_teks_tambah(sig_parts, " %arg_")
+            daftar_teks_tambah(sig_parts, i32_ke_teks(pi))
+            pi = pi + 1
+        }
+        cg_emit(f_cg, teks_gabung("define ", teks_gabung(cg_llty(ast, ret_ty), teks_gabung(" @vie_", teks_gabung(fname, teks_gabung("(", teks_gabung(daftar_teks_gabung(sig_parts), ") {")))))))
+        cg_emit(f_cg, "entry:")
+
+        pi = 0
+        selama pi < np {
+            buat pname = daftar_teks_ambil(pnames, pi)
+            buat pty = daftar_i32_ambil(ptypes, pi)
+            buat ptr_r = cg_id(f_cg)
+            cg_emit(f_cg, teks_gabung("  ", teks_gabung(ptr_r, teks_gabung(" = alloca ", cg_llty(ast, pty)))))
+            cg_emit(f_cg, teks_gabung("  store ", teks_gabung(cg_llty(ast, pty), teks_gabung(" %arg_", teks_gabung(i32_ke_teks(pi), teks_gabung(", ptr ", ptr_r))))))
+            daftar_teks_tambah(f_cg.var_names, pname)
+            daftar_teks_tambah(f_cg.var_ptrs, ptr_r)
+            daftar_i32_tambah(f_cg.var_types, pty)
+            pi = pi + 1
+        }
+
+        cg_block(f_cg, body)
+        jika !cg_is_term(f_cg) {
+            jika ret_ty == 4 {
+                cg_emit(f_cg, "  ret void")
+            } jika tidak {
+                jika ret_ty >= 100 {
+                    cg_emit(f_cg, teks_gabung("  ret ", teks_gabung(cg_llty(ast, ret_ty), " zeroinitializer")))
+                } jika tidak {
+                    cg_emit(f_cg, teks_gabung("  ret ", teks_gabung(cg_llty(ast, ret_ty), " 0")))
+                }
+            }
+        }
+        cg_emit(f_cg, "}")
+        cg_emit(f_cg, "")
+        fi = fi + 1
+    }
+
+    buat ns = daftar_teks_panjang(cg.strs)
+    ubah si = 0
+    selama si < ns {
+        buat s = daftar_teks_ambil(cg.strs, si)
+        buat slen = teks_panjang(s) + 1
+        cg_emit(cg, teks_gabung("@.str", teks_gabung(i32_ke_teks(si), teks_gabung(" = private unnamed_addr constant [", teks_gabung(i32_ke_teks(slen), teks_gabung(" x i8] c\"", teks_gabung(cg_escape_llvm(s), "\\00\"")))))))
+        si = si + 1
+    }
+
+    jika daftar_i32_ambil(cg.uses_builtins, 0) == 1 {
+        cg_emit(cg, "")
+        cg_emit_runtime_preamble(cg.out)
+    }
+
+    cg_emit(cg, "")
+    jika daftar_i32_ambil(cg.uses_argv, 0) == 1 {
+        cg_emit(cg, "define i32 @main(i32 %argc, ptr %argv) {")
+        cg_emit(cg, "entry:")
+        cg_emit(cg, "  store i32 %argc, ptr @vie_argc")
+        cg_emit(cg, "  store ptr %argv, ptr @vie_argv")
+        cg_emit(cg, "  call void @vie_utama()")
+        cg_emit(cg, "  ret i32 0")
+        cg_emit(cg, "}")
+    } jika tidak {
+        cg_emit(cg, "define i32 @main() {")
+        cg_emit(cg, "entry:")
+        cg_emit(cg, "  call void @vie_utama()")
+        cg_emit(cg, "  ret i32 0")
+        cg_emit(cg, "}")
+    }
+
+    jika daftar_i32_ambil(cg.err_box, 0) > 0 {
+        kembalikan ""
+    }
+    kembalikan daftar_teks_gabung(cg.out)
+}

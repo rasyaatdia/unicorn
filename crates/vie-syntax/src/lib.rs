@@ -1,4 +1,5 @@
 //! Lexer, AST, parser, dan diagnostic sintaks Unicorn.
+use std::collections::HashSet;
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -35,6 +36,7 @@ pub enum TokenKind {
     Impor,
     Masukan,
     Fungsi,
+    Struktur,
     Buat,
     Ubah,
     Tetap,
@@ -329,6 +331,7 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
                 "impor" => TokenKind::Impor,
                 "masukan" => TokenKind::Masukan,
                 "fungsi" => TokenKind::Fungsi,
+                "struktur" => TokenKind::Struktur,
                 "buat" => TokenKind::Buat,
                 "ubah" => TokenKind::Ubah,
                 "tetap" => TokenKind::Tetap,
@@ -438,6 +441,16 @@ pub fn lex(source: &str) -> Result<Vec<Token>, Galat> {
     Ok(out)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct RegionId(pub u32);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ReferenceKind {
+    Shared,
+    Exclusive,
+}
+
+/// Tipe rujukan dengan region signature atau region loan lokal.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Type {
     Void,
@@ -447,12 +460,31 @@ pub enum Type {
     Bool,
     Text,
     Char,
+    Struct(String),
+    Reference {
+        kind: ReferenceKind,
+        referent: Box<Type>,
+        region: RegionId,
+    },
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
     pub modul: Option<String>,
     pub imports: Vec<String>,
+    pub structs: Vec<StructDecl>,
     pub functions: Vec<Function>,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct StructDecl {
+    pub name: String,
+    pub fields: Vec<StructField>,
+    pub span: Span,
+}
+#[derive(Clone, Debug, PartialEq)]
+pub struct StructField {
+    pub name: String,
+    pub ty: Type,
+    pub span: Span,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub struct Function {
@@ -479,6 +511,12 @@ pub enum Stmt {
     },
     Assign {
         name: String,
+        value: Expr,
+        span: Span,
+    },
+    AssignField {
+        root: String,
+        fields: Vec<String>,
         value: Expr,
         span: Span,
     },
@@ -519,6 +557,16 @@ pub enum Expr {
     Bool(bool, Span),
     Name(String, Span),
     Call(String, Vec<Expr>, Span),
+    Struct {
+        name: String,
+        fields: Vec<(String, Expr)>,
+        span: Span,
+    },
+    Field {
+        value: Box<Expr>,
+        name: String,
+        span: Span,
+    },
     Unary {
         op: UnaryOp,
         value: Box<Expr>,
@@ -544,6 +592,8 @@ pub enum Expr {
 pub enum UnaryOp {
     Neg,
     Not,
+    /// Dereference AST yang tersedia sebagai operator prefix `*`.
+    Deref,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum BinaryOp {
@@ -563,15 +613,27 @@ pub enum BinaryOp {
 }
 
 pub fn parse(source: &str) -> Result<Program, Galat> {
+    let tokens = lex(source)?;
+    // Kumpulkan nama struktur sebelum parsing fungsi agar initializer bernama
+    // dapat dikenali tanpa menafsirkan blok `jika nama { ... }` sebagai literal.
+    let struct_names = tokens
+        .windows(2)
+        .filter_map(|pair| match (&pair[0].kind, &pair[1].kind) {
+            (TokenKind::Struktur, TokenKind::Identifier(name)) => Some(name.clone()),
+            _ => None,
+        })
+        .collect();
     Parser {
-        tokens: lex(source)?,
+        tokens,
         i: 0,
+        struct_names,
     }
     .program()
 }
 struct Parser {
     tokens: Vec<Token>,
     i: usize,
+    struct_names: HashSet<String>,
 }
 impl Parser {
     fn t(&self) -> &Token {
@@ -623,6 +685,7 @@ impl Parser {
             None
         };
         let mut imports = Vec::new();
+        let mut structs = Vec::new();
         let mut functions = Vec::new();
         while !self.is(&TokenKind::Eof) {
             if self.eat(&TokenKind::Masukan) {
@@ -663,11 +726,16 @@ impl Parser {
                     span: self.t().span,
                 });
             }
-            functions.push(self.function()?);
+            if self.is(&TokenKind::Struktur) {
+                structs.push(self.struct_decl()?);
+            } else {
+                functions.push(self.function()?);
+            }
         }
         Ok(Program {
             modul,
             imports,
+            structs,
             functions,
         })
     }
@@ -681,11 +749,140 @@ impl Parser {
             TokenKind::Bool => Ok(Type::Bool),
             TokenKind::Teks => Ok(Type::Text),
             TokenKind::Karakter => Ok(Type::Char),
+            TokenKind::Identifier(name) if name == "rujukan" || name == "rujukan_eksklusif" => {
+                self.need(&TokenKind::Lt, "'<' setelah nama tipe rujukan")?;
+                let referent = self.ty()?;
+                self.need(&TokenKind::Gt, "'>' setelah tipe referent")?;
+                Ok(Type::Reference {
+                    kind: if name == "rujukan" {
+                        ReferenceKind::Shared
+                    } else {
+                        ReferenceKind::Exclusive
+                    },
+                    referent: Box::new(referent),
+                    region: RegionId(0),
+                })
+            }
+            TokenKind::Identifier(name) if name.ends_with("_dari") => Err(Galat {
+                pesan: "tipe rujukan dengan sumber hanya sah pada hasil fungsi".into(),
+                span: t.span,
+            }),
+            TokenKind::Identifier(name) => Ok(Type::Struct(name)),
             _ => Err(Galat {
                 pesan: "tipe tidak dikenal".into(),
                 span: t.span,
             }),
         }
+    }
+
+    fn result_type(&mut self, params: &[Param]) -> Result<Type, Galat> {
+        let explicit = match &self.t().kind {
+            TokenKind::Identifier(name) if name == "rujukan_dari" => Some(ReferenceKind::Shared),
+            TokenKind::Identifier(name) if name == "rujukan_eksklusif_dari" => {
+                Some(ReferenceKind::Exclusive)
+            }
+            _ => None,
+        };
+        if let Some(kind) = explicit {
+            let start = self.bump().span;
+            self.need(&TokenKind::Lt, "'<' setelah tipe rujukan_dari")?;
+            let (origin_name, origin_span) = self.ident()?;
+            self.need(&TokenKind::Comma, "',' setelah nama parameter sumber")?;
+            let referent = self.ty()?;
+            self.need(&TokenKind::Gt, "'>' setelah tipe referent")?;
+            let Some(parameter) = params
+                .iter()
+                .find(|parameter| parameter.name == origin_name)
+            else {
+                return Err(Galat {
+                    pesan: format!("parameter sumber '{origin_name}' tidak ditemukan"),
+                    span: origin_span,
+                });
+            };
+            let region =
+                match &parameter.ty {
+                    Type::Reference {
+                        kind: parameter_kind,
+                        referent: parameter_referent,
+                        region,
+                    } if *parameter_kind == kind && **parameter_referent == referent => *region,
+                    Type::Reference { .. } => return Err(Galat {
+                        pesan:
+                            "jenis atau referent parameter sumber tidak cocok dengan hasil rujukan"
+                                .into(),
+                        span: start,
+                    }),
+                    _ => {
+                        return Err(Galat {
+                            pesan: "sumber hasil rujukan harus parameter bertipe rujukan".into(),
+                            span: origin_span,
+                        });
+                    }
+                };
+            return Ok(Type::Reference {
+                kind,
+                referent: Box::new(referent),
+                region,
+            });
+        }
+        let mut result = self.ty()?;
+        if let Type::Reference {
+            kind,
+            referent,
+            region,
+        } = &mut result
+        {
+            let mut candidates = params.iter().filter_map(|parameter| match &parameter.ty {
+                Type::Reference {
+                    kind: parameter_kind,
+                    referent: parameter_referent,
+                    region: parameter_region,
+                } if parameter_kind == kind && parameter_referent == referent => {
+                    Some(*parameter_region)
+                }
+                _ => None,
+            });
+            if let Some(origin) = candidates.next()
+                && candidates.next().is_none()
+            {
+                *region = origin;
+            }
+        }
+        Ok(result)
+    }
+    fn struct_decl(&mut self) -> Result<StructDecl, Galat> {
+        let start = self.need(&TokenKind::Struktur, "'struktur'")?.span;
+        let (name, _) = self.ident()?;
+        self.need(&TokenKind::LBrace, "'{'")?;
+        let mut fields = Vec::new();
+        while !self.is(&TokenKind::RBrace) {
+            if self.is(&TokenKind::Eof) {
+                return Err(Galat {
+                    pesan: "deklarasi struktur tidak ditutup".into(),
+                    span: self.t().span,
+                });
+            }
+            let (field_name, span) = self.ident()?;
+            self.need(&TokenKind::Colon, "':'")?;
+            let ty = self.ty()?;
+            fields.push(StructField {
+                name: field_name,
+                ty,
+                span,
+            });
+            if !self.eat(&TokenKind::Comma) && !self.is(&TokenKind::RBrace) {
+                return Err(Galat {
+                    pesan: "diharapkan ',' atau '}' setelah field".into(),
+                    span: self.t().span,
+                });
+            }
+        }
+        self.bump();
+        Ok(StructDecl {
+            name,
+            fields,
+            span: start,
+        })
     }
     fn function(&mut self) -> Result<Function, Galat> {
         let start = self.need(&TokenKind::Fungsi, "'fungsi'")?.span;
@@ -695,7 +892,10 @@ impl Parser {
         while !self.is(&TokenKind::RParen) {
             let (n, s) = self.ident()?;
             self.need(&TokenKind::Colon, "':'")?;
-            let ty = self.ty()?;
+            let mut ty = self.ty()?;
+            if let Type::Reference { region, .. } = &mut ty {
+                *region = RegionId(0x8000_0000u32.saturating_add(params.len() as u32));
+            }
             params.push(Param {
                 name: n,
                 ty,
@@ -707,7 +907,7 @@ impl Parser {
         }
         self.need(&TokenKind::RParen, "')'")?;
         self.need(&TokenKind::Hasil, "'hasil'")?;
-        let result = self.ty()?;
+        let result = self.result_type(&params)?;
         let body = self.block()?;
         Ok(Function {
             name,
@@ -767,16 +967,12 @@ impl Parser {
             let yes = self.block()?;
             let no = if self.eat(&TokenKind::JikaTidak) {
                 self.block()?
-            } else if self.eat(&TokenKind::Jika) {
-                if matches!(&self.t().kind,TokenKind::Identifier(n) if n=="tidak") {
-                    self.bump();
-                    self.block()?
-                } else {
-                    return Err(Galat {
-                        pesan: "setelah jika diharapkan tidak".into(),
-                        span: self.t().span,
-                    });
-                }
+            } else if self.is(&TokenKind::Jika)
+                && matches!(self.tokens.get(self.i + 1).map(|token| &token.kind), Some(TokenKind::Identifier(name)) if name == "tidak")
+            {
+                self.bump();
+                self.bump();
+                self.block()?
             } else {
                 Vec::new()
             };
@@ -809,17 +1005,28 @@ impl Parser {
             self.eat(&TokenKind::Semicolon);
             return Ok(Stmt::EndBorrow { name, span: start });
         }
-        if self.is(&TokenKind::Identifier(String::new()))
-            && matches!(self.tokens[self.i + 1].kind, TokenKind::Assign)
-        {
-            let (n, _) = self.ident()?;
-            self.bump();
+        if self.assignment_ahead() {
+            let (root, _) = self.ident()?;
+            let mut fields = Vec::new();
+            while self.eat(&TokenKind::Dot) {
+                fields.push(self.ident()?.0);
+            }
+            self.need(&TokenKind::Assign, "'='")?;
             let value = self.expr(0)?;
             self.eat(&TokenKind::Semicolon);
-            return Ok(Stmt::Assign {
-                name: n,
-                value,
-                span: start,
+            return Ok(if fields.is_empty() {
+                Stmt::Assign {
+                    name: root,
+                    value,
+                    span: start,
+                }
+            } else {
+                Stmt::AssignField {
+                    root,
+                    fields,
+                    value,
+                    span: start,
+                }
             });
         }
         if matches!(&self.t().kind, TokenKind::Identifier(_))
@@ -875,6 +1082,42 @@ impl Parser {
         self.eat(&TokenKind::Semicolon);
         Ok(Stmt::Expr(e, start))
     }
+    fn struct_initializer_ahead(&self, name: &str) -> bool {
+        if !self.is(&TokenKind::LBrace) {
+            return false;
+        }
+        match (
+            self.tokens.get(self.i + 1).map(|token| &token.kind),
+            self.tokens.get(self.i + 2).map(|token| &token.kind),
+        ) {
+            (Some(TokenKind::RBrace), _) => self.struct_names.contains(name),
+            (Some(TokenKind::Identifier(_)), Some(TokenKind::Colon)) => true,
+            _ => false,
+        }
+    }
+    fn assignment_ahead(&self) -> bool {
+        if !matches!(self.t().kind, TokenKind::Identifier(_)) {
+            return false;
+        }
+        let mut index = self.i + 1;
+        while matches!(
+            self.tokens.get(index).map(|t| &t.kind),
+            Some(TokenKind::Dot)
+        ) {
+            index += 1;
+            if !matches!(
+                self.tokens.get(index).map(|t| &t.kind),
+                Some(TokenKind::Identifier(_))
+            ) {
+                return false;
+            }
+            index += 1;
+        }
+        matches!(
+            self.tokens.get(index).map(|t| &t.kind),
+            Some(TokenKind::Assign)
+        )
+    }
     fn expr(&mut self, min: u8) -> Result<Expr, Galat> {
         let t = self.bump();
         let mut left = match t.kind {
@@ -884,6 +1127,14 @@ impl Parser {
             TokenKind::Character(c) => Expr::Character(c, t.span),
             TokenKind::Benar => Expr::Bool(true, t.span),
             TokenKind::Salah => Expr::Bool(false, t.span),
+            TokenKind::Star => {
+                let v = self.expr(7)?;
+                Expr::Unary {
+                    op: UnaryOp::Deref,
+                    value: Box::new(v),
+                    span: t.span,
+                }
+            }
             TokenKind::Minus => {
                 let v = self.expr(7)?;
                 Expr::Unary {
@@ -932,6 +1183,27 @@ impl Parser {
                     }
                     self.need(&TokenKind::RParen, "')'")?;
                     Expr::Call(n, args, t.span)
+                } else if self.struct_initializer_ahead(&n) {
+                    self.bump();
+                    let mut fields = Vec::new();
+                    while !self.is(&TokenKind::RBrace) {
+                        let (field, _) = self.ident()?;
+                        self.need(&TokenKind::Colon, "':'")?;
+                        let value = self.expr(0)?;
+                        fields.push((field, value));
+                        if !self.eat(&TokenKind::Comma) && !self.is(&TokenKind::RBrace) {
+                            return Err(Galat {
+                                pesan: "diharapkan ',' atau '}' setelah initializer field".into(),
+                                span: self.t().span,
+                            });
+                        }
+                    }
+                    self.bump();
+                    Expr::Struct {
+                        name: n,
+                        fields,
+                        span: t.span,
+                    }
                 } else {
                     Expr::Name(n, t.span)
                 }
@@ -944,6 +1216,15 @@ impl Parser {
             }
         };
         loop {
+            if self.eat(&TokenKind::Dot) {
+                let (name, span) = self.ident()?;
+                left = Expr::Field {
+                    value: Box::new(left),
+                    name,
+                    span,
+                };
+                continue;
+            }
             let (op, p) = match self.t().kind {
                 TokenKind::Or => (BinaryOp::Or, 1),
                 TokenKind::And => (BinaryOp::And, 2),
@@ -992,6 +1273,17 @@ pub fn format_program(program: &Program) -> String {
     if program.modul.is_some() || !program.imports.is_empty() {
         out.push('\n');
     }
+    for declaration in &program.structs {
+        out.push_str(&format!("struktur {} {{\n", declaration.name));
+        for field in &declaration.fields {
+            out.push_str(&format!(
+                "    {}: {},\n",
+                field.name,
+                format_type(&field.ty)
+            ));
+        }
+        out.push_str("}\n\n");
+    }
     for (index, function) in program.functions.iter().enumerate() {
         out.push_str(&format!("fungsi {}(", function.name));
         for (i, parameter) in function.params.iter().enumerate() {
@@ -1004,7 +1296,7 @@ pub fn format_program(program: &Program) -> String {
                 format_type(&parameter.ty)
             ));
         }
-        out.push_str(&format!(") hasil {} {{\n", format_type(&function.result)));
+        out.push_str(&format!(") hasil {} {{\n", format_result_type(function)));
         format_block(&function.body, 1, &mut out);
         out.push_str("}\n");
         if index + 1 < program.functions.len() {
@@ -1013,15 +1305,42 @@ pub fn format_program(program: &Program) -> String {
     }
     out
 }
-fn format_type(t: &Type) -> &'static str {
+fn format_result_type(function: &Function) -> String {
+    if let Type::Reference {
+        kind,
+        referent,
+        region,
+    } = &function.result
+        && let Some(parameter) = function.params.iter().find(|parameter| matches!(
+            &parameter.ty,
+            Type::Reference { kind: parameter_kind, referent: parameter_referent, region: parameter_region }
+                if parameter_kind == kind && parameter_referent == referent && parameter_region == region
+        ))
+    {
+        let constructor = match kind { ReferenceKind::Shared => "rujukan_dari", ReferenceKind::Exclusive => "rujukan_eksklusif_dari" };
+        return format!("{constructor}<{}, {}>", parameter.name, format_type(referent));
+    }
+    format_type(&function.result)
+}
+
+fn format_type(t: &Type) -> String {
     match t {
-        Type::Void => "void",
-        Type::I32 => "i32",
-        Type::I64 => "i64",
-        Type::F64 => "f64",
-        Type::Bool => "bool",
-        Type::Text => "teks",
-        Type::Char => "karakter",
+        Type::Void => "void".into(),
+        Type::I32 => "i32".into(),
+        Type::I64 => "i64".into(),
+        Type::F64 => "f64".into(),
+        Type::Bool => "bool".into(),
+        Type::Text => "teks".into(),
+        Type::Char => "karakter".into(),
+        Type::Struct(name) => name.clone(),
+        Type::Reference { kind, referent, .. } => format!(
+            "{}<{}>",
+            match kind {
+                ReferenceKind::Shared => "rujukan",
+                ReferenceKind::Exclusive => "rujukan_eksklusif",
+            },
+            format_type(referent)
+        ),
     }
 }
 fn indent(level: usize, out: &mut String) {
@@ -1054,6 +1373,21 @@ fn format_block(body: &[Stmt], level: usize, out: &mut String) {
                 out.push_str(" = ");
                 format_expr(value, 0, out);
                 out.push('\n')
+            }
+            Stmt::AssignField {
+                root,
+                fields,
+                value,
+                ..
+            } => {
+                out.push_str(root);
+                for field in fields {
+                    out.push('.');
+                    out.push_str(field);
+                }
+                out.push_str(" = ");
+                format_expr(value, 0, out);
+                out.push('\n');
             }
             Stmt::Return(value, _) => {
                 out.push_str("kembalikan");
@@ -1164,6 +1498,24 @@ fn format_expr(expr: &Expr, parent: u8, out: &mut String) {
             out.push('"')
         }
         Expr::Name(n, _) => out.push_str(n),
+        Expr::Struct { name, fields, .. } => {
+            out.push_str(name);
+            out.push_str(" { ");
+            for (i, (field, value)) in fields.iter().enumerate() {
+                if i > 0 {
+                    out.push_str(", ");
+                }
+                out.push_str(field);
+                out.push_str(": ");
+                format_expr(value, 0, out);
+            }
+            out.push_str(" }");
+        }
+        Expr::Field { value, name, .. } => {
+            format_expr(value, 8, out);
+            out.push('.');
+            out.push_str(name);
+        }
         Expr::Call(n, args, _) => {
             out.push_str(n);
             out.push('(');
@@ -1187,6 +1539,7 @@ fn format_expr(expr: &Expr, parent: u8, out: &mut String) {
             out.push_str(match op {
                 UnaryOp::Neg => "-",
                 UnaryOp::Not => "!",
+                UnaryOp::Deref => "*",
             });
             format_expr(value, 7, out)
         }
@@ -1227,6 +1580,82 @@ fn format_expr(expr: &Expr, parent: u8, out: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn public_reference_types_dereference_and_return_origin_roundtrip() {
+        let source = "fungsi baca(r: rujukan<i32>) hasil void { vout(*r) } fungsi pilih(a: rujukan_eksklusif<i32>, b: rujukan_eksklusif<i32>) hasil rujukan_eksklusif_dari<b, i32> { kembalikan b }";
+        let first = parse(source).expect("reference syntax parses");
+        let formatted = format_program(&first);
+        assert!(formatted.contains("hasil rujukan_eksklusif_dari<b, i32>"));
+        assert!(formatted.contains("vout(*r)"));
+        let second = parse(&formatted).expect("canonical reference source parses again");
+        assert_eq!(format_program(&second), formatted);
+        assert!(matches!(
+            second.functions[0].params[0].ty,
+            Type::Reference {
+                kind: ReferenceKind::Shared,
+                ..
+            }
+        ));
+        assert!(matches!(
+            second.functions[1].result,
+            Type::Reference {
+                kind: ReferenceKind::Exclusive,
+                region: RegionId(0x8000_0001),
+                ..
+            }
+        ));
+        assert!(matches!(
+            second.functions[0].body[0],
+            Stmt::Print(
+                Expr::Unary {
+                    op: UnaryOp::Deref,
+                    ..
+                },
+                _
+            )
+        ));
+    }
+
+    #[test]
+    fn unique_reference_return_origin_is_inferred_and_formatter_makes_it_explicit() {
+        let program = parse("fungsi identitas(r: rujukan_eksklusif<i32>) hasil rujukan_eksklusif<i32> { kembalikan r }").unwrap();
+        assert!(matches!(
+            program.functions[0].result,
+            Type::Reference {
+                region: RegionId(0x8000_0000),
+                ..
+            }
+        ));
+        let canonical = format_program(&program);
+        assert!(canonical.contains("hasil rujukan_eksklusif_dari<r, i32>"));
+        assert_eq!(format_program(&parse(&canonical).unwrap()), canonical);
+    }
+
+    #[test]
+    fn public_reference_example_format_parse_roundtrip_is_idempotent() {
+        let source = include_str!("../../../contoh/rujukan.un");
+        let parsed = parse(source).expect("checked-in reference example parses");
+        let canonical = format_program(&parsed);
+        let reparsed = parse(&canonical).expect("canonical example parses again");
+        assert_eq!(format_program(&reparsed), canonical);
+    }
+
+    #[test]
+    fn adjacent_if_statements_without_else_parse_independently() {
+        let program = parse("fungsi utama() hasil void { jika benar {} jika benar {} }").unwrap();
+        assert!(
+            matches!(program.functions[0].body.as_slice(), [Stmt::If { no: first_no, .. }, Stmt::If { no: second_no, .. }] if first_no.is_empty() && second_no.is_empty())
+        );
+    }
+
+    #[test]
+    fn public_reference_syntax_reports_missing_referent_delimiter_at_source_position() {
+        let error = parse("fungsi baca(r: rujukan<i32) hasil void {} ").unwrap_err();
+        assert_eq!(error.span.baris, 1);
+        assert!(error.span.kolom > 1);
+        assert!(error.pesan.contains("'>'"), "{}", error.pesan);
+    }
+
     #[test]
     fn lexer_keyword_dan_lokasi() {
         let t = lex("fungsi utama() hasil void {}").unwrap();
@@ -1336,6 +1765,88 @@ mod tests {
         assert!(formatted.contains("vlih x"));
         assert!(formatted.contains("vpin y"));
         assert!(formatted.contains("vakh r"));
+    }
+
+    #[test]
+    fn struct_reference_field_type_roundtrips_through_formatter() {
+        let source = "struktur Simpan { bersama: rujukan<i32>, eksklusif: rujukan_eksklusif<i32>, } fungsi utama() hasil void {}";
+        let parsed = parse(source).expect("reference field types parse");
+        let formatted = format_program(&parsed);
+        let reparsed = parse(&formatted).expect("formatted reference field types parse");
+        assert_eq!(format_program(&reparsed), formatted);
+        assert_eq!(
+            parsed.structs[0].fields.len(),
+            reparsed.structs[0].fields.len()
+        );
+        for (a, b) in parsed.structs[0]
+            .fields
+            .iter()
+            .zip(&reparsed.structs[0].fields)
+        {
+            assert_eq!(a.name, b.name);
+            assert_eq!(a.ty, b.ty);
+        }
+    }
+
+    #[test]
+    fn parses_and_formats_scalar_struct_construction_access_and_mutation() {
+        let source = "struktur Titik { x: i32, y: i64, }\nfungsi utama() hasil void { ubah t: Titik = Titik { x: 2, y: 3 }; vout(t.x); t.y = 4; vout(t.y) }";
+        let program = parse(source).unwrap();
+        assert_eq!(program.structs.len(), 1);
+        assert_eq!(program.structs[0].name, "Titik");
+        assert_eq!(program.structs[0].fields.len(), 2);
+        let formatted = format_program(&program);
+        assert!(formatted.contains("struktur Titik"));
+        let reparsed = parse(&formatted).unwrap();
+        assert_eq!(reparsed.structs[0].fields[1].ty, Type::I64);
+        assert!(matches!(
+            reparsed.functions[0].body[0],
+            Stmt::Let {
+                value: Expr::Struct { .. },
+                ..
+            }
+        ));
+        assert!(matches!(
+            reparsed.functions[0].body[2],
+            Stmt::AssignField { .. }
+        ));
+    }
+
+    #[test]
+    fn if_else_word_is_not_misparsed_as_an_empty_struct_initializer() {
+        let source = "fungsi utama() hasil void { jika benar {} jika tidak { vout(0) } }";
+        let program = parse(source).unwrap();
+        assert_eq!(program.functions.len(), 1);
+        assert!(matches!(program.functions[0].body[0], Stmt::If { .. }));
+    }
+
+    #[test]
+    fn identifier_condition_before_block_is_not_misparsed_as_struct_initializer() {
+        let source = "fungsi nilai(pilih: bool) hasil i32 { jika pilih { kembalikan 1 } jika tidak { kembalikan 2 } kembalikan 3 } fungsi utama() hasil void { vout(nilai(benar)) }";
+        let program = parse(source).unwrap();
+        assert_eq!(program.functions.len(), 2);
+        assert!(matches!(program.functions[0].body[0], Stmt::If { .. }));
+    }
+
+    #[test]
+    fn comparison_rhs_identifier_before_if_block_is_not_misparsed_as_struct() {
+        let source = "fungsi utama() hasil void { buat nilai: f64 = 1.0; jika nilai == nilai { vout(1) } jika tidak { vout(0) } }";
+        let program = parse(source).unwrap();
+        assert_eq!(program.functions[0].body.len(), 2);
+        assert!(matches!(program.functions[0].body[1], Stmt::If { .. }));
+    }
+
+    #[test]
+    fn named_initializer_remains_available_only_for_declared_structs() {
+        let source = "struktur Titik { x: i32 } fungsi utama() hasil void { buat titik: Titik = Titik { x: 3 }; vout(titik.x) }";
+        let program = parse(source).unwrap();
+        assert!(matches!(
+            program.functions[0].body[0],
+            Stmt::Let {
+                value: Expr::Struct { .. },
+                ..
+            }
+        ));
     }
 
     #[test]

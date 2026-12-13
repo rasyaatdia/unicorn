@@ -3,11 +3,16 @@
 version = 4
 
 [[package]]
+name = "uis"
+version = "0.1.0"
+
+[[package]]
 name = "vie"
 version = "0.1.0"
 dependencies = [
  "vie-build",
  "vie-compiler",
+ "vie-package",
  "vie-syntax",
 ]
 
@@ -15,6 +20,7 @@ dependencies = [
 name = "vie-build"
 version = "0.1.0"
 dependencies = [
+ "vie-package",
  "vie-syntax",
 ]
 
@@ -27,6 +33,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "vie-package"
+version = "0.1.0"
+
+[[package]]
 name = "vie-runtime"
 version = "0.1.0"
 
@@ -37,3 +47,10 @@ version = "0.1.0"
 [[package]]
 name = "vie-syntax"
 version = "0.1.0"
+
+[[package]]
+name = "vpm"
+version = "0.1.0"
+dependencies = [
+ "vie-package",
+]

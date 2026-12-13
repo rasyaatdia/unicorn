@@ -1,0 +1,11 @@
+[project]
+name = "aplikasi-vpm"
+version = "0.1.0"
+edition = "2027"
+
+[dependencies]
+salut = "^1.0.0"
+
+[build]
+target = "host"
+mode = "debug"

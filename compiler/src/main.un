@@ -1,0 +1,85 @@
+// Compiler Unicorn Self-Hosted (Stage 2)
+masukan <lexer>
+masukan <parser>
+masukan <loader>
+masukan <runtime_ir>
+masukan <perify_cfg>
+masukan <perify_solver>
+masukan <perify>
+masukan <codegen>
+
+fungsi utama() hasil void {
+    buat argc = varg_jumlah()
+    jika argc != 8 {
+        verr("Penggunaan: unicorn_self SUMBER.un --target TRIPLE --data-layout LAYOUT -o KELUARAN")
+        vexit(2)
+    }
+
+    buat src_path = varg(1)
+
+    jika !teks_sama(varg(2), "--target") {
+        verr("Opsi --target wajib diberikan.")
+        vexit(2)
+    }
+
+    jika !teks_sama(varg(4), "--data-layout") {
+        verr("Opsi --data-layout wajib diberikan.")
+        vexit(2)
+    }
+
+    jika !teks_sama(varg(6), "-o") {
+        verr("Opsi -o wajib diberikan.")
+        vexit(2)
+    }
+
+    buat target_triple = varg(3)
+    buat target_layout = varg(5)
+    buat out_path = varg(7)
+
+    jika teks_panjang(target_triple) == 0 {
+        verr("Target triple tidak boleh kosong.")
+        vexit(2)
+    }
+
+    jika teks_panjang(target_layout) == 0 {
+        verr("Target data layout tidak boleh kosong.")
+        vexit(2)
+    }
+
+    jika teks_panjang(out_path) == 0 {
+        verr("Path keluaran tidak boleh kosong.")
+        vexit(2)
+    }
+
+    buat ast = ast_baru()
+    buat visited = daftar_teks_buat()
+    buat visiting = daftar_teks_buat()
+    jika !load_module_rec(src_path, "", ast, visited, visiting) {
+        verr("Kompilasi dihentikan karena galat pemuatan atau sintaks.")
+        vexit(2)
+    }
+
+    jika !perify_check_program(ast) {
+        verr("Kompilasi dihentikan karena pelanggaran Perify (ownership/borrowing).")
+        vexit(2)
+    }
+
+    buat ir = cg_program(ast, target_triple, target_layout)
+    jika teks_panjang(ir) == 0 {
+        verr("Kompilasi dihentikan karena galat codegen.")
+        vexit(2)
+    }
+    buat ll_path = teks_gabung(out_path, ".ll")
+    buat ok = vfout(ll_path, ir)
+    jika !ok {
+        verr(teks_gabung("Gagal menulis LLVM IR ke: ", ll_path))
+        vexit(2)
+    }
+
+    buat cmd = teks_gabung("clang --target=", teks_gabung(target_triple, teks_gabung(" -x ir ", teks_gabung(ll_path, teks_gabung(" -o ", out_path)))))
+    buat rc = vexec(cmd)
+    jika rc != 0 {
+        verr(teks_gabung("Clang gagal dengan kode: ", i32_ke_teks(rc)))
+        vexit(2)
+    }
+}

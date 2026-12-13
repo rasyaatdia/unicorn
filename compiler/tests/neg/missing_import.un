@@ -1,0 +1,5 @@
+masukan <modul_tidak_ada_xyz>
+
+fungsi utama() hasil void {
+    vout(1)
+}

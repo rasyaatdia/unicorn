@@ -1,0 +1,1372 @@
+--- a/README.md
++++ b/README.md
+@@ -6,10 +6,13 @@
+ 
+ - `crates/vie-syntax/` — lexer, token, AST, dan parser.
+ - `crates/vie-compiler/` — analisis semantik/tipe, Perify pada AST, HIR bertipe dan verifier, optimasi konstan HIR, codegen LLVM langsung dari HIR, backend AST pembanding sementara, dan driver native.
+-- `crates/vie-runtime/` — allocator dan abort ABI runtime native berbahasa Rust; belum ditautkan otomatis ke executable hasil compiler.
++- `crates/vie-runtime/` — runtime C ABI berbahasa Rust: allocator/free, owned UTF-8 buffer, stdin, file, stdout/stderr, environment, dan path; belum ditautkan otomatis ke executable compiler.
+ - `crates/vie-stdlib/` — registry kontrak intrinsik `mtk.tambah/kurang` yang dilowerkan ke native code.
+-- `crates/vie-build/` — VBM awal untuk manifest `.vie` dan host output.
+-- `toolchain/vie/` — CLI `vie`.
++- `crates/vie-build/` — build system untuk manifest `.vie`, import graph, dan cache paket.
++- `crates/vie-package/` — metadata `.vmd`, resolver, lockfile, SHA-256, local registry, dan cache VPM.
++- `toolchain/vie/` — CLI compiler `vie`.
++- `toolchain/vpm/` — CLI package manager `vpm`.
++- `toolchain/uis/` — CLI installer/update system `uis`.
+ - `contoh/` — program `.un` dan proyek `.vie` contoh.
+ - `docs/` — audit blueprint, status, dan keputusan teknis.
+ - `sampah/` — hanya untuk berkas sementara yang memang perlu disimpan.
+@@ -31,12 +34,12 @@
+ cargo test --workspace
+ ```
+ 
+-Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler Unicorn tahap bootstrap memakai lexer/parser Rust, pemeriksaan tipe skalar `i32/i64/f64/bool/teks/karakter` dan Perify subset pada AST, lowering ke HIR bertipe dengan verifier, lalu optimasi konstan dan codegen LLVM langsung dari HIR menghasilkan executable native host. Backend AST lama masih tersedia sebagai pembanding differential sementara. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
++Loader proyek memuat `masukan` lokal secara rekursif di bawah folder source; contoh ada di `contoh/modul/`. Compiler bootstrap memakai lexer/parser Rust, analisis semantik, Perify, lowering ke HIR bertipe, verifier, optimasi, lalu codegen LLVM langsung dari HIR untuk menghasilkan executable native host. Tipe scalar meliputi `i32/i64/f64/bool/teks/karakter`; source juga sudah memiliki subset `struktur` dengan named initializer, field access/assignment, nested access, dan operasi aggregate di LLVM HIR. Backend AST pembanding juga menangani konstruksi dan mutasi field. Dukungan struktur belum lengkap: Perify masih memodelkan field access/write secara konservatif sebagai akses binding akar, partial move dan borrow field belum tersedia, serta ownership/cleanup untuk field `teks` belum tersedia. `strict-hir` adalah jalur opt-in; `compile()` default masih memakai keputusan semantic/Perify AST. Backend AST lama tetap dipertahankan sebagai pembanding sampai gate promosi HIR terpenuhi. Rincian ada di `docs/HIR.md` dan `docs/HIR-LLVM-MATRIX.md`. Tidak ada VM atau interpreter Unicorn. Target akhir adalah menghilangkan Rust dari jalur build normal setelah self-hosting terverifikasi.
+ 
+ ## Status
+ 
+-Pipeline dasar telah menghasilkan dan menjalankan executable ARM64 pada host pengembangan. Ini belum merupakan seluruh bahasa atau ekosistem blueprint. Perify memeriksa peminjaman bersama (`vpin`), peminjaman eksklusif (`vpinm`), pemindahan kepemilikan (`vlih`), pengakhiran peminjaman (`vakh`), konflik peminjaman, peminjaman ulang, dan penggunaan setelah pemindahan pada subset compiler yang diuji. Sintaks lama tetap diterima sebagai alias sementara. Grammar masa hidup (`vum`), FFI, keamanan utas, pustaka lengkap, pengelola paket, kompilasi silang, serta self-hosting belum tersedia. Lihat `docs/STATUS.md` dan `docs/BLUEPRINT_AUDIT.md`.
++Pipeline dasar memiliki bukti historis menghasilkan dan menjalankan executable Android/AArch64 pada host pengembangan; itu bukan bukti dukungan platform lain. Perify menangani subset peminjaman bersama (`vpin`), eksklusif (`vpinm`), move (`vlih`), akhir borrow (`vakh`), konflik, reborrow, dan use-after-move. Lifetime/region penuh, partial move pada aggregate, dan nested projection Perify masih belum lengkap. VPM dan UIS sudah memiliki implementasi local-first, namun registry/distribusi remote dan multi-platform belum terverifikasi. Runtime C ABI tersedia, tetapi API source-level `vin`, `vfin`, `vfout`, dan `vferr` belum seluruhnya terhubung; `vout`/`verr` masih memiliki lowering langsung ke libc. Enum, tuple, array, dynamic collection, generic types, dan self-hosting belum tersedia sebagai pipeline native lengkap. Lihat `docs/STATUS.md`, `docs/BLUEPRINT_AUDIT.md`, dan `docs/AUDIT-ARSIP-2026-12-11.md`.
+ 
+ ## Target dan scaffold
+ 
+-`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie doc` menghasilkan Markdown dari signature modul yang telah lolos pemeriksaan compiler, ke stdout. `vie fmt source.un --write` atau `vie fmt proyek --write` menulis formatting kanonik; default satu-file `vie fmt source.un` mengeluarkan hasil ke stdout. Mode proyek mem-parse semua source lebih dulu sebelum menulis file. `vie test` menemukan dan menjalankan executable test di `tests/**/*.un`; assertion syntax belum tersedia. `vie lint` memeriksa parse, format kanonik, dan semantic compile entry graph.
++`cargo run -p vie -- init nama_proyek` adalah alias `new` dan membuat manifest serta `src/main.un`. `cargo run -p vie -- target` melaporkan target host yang dideteksi dari Clang; output ini tidak menjanjikan cross-compilation. `vie doc` menghasilkan Markdown dari signature, struktur, dan field modul yang telah lolos pemeriksaan compiler, ke stdout. `vie fmt source.un --write` atau `vie fmt proyek --write` menulis formatting kanonik; default satu-file `vie fmt source.un` mengeluarkan hasil ke stdout. Mode proyek mem-parse semua source lebih dulu sebelum menulis file. `vie test` menemukan dan menjalankan executable test di `tests/**/*.un`; assertion `pastikan(bool)` tersedia untuk subset yang diuji. `vie lint` memeriksa parse, format kanonik, dan semantic compile entry graph.
+--- a/crates/vie-compiler/src/lib.rs
++++ b/crates/vie-compiler/src/lib.rs
+@@ -1,7 +1,5 @@
+ //! Pipeline semantik, Perify, IR, optimasi, dan backend native LLVM.
+-use std::collections::HashMap;
+-#[cfg(not(feature = "strict-hir"))]
+-use std::collections::HashSet;
++use std::collections::{HashMap, HashSet};
+ pub mod hir;
+ mod llvm_hir;
+ mod perify;
+@@ -1052,6 +1050,7 @@
+         match &mut stmt.kind {
+             HirStmtKind::Let { value, .. }
+             | HirStmtKind::Assign { value, .. }
++            | HirStmtKind::AssignField { value, .. }
+             | HirStmtKind::Print(value)
+             | HirStmtKind::PrintErr(value)
+             | HirStmtKind::Expr(value) => fold_hir_expr(value),
+@@ -1118,11 +1117,12 @@
+             }
+         }
+         HirExprKind::Move(value) | HirExprKind::Borrow { value, .. } => fold_hir_expr(value),
+-        HirExprKind::Call { args, .. } => {
++        HirExprKind::Call { args, .. } | HirExprKind::Construct { fields: args, .. } => {
+             for arg in args {
+                 fold_hir_expr(arg);
+             }
+         }
++        HirExprKind::Field { value, .. } => fold_hir_expr(value),
+         HirExprKind::Binary { op, left, right } => {
+             fold_hir_expr(left);
+             fold_hir_expr(right);
+@@ -1246,11 +1246,34 @@
+             .iter()
+             .map(|f| (f.source.name.clone(), f.signature.clone()))
+             .collect(),
++        structs: m.hir.structs.clone(),
+         loops: Vec::new(),
+         terminated: false,
+         return_type: Type::Void,
+     };
+     g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\ndeclare void @llvm.trap()\n\n");
++    let struct_definitions = g
++        .structs
++        .iter()
++        .map(|structure| {
++            let fields = structure
++                .fields
++                .iter()
++                .map(|field| llty(&field.ty))
++                .collect::<Vec<_>>()
++                .join(", ");
++            format!(
++                "{} = type {{ {fields} }}\n",
++                llty(&Type::Struct(structure.name.clone()))
++            )
++        })
++        .collect::<Vec<_>>();
++    for definition in struct_definitions {
++        g.out.push_str(&definition);
++    }
++    if !g.structs.is_empty() {
++        g.out.push('\n');
++    }
+     for f in &m.functions {
+         g.function(&f.source)?
+     }
+@@ -1305,6 +1328,7 @@
+     strings: Vec<String>,
+     next: u64,
+     functions: HashMap<String, Signature>,
++    structs: Vec<StructDecl>,
+     loops: Vec<(String, String)>,
+     terminated: bool,
+     return_type: Type,
+@@ -1393,10 +1417,15 @@
+                     env.insert(name.clone(), (owner_type, owner_ptr, *mutable));
+                     return Ok(());
+                 }
+-                let t = ty
+-                    .clone()
+-                    .unwrap_or(expr_guess(value, env, &self.functions)?);
+-                let (v, _) = self.expr(value, env)?;
++                let (v, actual_ty) = self.expr(value, env)?;
++                let t = ty.clone().unwrap_or_else(|| actual_ty.clone());
++                if t != actual_ty && !(t == Type::I64 && matches!(value, Expr::Int(..))) {
++                    return Err(diag(
++                        "VUE-CG-003",
++                        format!("deklarasi AST meminta {t:?}, ekspresi menghasilkan {actual_ty:?}"),
++                        Default::default(),
++                    ));
++                }
+                 let p = self.id();
+                 self.out.push_str(&format!(
+                     "  {p} = alloca {}\n  store {} {v}, ptr {p}\n",
+@@ -1425,6 +1454,45 @@
+                 }
+                 self.out
+                     .push_str(&format!("  store {} {v}, ptr {p}\n", llty(&a)));
++            }
++            Stmt::AssignField {
++                root,
++                fields,
++                value,
++                span,
++            } => {
++                let (rhs, rhs_ty) = self.expr(value, env)?;
++                let (root_ty, root_ptr, mutable) = env.get(root).cloned().ok_or_else(|| {
++                    diag("VUE-CG-005", format!("binding '{root}' tidak ditemukan"), *span)
++                })?;
++                if !mutable {
++                    return Err(diag(
++                        "VUE-CG-002",
++                        format!("field pada binding immutable '{root}' tidak dapat diubah"),
++                        *span,
++                    ));
++                }
++                let indexes = self.field_path(&root_ty, fields, *span)?;
++                let leaf_ty = self.projected_type(&root_ty, &indexes, *span)?;
++                if leaf_ty != rhs_ty
++                    && !(leaf_ty == Type::I64 && matches!(value, Expr::Int(..)))
++                {
++                    return Err(diag(
++                        "VUE-CG-003",
++                        format!("field assignment bertipe {rhs_ty:?}, target bertipe {leaf_ty:?}"),
++                        *span,
++                    ));
++                }
++                let old = self.id();
++                self.out.push_str(&format!(
++                    "  {old} = load {}, ptr {root_ptr}\n",
++                    llty(&root_ty)
++                ));
++                let (updated, _) = self.update_aggregate(&root_ty, &old, &indexes, &rhs, *span)?;
++                self.out.push_str(&format!(
++                    "  store {} {updated}, ptr {root_ptr}\n",
++                    llty(&root_ty)
++                ));
+             }
+             Stmt::Return(e, _) => {
+                 if let Some(e) = e {
+@@ -1576,6 +1644,124 @@
+             }
+         }
+         Ok(())
++    }
++    fn field_path(
++        &self,
++        base: &Type,
++        names: &[String],
++        span: vie_syntax::Span,
++    ) -> Result<Vec<u32>, Diagnostic> {
++        if names.is_empty() {
++            return Err(diag(
++                "VUE-CG-036",
++                "field assignment harus memiliki setidaknya satu proyeksi",
++                span,
++            ));
++        }
++        let mut ty = base.clone();
++        let mut indexes = Vec::with_capacity(names.len());
++        for name in names {
++            let Type::Struct(struct_name) = &ty else {
++                return Err(diag(
++                    "VUE-CG-035",
++                    format!("field '{name}' diproyeksikan dari tipe non-struktur {ty:?}"),
++                    span,
++                ));
++            };
++            let decl = self.structs.iter().find(|item| item.name == *struct_name).ok_or_else(|| {
++                diag(
++                    "VUE-CG-030",
++                    format!("struktur '{struct_name}' tidak ditemukan pada backend AST"),
++                    span,
++                )
++            })?;
++            let (index, field) = decl
++                .fields
++                .iter()
++                .enumerate()
++                .find(|(_, field)| field.name == *name)
++                .ok_or_else(|| {
++                    diag(
++                        "VUE-CG-032",
++                        format!("field '{name}' tidak dikenal pada '{struct_name}'"),
++                        span,
++                    )
++                })?;
++            indexes.push(index as u32);
++            ty = field.ty.clone();
++        }
++        Ok(indexes)
++    }
++    fn projected_type(
++        &self,
++        base: &Type,
++        indexes: &[u32],
++        span: vie_syntax::Span,
++    ) -> Result<Type, Diagnostic> {
++        let mut ty = base.clone();
++        for index in indexes {
++            let Type::Struct(struct_name) = &ty else {
++                return Err(diag(
++                    "VUE-CG-035",
++                    "proyeksi LLVM field melewati tipe non-struktur",
++                    span,
++                ));
++            };
++            let field = self
++                .structs
++                .iter()
++                .find(|item| item.name == *struct_name)
++                .and_then(|item| item.fields.get(*index as usize))
++                .ok_or_else(|| {
++                    diag(
++                        "VUE-CG-037",
++                        format!("indeks field {index} tidak ada pada '{struct_name}'"),
++                        span,
++                    )
++                })?;
++            ty = field.ty.clone();
++        }
++        Ok(ty)
++    }
++    fn update_aggregate(
++        &mut self,
++        ty: &Type,
++        old: &str,
++        path: &[u32],
++        rhs: &str,
++        span: vie_syntax::Span,
++    ) -> Result<(String, Type), Diagnostic> {
++        let Some((&index, rest)) = path.split_first() else {
++            return Err(diag(
++                "VUE-CG-036",
++                "field assignment tanpa proyeksi",
++                span,
++            ));
++        };
++        let field_ty = self.projected_type(ty, &[index], span)?;
++        if rest.is_empty() {
++            let value = self.id();
++            self.out.push_str(&format!(
++                "  {value} = insertvalue {} {old}, {} {rhs}, {index}\n",
++                llty(ty),
++                llty(&field_ty)
++            ));
++            return Ok((value, field_ty));
++        }
++        let child = self.id();
++        self.out.push_str(&format!(
++            "  {child} = extractvalue {} {old}, {index}\n",
++            llty(ty)
++        ));
++        let (updated_child, leaf_ty) =
++            self.update_aggregate(&field_ty, &child, rest, rhs, span)?;
++        let updated = self.id();
++        self.out.push_str(&format!(
++            "  {updated} = insertvalue {} {old}, {} {updated_child}, {index}\n",
++            llty(ty),
++            llty(&field_ty)
++        ));
++        Ok((updated, leaf_ty))
+     }
+     fn strptr(&mut self, s: &str) -> String {
+         let idx = self.strings.len();
+@@ -1622,6 +1808,105 @@
+                     .push_str(&format!("  {v} = load {}, ptr {p}\n", llty(t)));
+                 (v, t.clone())
+             }
++            Expr::Struct { name, fields, span } => {
++                let ty = Type::Struct(name.clone());
++                let mut aggregate = "zeroinitializer".to_owned();
++                let mut seen = HashSet::new();
++                let declared_fields = self
++                    .structs
++                    .iter()
++                    .find(|item| item.name == *name)
++                    .map(|item| item.fields.clone())
++                    .ok_or_else(|| {
++                        diag(
++                            "VUE-CG-030",
++                            format!("struktur '{name}' tidak ditemukan pada backend AST"),
++                            *span,
++                        )
++                    })?;
++                for (field_name, field_expr) in fields {
++                    if !seen.insert(field_name.as_str()) {
++                        return Err(diag(
++                            "VUE-CG-031",
++                            format!("initializer field '{field_name}' berulang"),
++                            *span,
++                        ));
++                    }
++                    let (index, field_ty) = declared_fields
++                        .iter()
++                        .enumerate()
++                        .find(|(_, field)| field.name == *field_name)
++                        .map(|(index, field)| (index, field.ty.clone()))
++                        .ok_or_else(|| {
++                            diag(
++                                "VUE-CG-032",
++                                format!("field '{field_name}' tidak dikenal pada '{name}'"),
++                                *span,
++                            )
++                        })?;
++                    let (value, actual_ty) = self.expr(field_expr, env)?;
++                    if actual_ty != field_ty
++                        && !(field_ty == Type::I64 && matches!(field_expr, Expr::Int(..)))
++                    {
++                        return Err(diag(
++                            "VUE-CG-033",
++                            format!("initializer '{field_name}' bertipe {actual_ty:?}, field meminta {field_ty:?}"),
++                            *span,
++                        ));
++                    }
++                    let next = self.id();
++                    self.out.push_str(&format!(
++                        "  {next} = insertvalue {} {aggregate}, {} {value}, {index}\n",
++                        llty(&ty),
++                        llty(&field_ty)
++                    ));
++                    aggregate = next;
++                }
++                if seen.len() != declared_fields.len() {
++                    return Err(diag(
++                        "VUE-CG-034",
++                        format!("initializer struktur '{name}' tidak mengisi seluruh field"),
++                        *span,
++                    ));
++                }
++                (aggregate, ty)
++            }
++            Expr::Field { value, name, span } => {
++                let (aggregate, base_ty) = self.expr(value, env)?;
++                let Type::Struct(struct_name) = &base_ty else {
++                    return Err(diag(
++                        "VUE-CG-035",
++                        format!("field '{name}' diakses pada tipe non-struktur {base_ty:?}"),
++                        *span,
++                    ));
++                };
++                let decl = self.structs.iter().find(|item| item.name == *struct_name).ok_or_else(|| {
++                    diag(
++                        "VUE-CG-030",
++                        format!("struktur '{struct_name}' tidak ditemukan pada backend AST"),
++                        *span,
++                    )
++                })?;
++                let (index, field_ty) = decl
++                    .fields
++                    .iter()
++                    .enumerate()
++                    .find(|(_, field)| field.name == *name)
++                    .map(|(index, field)| (index, field.ty.clone()))
++                    .ok_or_else(|| {
++                        diag(
++                            "VUE-CG-032",
++                            format!("field '{name}' tidak dikenal pada '{struct_name}'"),
++                            *span,
++                        )
++                    })?;
++                let result = self.id();
++                self.out.push_str(&format!(
++                    "  {result} = extractvalue {} {aggregate}, {index}\n",
++                    llty(&base_ty)
++                ));
++                (result, field_ty)
++            }
+             Expr::Call(n, args, sp) => {
+                 if n == "vout" {
+                     return Err(diag("VUE-CG-006", "vout harus berupa statement", *sp));
+@@ -1682,18 +1967,18 @@
+                 let (b, _) = self.expr(right, env)?;
+                 let id = self.id();
+                 let floating = t == Type::F64;
+-                let (ins, ty) = match op {
+-                    BinaryOp::Add if floating => ("fadd", "double"),
+-                    BinaryOp::Sub if floating => ("fsub", "double"),
+-                    BinaryOp::Mul if floating => ("fmul", "double"),
+-                    BinaryOp::Div if floating => ("fdiv", "double"),
+-                    BinaryOp::Mod if floating => ("frem", "double"),
+-                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
+-                    BinaryOp::Ne if floating => ("fcmp une", "double"),
+-                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
+-                    BinaryOp::Le if floating => ("fcmp ole", "double"),
+-                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
+-                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
++                let (ins, ty): (&str, String) = match op {
++                    BinaryOp::Add if floating => ("fadd", "double".to_owned()),
++                    BinaryOp::Sub if floating => ("fsub", "double".to_owned()),
++                    BinaryOp::Mul if floating => ("fmul", "double".to_owned()),
++                    BinaryOp::Div if floating => ("fdiv", "double".to_owned()),
++                    BinaryOp::Mod if floating => ("frem", "double".to_owned()),
++                    BinaryOp::Eq if floating => ("fcmp oeq", "double".to_owned()),
++                    BinaryOp::Ne if floating => ("fcmp une", "double".to_owned()),
++                    BinaryOp::Lt if floating => ("fcmp olt", "double".to_owned()),
++                    BinaryOp::Le if floating => ("fcmp ole", "double".to_owned()),
++                    BinaryOp::Gt if floating => ("fcmp ogt", "double".to_owned()),
++                    BinaryOp::Ge if floating => ("fcmp oge", "double".to_owned()),
+                     BinaryOp::Add => ("add", llty(&t)),
+                     BinaryOp::Sub => ("sub", llty(&t)),
+                     BinaryOp::Mul => ("mul", llty(&t)),
+@@ -1705,8 +1990,8 @@
+                     BinaryOp::Le => ("icmp sle", llty(&t)),
+                     BinaryOp::Gt => ("icmp sgt", llty(&t)),
+                     BinaryOp::Ge => ("icmp sge", llty(&t)),
+-                    BinaryOp::And => ("and", "i1"),
+-                    BinaryOp::Or => ("or", "i1"),
++                    BinaryOp::And => ("and", "i1".to_owned()),
++                    BinaryOp::Or => ("or", "i1".to_owned()),
+                 };
+                 self.out
+                     .push_str(&format!("  {id} = {ins} {ty} {a}, {b}\n"));
+@@ -1745,58 +2030,6 @@
+         ),
+     }
+ }
+-fn expr_guess(
+-    e: &Expr,
+-    env: &HashMap<String, (Type, String, bool)>,
+-    sigs: &HashMap<String, Signature>,
+-) -> Result<Type, Diagnostic> {
+-    match e {
+-        Expr::Int(n, _) => Ok(if i32::try_from(*n).is_ok() {
+-            Type::I32
+-        } else {
+-            Type::I64
+-        }),
+-        Expr::Bool(..) => Ok(Type::Bool),
+-        Expr::Float(..) => Ok(Type::F64),
+-        Expr::Text(..) => Ok(Type::Text),
+-        Expr::Character(..) => Ok(Type::Char),
+-        Expr::Name(n, s) => env
+-            .get(n)
+-            .map(|x| x.0.clone())
+-            .ok_or_else(|| diag("VUE-CG-008", "nama tak dikenal", *s)),
+-        Expr::Struct { name, .. } => Ok(Type::Struct(name.clone())),
+-        Expr::Field { .. } => Err(diag(
+-            "VUE-CG-011",
+-            "field expression memerlukan HIR backend",
+-            Default::default(),
+-        )),
+-        Expr::Call(n, _, s) => sigs
+-            .get(n)
+-            .map(|x| x.result.clone())
+-            .ok_or_else(|| diag("VUE-CG-009", "fungsi tak dikenal", *s)),
+-        Expr::Unary { value, .. } | Expr::Move { value, .. } | Expr::Borrow { value, .. } => {
+-            expr_guess(value, env, sigs)
+-        }
+-        Expr::Binary { op, .. } => Ok(
+-            if matches!(
+-                op,
+-                BinaryOp::Eq
+-                    | BinaryOp::Ne
+-                    | BinaryOp::Lt
+-                    | BinaryOp::Le
+-                    | BinaryOp::Gt
+-                    | BinaryOp::Ge
+-                    | BinaryOp::And
+-                    | BinaryOp::Or
+-            ) {
+-                Type::Bool
+-            } else {
+-                Type::I32
+-            },
+-        ),
+-    }
+-}
+-
+ pub fn build_native(ir: &IrModule, output: &std::path::Path) -> Result<(), String> {
+     build_native_profile(ir, output, false)
+ }
+--- a/crates/vie-compiler/src/llvm_hir.rs
++++ b/crates/vie-compiler/src/llvm_hir.rs
+@@ -4,7 +4,7 @@
+     IrModule, Signature, Type, diag,
+ };
+ use std::collections::HashMap;
+-use vie_syntax::{BinaryOp, StructDecl, Type, UnaryOp};
++use vie_syntax::{BinaryOp, StructDecl, UnaryOp};
+ 
+ #[derive(Clone)]
+ struct Storage {
+@@ -608,18 +608,18 @@
+                 let (b, _) = self.expr(right, env)?;
+                 let result = self.id();
+                 let floating = ty == Type::F64;
+-                let (ins, llvm_ty) = match op {
+-                    BinaryOp::Add if floating => ("fadd", "double"),
+-                    BinaryOp::Sub if floating => ("fsub", "double"),
+-                    BinaryOp::Mul if floating => ("fmul", "double"),
+-                    BinaryOp::Div if floating => ("fdiv", "double"),
+-                    BinaryOp::Mod if floating => ("frem", "double"),
+-                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
+-                    BinaryOp::Ne if floating => ("fcmp une", "double"),
+-                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
+-                    BinaryOp::Le if floating => ("fcmp ole", "double"),
+-                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
+-                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
++                let (ins, llvm_ty): (&str, String) = match op {
++                    BinaryOp::Add if floating => ("fadd", "double".to_owned()),
++                    BinaryOp::Sub if floating => ("fsub", "double".to_owned()),
++                    BinaryOp::Mul if floating => ("fmul", "double".to_owned()),
++                    BinaryOp::Div if floating => ("fdiv", "double".to_owned()),
++                    BinaryOp::Mod if floating => ("frem", "double".to_owned()),
++                    BinaryOp::Eq if floating => ("fcmp oeq", "double".to_owned()),
++                    BinaryOp::Ne if floating => ("fcmp une", "double".to_owned()),
++                    BinaryOp::Lt if floating => ("fcmp olt", "double".to_owned()),
++                    BinaryOp::Le if floating => ("fcmp ole", "double".to_owned()),
++                    BinaryOp::Gt if floating => ("fcmp ogt", "double".to_owned()),
++                    BinaryOp::Ge if floating => ("fcmp oge", "double".to_owned()),
+                     BinaryOp::Add => ("add", super::llty(&ty)),
+                     BinaryOp::Sub => ("sub", super::llty(&ty)),
+                     BinaryOp::Mul => ("mul", super::llty(&ty)),
+@@ -631,8 +631,8 @@
+                     BinaryOp::Le => ("icmp sle", super::llty(&ty)),
+                     BinaryOp::Gt => ("icmp sgt", super::llty(&ty)),
+                     BinaryOp::Ge => ("icmp sge", super::llty(&ty)),
+-                    BinaryOp::And => ("and", "i1"),
+-                    BinaryOp::Or => ("or", "i1"),
++                    BinaryOp::And => ("and", "i1".to_owned()),
++                    BinaryOp::Or => ("or", "i1".to_owned()),
+                 };
+                 self.out
+                     .push_str(&format!("  {result} = {ins} {llvm_ty} {a}, {b}\n"));
+--- /dev/null
++++ b/crates/vie-compiler/tests/ast_struct_codegen.rs
+@@ -0,0 +1,47 @@
++#![cfg(not(feature = "strict-hir"))]
++
++use std::process::Command;
++use vie_compiler::{build_native_ast, compile, llvm_ir_ast};
++
++#[test]
++fn ast_backend_builds_and_runs_nested_struct_field_updates() {
++    let source = r#"
++struktur Posisi {
++    x: i32,
++    y: i64,
++}
++struktur Objek {
++    posisi: Posisi,
++    nilai: i32,
++}
++fungsi utama() hasil void {
++    ubah objek: Objek = Objek {
++        nilai: 7,
++        posisi: Posisi { y: 9, x: 3 },
++    }
++    vout(objek.posisi.x)
++    objek.posisi.x = 42
++    objek.nilai = objek.posisi.x
++    vout(objek.posisi.x)
++    vout(objek.posisi.y)
++    vout(objek.nilai)
++}
++"#;
++    let program = vie_syntax::parse(source).expect("AST struct source parse");
++    let module = compile(&program).expect("AST semantic and Perify pipeline");
++    let llvm = llvm_ir_ast(&module).expect("AST LLVM generation");
++    assert!(llvm.contains("insertvalue"));
++    assert!(llvm.contains("extractvalue"));
++
++    let output = std::env::temp_dir().join(format!(
++        "vie-ast-nested-struct-{}",
++        std::process::id()
++    ));
++    build_native_ast(&module, &output).expect("AST native link");
++    let run = Command::new(&output)
++        .output()
++        .expect("AST native execution");
++    let _ = std::fs::remove_file(&output);
++    assert!(run.status.success());
++    assert_eq!(run.stdout, b"3\n42\n9\n42\n");
++}
+--- a/crates/vie-compiler/tests/hir_production_no_ast.rs
++++ b/crates/vie-compiler/tests/hir_production_no_ast.rs
+@@ -25,6 +25,53 @@
+ }
+ 
+ #[test]
++fn strict_hir_compiles_nested_structs_and_field_updates_natively() {
++    let source = r#"
++struktur Posisi {
++    x: i32,
++    y: i64,
++}
++
++struktur Objek {
++    posisi: Posisi,
++    nilai: i32,
++}
++
++fungsi buat_objek(x: i32, y: i64) hasil Objek {
++    kembalikan Objek {
++        posisi: Posisi { x: x, y: y },
++        nilai: 7,
++    }
++}
++
++fungsi utama() hasil void {
++    ubah objek: Objek = buat_objek(3, 9)
++    vout(objek.posisi.x)
++    objek.posisi.x = 42
++    objek.nilai = objek.posisi.x
++    vout(objek.posisi.x)
++    vout(objek.posisi.y)
++    vout(objek.nilai)
++}
++"#;
++    let program = vie_syntax::parse(source).expect("nested struct frontend parse");
++    let module = compile(&program).expect("strict HIR lowering and verification");
++    assert!(module.functions.is_empty(), "strict mode has no AST adapter");
++
++    let output = std::env::temp_dir().join(format!(
++        "vie-hir-nested-struct-{}",
++        std::process::id()
++    ));
++    build_native(&module, &output).expect("nested struct native build");
++    let run = Command::new(&output)
++        .output()
++        .expect("nested struct native execution");
++    let _ = std::fs::remove_file(&output);
++    assert!(run.status.success());
++    assert_eq!(run.stdout, b"3\n42\n9\n42\n");
++}
++
++#[test]
+ fn strict_hir_rejects_borrow_after_owner_move() {
+     let source = r#"
+ fungsi utama() hasil void {
+@@ -74,3 +121,107 @@
+     let _ = std::fs::remove_file(&output);
+     assert!(!run.status.success());
+ }
++
++#[test]
++fn strict_hir_supports_out_of_order_named_struct_initializers() {
++    let source = r#"
++struktur Catatan {
++    pertama: i32,
++    kedua: i32,
++    ketiga: i32,
++}
++
++fungsi utama() hasil void {
++    ubah data: Catatan = Catatan { ketiga: 30, pertama: 10, kedua: 20 }
++    vout(data.pertama)
++    vout(data.kedua)
++    vout(data.ketiga)
++}
++"#;
++    let program = vie_syntax::parse(source).expect("named struct initializer parse");
++    let module = compile(&program).expect("HIR normalizes named fields to declaration order");
++    let output = std::env::temp_dir().join(format!(
++        "vie-hir-named-struct-{}",
++        std::process::id()
++    ));
++    build_native(&module, &output).expect("named struct native build");
++    let run = Command::new(&output)
++        .output()
++        .expect("named struct native execution");
++    let _ = std::fs::remove_file(&output);
++    assert!(run.status.success());
++    assert_eq!(run.stdout, b"10\n20\n30\n");
++}
++
++#[test]
++fn strict_hir_rejects_mutation_of_immutable_struct_binding() {
++    let source = r#"
++struktur Titik { x: i32 }
++fungsi utama() hasil void {
++    buat titik: Titik = Titik { x: 1 }
++    titik.x = 2
++}
++"#;
++    let program = vie_syntax::parse(source).expect("immutable field parse");
++    let error = compile(&program).expect_err("immutable struct binding cannot be mutated");
++    assert_eq!(error.kode, "VUE-HIR-009");
++}
++
++#[test]
++fn strict_hir_rejects_unknown_struct_field_assignment() {
++    let source = r#"
++struktur Titik { x: i32 }
++fungsi utama() hasil void {
++    ubah titik: Titik = Titik { x: 1 }
++    titik.tidak_ada = 2
++}
++"#;
++    let program = vie_syntax::parse(source).expect("unknown field parse");
++    let error = compile(&program).expect_err("unknown field must not reach LLVM");
++    assert_eq!(error.kode, "VUE-HIR-044");
++}
++
++#[test]
++fn strict_hir_rejects_struct_field_assignment_type_mismatch() {
++    let source = r#"
++struktur Titik { x: i32 }
++fungsi utama() hasil void {
++    ubah titik: Titik = Titik { x: 1 }
++    titik.x = benar
++}
++"#;
++    let program = vie_syntax::parse(source).expect("field type mismatch parse");
++    let error = compile(&program).expect_err("field assignment type must match declaration");
++    assert_eq!(error.kode, "VUE-HIR-045");
++}
++
++#[test]
++fn strict_hir_rejects_field_mutation_conflicting_with_shared_owner_borrow() {
++    let source = r#"
++struktur Titik { x: i32, y: i32 }
++fungsi utama() hasil void {
++    ubah titik: Titik = Titik { x: 1, y: 2 }
++    buat pin = vpin titik
++    titik.x = 3
++    vout(pin.x)
++}
++"#;
++    let program = vie_syntax::parse(source).expect("borrow conflict source parse");
++    let error = compile(&program).expect_err("field write conflicts with shared root borrow");
++    assert_eq!(error.kode, "VUE-LOAN-015");
++}
++
++#[test]
++fn strict_hir_does_not_silently_accept_partial_field_move_yet() {
++    let source = r#"
++struktur Pasangan { kiri: i32, kanan: i32 }
++fungsi utama() hasil void {
++    ubah pasangan: Pasangan = Pasangan { kiri: 1, kanan: 2 }
++    buat kiri = vlih pasangan.kiri
++    vout(pasangan.kanan)
++}
++"#;
++    let program = vie_syntax::parse(source).expect("partial field move source parse");
++    let error = compile(&program).expect_err("field move needs projection-aware Perify state");
++    assert_eq!(error.kode, "VUE-PERIFY-003");
++}
+--- a/crates/vie-package/src/lib.rs
++++ b/crates/vie-package/src/lib.rs
+@@ -821,14 +821,17 @@
+             gather(root, &e.path(), out)?
+         } else if t.is_file() {
+             let p = e.path();
+-            if p.file_name().is_some_and(|n| n == ".sha256") {
++            let relative = p
++                .strip_prefix(root)
++                .map_err(|error| PackageError(format!("path di luar root paket: {error}")))?;
++            // Only the registry sidecar at the package root is excluded. A nested
++            // file named `.sha256` is package content and must participate in the
++            // integrity hash just like every other file.
++            if relative == Path::new(".sha256") {
+                 continue;
+             }
+             out.push((
+-                p.strip_prefix(root)
+-                    .unwrap()
+-                    .to_string_lossy()
+-                    .replace('\\', "/"),
++                relative.to_string_lossy().replace('\\', "/"),
+                 p,
+             ));
+         }
+@@ -958,6 +961,28 @@
+             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+         );
+     }
++
++    #[test]
++    fn tree_hash_excludes_only_the_root_integrity_sidecar() {
++        let base = std::env::temp_dir().join(format!("vpm-tree-hash-{}", std::process::id()));
++        let _ = fs::remove_dir_all(&base);
++        fs::create_dir_all(base.join("src/nested")).unwrap();
++        fs::write(base.join("src/lib.un"), "fungsi utama() hasil void {}\n").unwrap();
++        fs::write(base.join("src/nested/.sha256"), "nested content v1\n").unwrap();
++        fs::write(base.join(".sha256"), "registry sidecar v1\n").unwrap();
++
++        let initial = tree_hash(&base).unwrap();
++
++        // The root sidecar is generated after hashing and must not hash itself.
++        fs::write(base.join(".sha256"), "registry sidecar v2\n").unwrap();
++        assert_eq!(tree_hash(&base).unwrap(), initial);
++
++        // A nested file with the same basename is ordinary package content.
++        fs::write(base.join("src/nested/.sha256"), "nested content v2\n").unwrap();
++        assert_ne!(tree_hash(&base).unwrap(), initial);
++
++        let _ = fs::remove_dir_all(base);
++    }
+     #[test]
+     fn local_registry_resolves_installs_and_detects_tampering() {
+         let base = std::env::temp_dir().join(format!("vpm-test-{}", std::process::id()));
+@@ -976,6 +1001,7 @@
+             "fungsi value() hasil i32 { kembalikan 42 }\n",
+         )
+         .unwrap();
++        fs::write(source.join("src/.sha256"), "package payload sidecar name\n").unwrap();
+         let interrupted_publish = registry
+             .join("sample")
+             .join(".vpm-publish-sample-1.2.0-interrupted");
+@@ -1019,7 +1045,11 @@
+         install_locked(&first, &registry, &cache).unwrap();
+         assert_eq!(tree_hash(&cached).unwrap(), published.checksum);
+ 
+-        fs::write(registry.join("sample/1.2.0/src/lib.un"), "tampered").unwrap();
++        fs::write(
++            registry.join("sample/1.2.0/src/.sha256"),
++            "tampered nested sidecar",
++        )
++        .unwrap();
+         assert!(resolve(&deps, &registry).is_err());
+         let _ = fs::remove_dir_all(base);
+     }
+--- /dev/null
++++ b/docs/AUDIT-ARSIP-2026-12-11.md
+@@ -0,0 +1,192 @@
++# Audit source Unicorn — 11 Desember 2026
++
++## Ringkasan eksekutif
++
++Arsip `Unicorn-Source.tar.gz` berisi workspace Rust bootstrap dengan frontend, compiler, runtime, standard library, build system, VPM, UIS, CLI, suite differential/mutation, dan dokumentasi audit. Source tidak perlu dibangun ulang dari nol: fondasi LLVM AOT, HIR, Perify, VPM lokal, UIS lokal, dan runtime C ABI sudah ada.
++
++Status keseluruhan tetap **PARTIAL**. Belum ada bukti self-hosting, promosi HIR production, integrasi source-level seluruh runtime API, dukungan semua tipe agregat, atau dukungan multi-platform yang tervalidasi. Sebagian laporan lama tidak lagi cocok dengan source di arsip, khususnya laporan yang menyatakan struktur belum ada.
++
++Perbaikan source dan harness dilakukan dalam checkpoint ini:
++
++1. **VPM integrity:** hanya sidecar `.sha256` pada root paket yang dikecualikan dari tree hash. File bernama `.sha256` di subdirektori sekarang ikut menjadi konten paket dan perubahan isinya mengubah hash.
++2. **CLI documentation:** formatter tipe sekarang menangani `Type::Struct(String)`, dan `vie doc` menyertakan deklarasi struktur beserta field.
++3. **Differential validator:** `validate_xfail.py` sebelumnya menandai 12 target diagnostic yang sudah disahkan sebagai `RESOLVED_DIAGNOSTIC_PRIORITY` sebagai transisi yang belum direview. Classifier kini menerima `PASS_TARGET_RESOLVED` hanya ketika metadata resolusi eksplisit cocok; target tanpa resolusi tetap diperingatkan.
++
++Regression test ditambahkan untuk VPM dan CLI. Satu integration test strict-HIR ditambahkan untuk konstruksi struktur bersarang, nested field read, nested field update, dan eksekusi native. Semua perubahan Rust tersebut **belum dapat dikompilasi atau dijalankan di lingkungan audit ini** karena `cargo`, `rustc`, dan `rustfmt` tidak tersedia.
++
++## Inventaris dan arsitektur
++
++| Komponen | Lokasi | Tanggung jawab aktual |
++|---|---|---|
++| Lexer, token, AST, parser | `crates/vie-syntax/` | Frontend source `.un`; grammar dan struktur AST |
++| Semantic/type analysis | `crates/vie-compiler/src/lib.rs` | Validasi nama, tipe, fungsi, entry point, dan deklarasi struktur |
++| HIR | `crates/vie-compiler/src/hir.rs` | Lowering AST ke representasi bertipe, binding/node identity, field projection, verifier |
++| Perify | `crates/vie-compiler/src/perify.rs`, `src/perify/` | CFG, ownership/loan events, solver, place model, reborrow, cleanup |
++| LLVM AOT | `crates/vie-compiler/src/llvm_hir.rs` | LLVM IR langsung dari HIR dan native build melalui Clang |
++| Runtime ABI | `crates/vie-runtime/` | Allocator/free, owned UTF-8 buffers, stdin, file, stdout/stderr, environment, path |
++| Standard library | `crates/vie-stdlib/` | Registry/intrinsic standard library yang masih sempit, termasuk operasi matematika dasar |
++| Build dan import | `crates/vie-build/` | Manifest `.vie`, graph import lokal, build/run, integrasi cache VPM |
++| Package manager | `crates/vie-package/`, `toolchain/vpm/` | `.vmd`, lockfile, resolver, local registry, SHA-256, cache/install |
++| Installer | `toolchain/uis/` | Deteksi host, manifest, install/verify/upgrade/repair/uninstall lokal |
++| CLI | `toolchain/vie/` | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doc`, `doctor`, `version`, `target`, `test`, `lint` |
++| Quality evidence | `tests/differential/`, `tests/runtime/`, `crates/*/tests/` | Case inventory, mutation suites, compiler tests, C ABI smoke harness |
++
++Jalur target yang tertulis pada source adalah:
++
++`source .un → lexer/parser → AST → semantic analysis/lowering → HIR → HIR verification/Perify/folding → LLVM IR → Clang/linker → native executable`.
++
++Jalur strict-HIR tersedia sebagai Cargo feature `strict-hir`. Feature itu belum menjadi default production path.
++
++## Temuan audit
++
++### AUD-001 — VPM melewatkan nested `.sha256` dari integrity hash
++
++- **Dampak:** perubahan konten nested file bernama `.sha256` tidak mengubah checksum paket. Ini membuka false-negative pada pemeriksaan perubahan konten registry/cache.
++- **Akar masalah:** `gather()` sebelumnya melewatkan semua basename `.sha256`, tanpa membedakan root sidecar yang dibuat publisher dengan file di subdirektori.
++- **Perubahan:** pengecualian kini memakai path relatif dan hanya mengecualikan `root/.sha256`.
++- **Regression:** `tree_hash_excludes_only_the_root_integrity_sidecar` menguji root sidecar tidak masuk hash, tetapi `src/nested/.sha256` masuk hash. Test integrasi VPM juga menerbitkan `src/.sha256`, lalu mengubahnya dan memastikan `resolve()` menolak package yang checksum-nya tidak cocok.
++- **Status:** IMPLEMENTED; eksekusi Rust test BLOCKED oleh toolchain yang tidak tersedia.
++
++### AUD-002 — CLI tidak menangani tipe `Struct`
++
++- **Dampak:** `vie-syntax::Type` mempunyai varian `Struct(String)`, sementara `toolchain/vie/src/main.rs::type_name()` belum menangani varian itu dalam `match` exhaustive. Ini merupakan compile blocker untuk crate CLI saat enum tersebut ada.
++- **Perubahan:** `type_name()` kini mengembalikan `String`, menangani semua varian tipe, dan mengembalikan nama struktur untuk `Type::Struct`. `render_docs()` sekarang menghasilkan section `Struktur` dan daftar field.
++- **Regression:** test `doc_generates_signatures_from_a_validated_module_graph` diperluas untuk struktur, field, parameter struktur, return structure, dan fungsi scalar.
++- **Status:** IMPLEMENTED; cargo build/test BLOCKED oleh toolchain yang tidak tersedia.
++
++### AUD-003 — Dukungan `struct` sudah ada, tetapi belum end-to-end terverifikasi
++
++Source memuat deklarasi struktur, struct literal, nested field access, field assignment, HIR field projection, verifier tipe proyeksi, dan LLVM `insertvalue`/`extractvalue`. Namun:
++
++- Lowering Perify untuk operasi field masih mereduksi akses ke binding akar pada jalur yang diaudit; place conflict belum sepenuhnya membawa nested projection dari source.
++- `validate_structs` membatasi field tertentu seperti `teks`/`void`, karena cleanup/drop owned text belum lengkap.
++- Bukti dalam arsip lebih kuat untuk komponen individual/model internal daripada tes native end-to-end struktur bersarang.
++- Test native strict-HIR untuk nested struct dan field update sudah ditambahkan, tetapi belum dapat dijalankan.
++
++**Status: PARTIAL.** Jangan menyebut aggregate ownership/borrowing atau seluruh struct semantics sebagai VERIFIED.
++
++### AUD-004 — Differential validator tidak menghormati resolusi diagnostic yang telah dicatat
++
++- **Dampak:** `tests/differential/validate_xfail.py` gagal pada `DIFF-LIN-059` meskipun manifest merekam `observed_diagnostic = expected_target`, `resolution_status = RESOLVED_DIAGNOSTIC_PRIORITY`, dan `transition_status = PASS_TARGET_RESOLVED`. Ini adalah ketidaksesuaian validator terhadap status bukti yang telah disahkan, bukan perbedaan hasil compiler.
++- **Akar masalah:** classifier lama selalu mengklasifikasikan observed target sebagai `EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED` dan tidak mempertimbangkan `resolution_status`.
++- **Perubahan:** classifier baru mengembalikan `PASS_TARGET_RESOLVED` hanya jika `resolution_status` eksplisit menyatakan `RESOLVED_DIAGNOSTIC_PRIORITY`. Target diagnostic tanpa resolusi eksplisit tetap memunculkan warning dan tidak diterima sebagai pass.
++- **Regression:** helper transition diuji untuk current, target-unresolved, target-resolved, dan diagnostic tak dikenal.
++- **Verifikasi:** `python3 tests/differential/validate_xfail.py` lulus, melaporkan `XFAIL=0 XPASS=0 current_variance=0 target_transition=0`.
++- **Status:** IMPLEMENTED dan VERIFIED untuk Python validator.
++
++### AUD-005 — HIR strict tersedia, tetapi belum menjadi production default
++
++`strict-hir` memiliki jalur `compile()` khusus yang memvalidasi HIR, menjalankan HIR Perify/folding, dan menghasilkan modul tanpa adapter AST. Audit source-call-path strict-HIR lolos. Namun konfigurasi default `compile()` masih menjalankan semantic analysis dan keputusan Perify melalui jalur AST, lalu menggunakan HIR/adapter untuk codegen. HIR promotion gate belum terpenuhi; AST/HIR parity dan jalur produksi belum layak dipromosikan.
++
++**Status: PARTIAL.** Jangan menghapus backend pembanding AST atau mengganti default sebelum gate independen terpenuhi.
++
++### AUD-006 — Runtime C ABI belum sama dengan source-level API
++
++Runtime menyediakan header C dan fungsi ABI untuk alokasi/dealokasi, owned UTF-8, baca baris, file read/write, stdout/stderr, environment, dan path existence. Tetapi:
++
++- `vie-runtime` belum otomatis ditautkan ke executable compiler dalam jalur standar yang didokumentasikan.
++- `vin`, `vfin`, `vfout`, dan `vferr` belum callable sebagai API source-level Unicorn.
++- `vout`/`verr` pada jalur compiler saat ini memiliki lowering langsung ke libc; ini bukan bukti integrasi C ABI runtime.
++- Owned `teks`, typed I/O error, dan cleanup penuh belum selesai.
++
++**Status: PARTIAL.** C header syntax check saja tidak membuktikan linking/runtime ABI.
++
++### AUD-007 — Language core masih belum lengkap
++
++- Primitive scalar yang terlihat di `Type`: `void`, `i32`, `i64`, `f64`, `bool`, `teks`, `karakter`; ditambah `Struct(String)`.
++- Function/control flow dan sebagian ownership/borrow semantics sudah ada.
++- Enum + payload, tuple source-level, array, dynamic collection, generic types, dan full UTF-8 owned-string lifecycle belum selesai/terhubung secara menyeluruh.
++- `vum` lifetime/region analysis penuh belum diimplementasikan sebagai sistem lifetime lengkap.
++- Partial move dan nested place projections belum terbukti end-to-end pada seluruh pipeline.
++
++**Status: PARTIAL.** Parser/AST support tidak dianggap cukup tanpa type check, HIR, Perify, cleanup, LLVM, link, dan native run yang lulus.
++
++### AUD-008 — VPM dan UIS masih local-first
++
++VPM yang ada mencakup metadata `.vmd`, constraint versi numeric, backtracking resolver, lockfile deterministik, local directory registry, SHA-256, cache, install, dan import integration. Registry remote, auth, tanda tangan publisher, prerelease SemVer, dan distribusi remote belum tersedia.
++
++UIS mencakup deteksi target, manifest, validasi checksum, install lokal, verify, upgrade, repair, uninstall. Remote download/mirror, signature chain, rollback lintas proses yang lebih kuat, dan validasi multi-platform belum terbukti. Pemetaan nama target dalam source bukan bukti target tersebut berhasil dibangun/dijalankan.
++
++**Status: PARTIAL.** Host Android/AArch64 adalah satu-satunya platform yang dilaporkan telah diuji build/runtime pada bukti arsip.
++
++### AUD-009 — Self-hosting belum dimulai
++
++Workspace saat ini compiler bootstrap Rust. Arsip tidak menunjukkan compiler lengkap yang ditulis dalam `.un`, tidak ada bukti bootstrap hasil Unicorn membangun compiler kembali, tidak ada reproducible second-stage compiler binary comparison, dan tidak ada bootstrap clean-room.
++
++**Status: BLOCKED / NOT STARTED.** Rust bootstrap harus dipertahankan.
++
++### AUD-010 — Beberapa dokumentasi audit historis sudah stale
++
++Checkpoint ekosistem dan sejumlah laporan Perify yang lebih lama menyatakan struktur/field source-level belum ada. Source dalam arsip kini sudah memuat struktur, nested field AST/HIR dan LLVM aggregate operations. Koreksi ini tidak membuktikan Perify nested place atau native execution telah selesai; status aktual adalah PARTIAL seperti AUD-003. Dokumen historis dipertahankan sebagai rekaman pada snapshot asal dan diberi catatan koreksi, bukan dihapus.
++
++## Quality-gate run pada lingkungan audit
++
++### Berhasil dijalankan
++
++| Pemeriksaan | Hasil | Batas bukti |
++|---|---|---|
++| `tests/differential/validate.py` | PASS — 997 kasus unik; P2.6 18/18 mutan terbunuh, 0 survived, 0 invalid | Validasi inventory/evidence yang tersedia; bukan test compile Rust baru |
++| `tests/differential/validate_xfail.py` | PASS — XFAIL=0, XPASS=0, 0 variance, 0 unresolved target transition | Menguji konsistensi klasifikasi XFAIL/diagnostic transition dan status resolusi manifest |
++| `tests/differential/validate_contract.py` | PASS | Pemeriksaan kontrak source; tidak ada GitHub Actions workflow, jadi enforcement lokal |
++| `tests/differential/validate_mega_contract.py` | PASS — 45 fitur, 997 kasus stabil, 45 mutant, 6 gate | Validasi kontrak/inventori |
++| `tests/differential/audit_strict_hir.py` | PASS | Audit source call-path; bukan runtime native test |
++| Clang C syntax check pada `native_abi.c` | PASS (`clang -std=c11 -Wall -Wextra -Werror -fsyntax-only`) | Header dan deklarasi C lolos parse; tidak link ke Rust staticlib |
++| TOML parse | PASS — 77/77 file | Parser config Python `tomllib`; bukan Cargo metadata resolution |
++
++### BLOCKED — toolchain tidak tersedia
++
++`cargo`, `rustc`, dan `rustfmt` tidak ditemukan pada `PATH` maupun instalasi toolchain yang tersedia dalam lingkungan ini. Karena itu belum dapat dijalankan setelah perubahan:
++
++- `cargo fmt --all -- --check`
++- `cargo test --workspace`
++- `cargo test --workspace --no-default-features --features strict-hir`
++- `cargo clippy --workspace --all-targets -- -D warnings`
++- compiler/CLI integration tests yang baru ditambahkan
++- mutation runners yang mengompilasi mutant Rust
++- runtime C ABI link-and-run (`tests/runtime/run_native_abi.sh`)
++- VPM dan UIS Rust integration/CLI tests
++- native executable smoke tests dari source yang baru diubah
++
++Satu audit mutation inventory sempat berhenti karena subprocess `cargo` tidak ditemukan. Itu dicatat sebagai **BLOCKED oleh lingkungan**, bukan sebagai kegagalan mutasi pada implementasi.
++
++## Status akhir berdasarkan bukti
++
++| Area | Status | Alasan utama |
++|---|---|---|
++| Lexer/parser/AST | IMPLEMENTED | Source frontend tersedia; keseluruhan grammar belum memenuhi seluruh target |
++| Scalar type/function/control flow | IMPLEMENTED | Ada jalur compiler dan tes historis; re-run Rust tidak tersedia di lingkungan ini |
++| Struct syntax/HIR/LLVM | PARTIAL | Implementasi komponen ada; nested Perify/cleanup/native test belum terverifikasi |
++| Enum/tuple/array/collections/generics | BLOCKED | Belum tersedia sebagai jalur native lengkap |
++| AST Perify subset | IMPLEMENTED | CFG/loan solver dan evidence historis tersedia untuk subset |
++| HIR Perify + no-fallback | PARTIAL | Strict feature ada; opt-in dan promotion gate belum lulus |
++| VPM local | IMPLEMENTED | Registry/resolver/cache/integrasi tersedia; perubahan hash baru belum di-run di Rust |
++| VPM remote/security distribution | BLOCKED | Protocol/auth/signature belum ada |
++| UIS local | IMPLEMENTED | Local lifecycle tersedia dalam source; re-run test tak mungkin di sini |
++| UIS multi-platform/remote | BLOCKED | Tidak tervalidasi/tersedia |
++| Runtime C ABI | PARTIAL | Implementasi ABI dan C test ada; link/run baru belum dilaksanakan |
++| Source-level runtime API | BLOCKED | API stream/file belum dihubungkan seluruhnya |
++| Self-hosting | BLOCKED | Belum dimulai; bootstrap Rust tetap wajib |
++| Android AArch64 | IMPLEMENTED historically | Ada bukti historis build/runtime; bukan re-run sesi audit ini |
++| Linux/Windows/macOS/ARMv7/RISC-V | BLOCKED | Mapping target bukan bukti build dan run |
++
++## Prioritas teknis berikutnya
++
++1. Jalankan seluruh workspace/test/clippy/fmt gates pada environment dengan Rust edition 2024 toolchain tersedia; perbaiki compile/test failures sebelum perubahan lebih luas.
++2. Lengkapi Perify source `Place`/projection untuk field bersarang dan reborrow; sinkronkan AST/HIR, diagnostik, CFG, cleanup, partial move.
++3. Buktikan struct nested pada strict-HIR dengan native execution, lalu tambahkan perbandingan AST/HIR dan mutation untuk projection.
++4. Implementasikan owned UTF-8 `teks`, deterministic drop/cleanup, error/result contract, serta binding source API runtime.
++5. Integrasikan runtime staticlib secara eksplisit ke linker dan buktikan seluruh `vin/vout/verr/vfout/vfin/vferr` dalam executable native.
++6. Lengkapi enum/tuple/array/dynamic collection/generics dari type checking sampai executable.
++7. Baru setelah gate HIR, runtime, dan language core tercapai: implementasikan compiler `.un`, stage bootstrap, rebuild compiler, reproducibility, dan clean-room bootstrap.
++8. Validasi platform satu per satu; jangan mengubah label status target hanya berdasarkan LLVM target triple atau host detection.
++
++## Checkpoint perubahan source pada arsip kerja
++
++- `crates/vie-package/src/lib.rs` — fix root-only `.sha256` exclusion dan regression tests.
++- `toolchain/vie/src/main.rs` — `Type::Struct` rendering + struktur pada docs.
++- `toolchain/vie/tests/cli.rs` — regression docs tipe struktur dan signature.
++- `crates/vie-compiler/tests/hir_production_no_ast.rs` — native strict-HIR nested struct regression.
++- `tests/differential/validate_xfail.py` — koreksi transisi diagnostic target yang telah disahkan.
++- `README.md`, `docs/STATUS.md`, dan checkpoint ekosistem — koreksi status/dokumentasi.
++
++**Peringatan verifikasi:** perubahan di atas merupakan checkpoint source yang siap diuji, belum diklaim `VERIFIED` sampai Cargo test berhasil dijalankan pada toolchain yang sesuai.
+--- /dev/null
++++ b/docs/COMPILER-RECOVERY-2026-12-11.md
+@@ -0,0 +1,73 @@
++# Unicorn — Compiler Recovery & Struct Integration Checkpoint
++
++Tanggal: 2026-12-11
++
++## Ringkasan
++
++Checkpoint ini melanjutkan source audit sebelumnya dan menerapkan perbaikan terhadap error aktual yang dilaporkan dari Termux. Perubahan mengatasi akar compile errors yang ditunjukkan, menambahkan jalur AST struct field assignment, memperluas regression tests, dan memperbarui status dokumentasi. **Rust build belum dijalankan ulang setelah perubahan** karena lingkungan pengerjaan ini tidak mempunyai `cargo`, `rustc`, atau `rustfmt`.
++
++## Perbaikan pada compile errors
++
++1. `crates/vie-compiler/src/llvm_hir.rs`: menghapus import `Type` kedua dari `vie_syntax`; module menggunakan `crate::Type`.
++2. `crates/vie-compiler/src/llvm_hir.rs` dan `crates/vie-compiler/src/lib.rs`: kedua match operator LLVM memakai tipe tuple eksplisit `(&str, String)`; operand literal string disimpan sebagai `String` supaya konsisten dengan `llty()`.
++3. `crates/vie-compiler/src/lib.rs`: import `HashSet` tidak lagi dikunci dengan `cfg(not(feature = "strict-hir"))`, karena validasi deklarasi struct memakainya pada mode strict juga.
++4. `crates/vie-compiler/src/lib.rs`: AST statement backend menangani `Stmt::AssignField` tanpa wildcard atau `todo!()`. Mutability root, path field, tipe leaf, serta update nested aggregate divalidasi. Codegen menggunakan `extractvalue`/`insertvalue` untuk menulis agregat kembali.
++
++## Jalur struct yang ditinjau
++
++- Grammar/AST telah memiliki `struktur`, named initializer, `Expr::Field`, dan `Stmt::AssignField`.
++- Registrasi struct dan validasi duplicate fields/type references sudah tersedia.
++- HIR lowering mengubah nama field menjadi indeks proyeksi; HIR verifier memeriksa root mutability dan tipe hasil proyeksi.
++- HIR LLVM backend sebelumnya telah menghasilkan aggregate struct, named construction, field read, dan nested field write.
++- AST LLVM backend sekarang juga memiliki tipe LLVM named struct, named construction, field read, dan nested field write.
++- Constant folding HIR sekarang menelusuri nilai initializer, field expression, dan RHS field assignment.
++
++## Batas semantik yang belum selesai
++
++Perify production belum projection-aware. `HirStmtKind::AssignField` dan AST `Stmt::AssignField` masih direduksi menjadi write pada binding akar. Itu konservatif untuk mendeteksi konflik dengan borrow terhadap root, tetapi belum membuktikan disjointness sibling fields. Borrow pada field dan partial move field belum didukung. Saat ini `vlih` field ditolak eksplisit oleh HIR Perify dengan `VUE-PERIFY-003`; jangan menyebut partial move sebagai implemented.
++
++Field `teks` juga tetap diblokir oleh validasi struct sampai runtime ownership dan cleanup agregat tersedia.
++
++## Regression tests ditambahkan
++
++- `crates/vie-compiler/tests/ast_struct_codegen.rs`: AST codegen dan native execution dengan dua struct bersarang, named initializer, akses field bertingkat, serta mutasi field.
++- `crates/vie-compiler/tests/hir_production_no_ast.rs`: named initializer out-of-order; penolakan assignment ke binding immutable; field tidak valid; tipe RHS tidak cocok; konflik write field dengan shared borrow root; dan test negatif eksplisit untuk partial field move yang belum didukung.
++
++Test di atas baru **IMPLEMENTED**, belum **VERIFIED** oleh Cargo.
++
++## Hasil pemeriksaan yang benar-benar dijalankan
++
++| Pemeriksaan | Hasil |
++|---|---|
++| `tests/differential/validate.py` | PASS — 997 kasus unik; P2.6 mutation 18/18 |
++| `tests/differential/validate_contract.py` | PASS — local enforcement; tidak ada GitHub Actions workflow |
++| `tests/differential/validate_mega_contract.py` | PASS — 45 fitur, 997 kasus, 45 mutan, 6 gate |
++| `tests/differential/validate_xfail.py` | PASS — XFAIL=0, XPASS=0 |
++| `tests/differential/audit_strict_hir.py` | PASS — strict HIR source call-path audit |
++| `bash -n tests/runtime/run_native_abi.sh` | PASS |
++| Clang host fixture nested aggregate IR | PASS — `insertvalue`/`extractvalue` fixture linked and ran; output `3, 42, 9, 7` |
++
++Fixture Clang tersebut adalah verifikasi sintaks/semantik LLVM aggregate secara terpisah; bukan bukti bahwa Rust compiler menghasilkan IR itu.
++
++## Gate yang masih menunggu Termux
++
++Jalankan dari root workspace setelah mengganti source dengan checkpoint ini:
++
++```sh
++cargo fmt --all -- --check
++cargo test --workspace
++cargo test --workspace --no-default-features --features strict-hir
++cargo clippy --workspace --all-targets -- -D warnings
++```
++
++Lalu jalankan test native ABI, AST struct integration, strict-HIR integration, dan Perify mutation/oracle suite. Jangan mengurangi denominator dan jangan menghapus bukti lama.
++
++## Status
++
++- Compile error fixes: **IMPLEMENTED**, belum **VERIFIED**.
++- AST struct codegen: **IMPLEMENTED**, native test menunggu Cargo.
++- HIR struct codegen/verifier: **IMPLEMENTED** untuk subset yang diuji historis dan regression baru, belum diuji ulang pasca-patch.
++- Perify projection: **PARTIAL**.
++- Partial field move: **BLOCKED**.
++- Aggregate text cleanup: **BLOCKED**.
++- Rust workspace quality gates: **BLOCKED** oleh toolchain yang tidak tersedia di lingkungan audit ini.
+--- a/docs/STATUS.md
++++ b/docs/STATUS.md
+@@ -26,12 +26,12 @@
+ |---|---|
+ | Workspace Cargo | 6 paket Rust, dependency internal saja. |
+ | Lexer | Keyword inti, identifier ASCII, integer i64 dan literal finite f64 desimal/eksponen, string/escape dasar, operator, komentar satu baris dan source span. |
+-| Parser/AST | Fungsi, parameter, tipe skalar, binding, assignment, return, if/else, while, break/continue, call, output, dan library chain. |
++| Parser/AST | Fungsi, parameter, tipe skalar dan `struktur`, binding, named initializer, assignment binding/field, nested field access, return, if/else, while, break/continue, call, output, dan library chain. |
+ | Resolver/semantic | Nama fungsi/variabel, signature, duplicate name, entry point, scope dasar dan konteks loop. Import lokal `.un` dimuat rekursif di dalam root source; `mtk` dan `streaming` dikenali sebagai builtin. |
+ | VBM | Memuat `project.vie`, validasi nama/target/mode/output directory, menemukan `src/main.un`, menentukan artifact host dan membersihkan output proyek. Build graph lokal mendukung impor source rekursif; manifest, alias/visibilitas, dan dependency graph package belum lengkap. |
+-| Type checker | `void/i32/i64/f64/bool/teks`, aritmetika binary64 tanpa integer conversion implicit, ekspresi dasar, panggilan dan argumen, kondisi boolean, mutability dasar. |
+-| Perify | `crates/vie-compiler/src/perify.rs` membangun CFG eksplisit untuk statement sequential, `jika`, `selama`, `kembalikan`, `hentikan`, dan `lanjutkan`. Verifier memeriksa terminator, target edge, successor/predecessor, serta entry/exit. Solver forward-worklist mencapai fixed point pada CFG terjangkau; join state `Hidup/Dipindah/MungkinDipindah`. BindingId lokal per fungsi membedakan shadowing scope bersarang. Ini CFG subset, bukan CFG semua bahasa atau IR compiler umum. P2.1: event `CreateSharedLoan`, `CreateExclusiveLoan`, `ReborrowPlace`, `EndLoan`, `ReadPlace`, `WritePlace`, dan `MovePlace` masuk CFG. Solver forward fixed-point memakai may-active (union) dan definitely-active (intersection) pada merge. `vakh` mengakhiri LoanId peminjam terkait; loan lokal juga berakhir pada lexical scope normal, return, break, dan continue. Konflik owner access/move, loan overlap, borrower setelah resign, parent suspension, dan loan aktif pada jalur branch diuji. Backend mengarahkan borrower ke storage owner. Place source saat ini hanya binding langsung; field/index/pointer belum ada di grammar/tipe. Lifetime inference penuh, thread, dan FFI belum tersedia. |
+-| HIR/backend | AST diturunkan ke HIR bertipe dengan identitas node/binding; verifier memeriksa lingkup, tipe, panggilan, return, dan alur terstruktur. Optimasi konstan dan codegen LLVM langsung berjalan pada HIR. Backend AST lama tetap tersedia sebagai pembanding; adapter internal belum dihapus. |
++| Type checker | Tipe scalar dan subset `struktur`; registrasi tipe, duplicate field, field tidak dikenal, nested field type, named initializer, field assignment, pemanggilan fungsi, kondisi boolean, serta mutability root binding. `teks`/`void` pada field struktur ditolak sampai ownership/cleanup agregat tersedia. |
++| Perify | CFG dan solver ownership/loan tetap teruji pada statement/control flow yang didukung. HIR kini menurunkan field read/write ke akses binding akar sehingga assignment field konflik dengan shared/exclusive borrow atas agregat akar (konservatif). **Projection index belum menjadi Place produksi**: sibling field belum dianalisis terpisah, borrow langsung pada field belum tersedia, dan partial move field ditolak. Karena itu dukungan ownership agregat berstatus PARTIAL, bukan VERIFIED. Lifetime inference penuh, thread, dan FFI belum tersedia. |
++| HIR/backend | AST diturunkan ke HIR bertipe dengan identitas node/binding. HIR memuat deklarasi struktur, named initializer (dinormalisasi ke urutan deklarasi), field projection, dan `AssignField`; verifier memvalidasi field index/type serta mutability binding akar. LLVM HIR mengeluarkan aggregate dengan `insertvalue`/`extractvalue`. Backend AST pembanding kini juga memiliki struct declaration, initializer, access, dan nested assignment codegen. Semua jalur ini tetap menunggu eksekusi Cargo + native tests setelah recovery patch. Adapter AST belum dihapus. |
+ | Optimizer | HIR melipat aritmetika i32/i64, operasi unary/boolean/perbandingan; DCE memangkas ekor setelah terminator lokal. f64 dijalankan native tetapi belum di-fold. |
+ | Backend/linker | LLVM IR dihasilkan langsung Rust; Clang LLVM backend membuat executable host native. Target triple diambil dari Clang. Tidak ada transpile ke C. |
+ | CLI | `vie new`, `check/periksa`, `build/bangun`, `run/jalankan`, `clean`, `fmt`, `doc`, `doctor`, `version`; `test` dan `lint` belum tersedia. |
+@@ -42,7 +42,7 @@
+ ## Belum tersedia
+ 
+ - Lexer Unicode identifier penuh, raw string, komentar blok, recovery multi-error, dan diagnostik source snippet.
+-- Type alias `angka`, float/unsigned/composite/generic/trait/enum/pattern matching/closure.
++- Type alias `angka`, unsigned/composite/generic/trait/enum/pattern matching/closure. Partial move field, projected borrow, dan disjoint-field loan analysis belum tersedia.
+ - `ceo`, lifetime inference, alias regions, cleanup resource, pointer/unsafe/FFI, data-race/thread/task checking.
+ - Jaminan return analysis lengkap semua control-flow path dan pemeriksaan overflow/runtime bounds. Deklarasi tanpa initializer tidak didukung sehingga state `Uninitialized` belum menjadi state source-level.
+ - Typed HIR/MIR/LIR independen dari AST; verifier dominator/CFG/type invariants dan validasi CFG setelah transformasi. CFG Perify hanya subset statement yang saat ini ada.
+@@ -263,3 +263,51 @@
+ 
+ 
+ Setelah project formatter, `cargo test --workspace` lulus 131 test dan strict-HIR 60 test; fmt, Clippy, dan git diff check lulus. Seluruh mutation 45/45 KILLED; hasil `tests/differential/*CURRENT-FMT.toml`; validators ownership/contract pass.
++
++## Audit source arsip dan koreksi status — 2026-12-11
++
++Audit langsung pada arsip `Unicorn-Source.tar.gz` menemukan source `struktur` dan nested field access sudah hadir pada frontend, HIR, dan LLVM aggregate codegen. Catatan historis yang menyatakan belum ada struct tidak lagi menggambarkan source arsip ini. Status aktual tetap **PARTIAL** karena Perify belum sepenuhnya membawa nested place projection, cleanup owned `teks` pada aggregate belum tersedia, dan native integration proof baru ditambahkan tetapi belum dieksekusi.
++
++Perbaikan source dalam checkpoint audit:
++
++- VPM `tree_hash()` kini mengecualikan hanya sidecar `.sha256` root; file `.sha256` nested ikut integrity checksum. Regression unit/integration tests ditambahkan.
++- `tests/differential/validate_xfail.py` kini membedakan target diagnostic yang belum disahkan dari transisi yang telah dicatat `RESOLVED_DIAGNOSTIC_PRIORITY`; validasi 12 transisi manifest lulus.
++- `vie doc` sekarang menangani `Type::Struct` dan menampilkan definisi struktur/field. Regression CLI test ditambahkan.
++- Strict-HIR native regression untuk nested struct read/update ditambahkan.
++
++Status verifikasi pada mesin audit: differential validator 997 kasus, P2.6 mutation inventory 18/18, mega-contract 45 fitur/45 mutant/6 gate, strict-HIR call-path audit, C header syntax check, dan 77/77 TOML parse **PASS**. Workspace Rust build/test, Clippy, rustfmt, runtime link/run, serta tes Rust yang baru ditambahkan **BLOCKED** karena `cargo`, `rustc`, dan `rustfmt` tidak tersedia. PASS statis tidak menggantikan test Rust.
++
++Lihat `docs/AUDIT-ARSIP-2026-12-11.md` untuk pemetaan subsistem, temuan rinci, status tiap area, serta batas verifikasi.
++
++## Compiler recovery dan integrasi field struct — 2026-12-11
++
++| Area | Status | Bukti / batasan |
++|---|---|---|
++| Import `Type` pada LLVM HIR | IMPLEMENTED | Import ganda dihapus; backend menggunakan `Type` yang diekspor pada crate compiler. Belum dapat diverifikasi lewat `cargo check` pada lingkungan audit. |
++| Tipe tuple instruksi LLVM | IMPLEMENTED | Kedua binary-op emitter menyamakan tipe tuple ke `(&str, String)`, termasuk konversi operand LLVM scalar. |
++| `HashSet` strict-HIR | IMPLEMENTED | Import unconditional karena registrasi dan pemeriksaan graph tipe struct memakai `HashSet` pada kedua feature mode. |
++| AST `AssignField` | IMPLEMENTED | Backend AST menghasilkan load agregat, proyeksi bertingkat `extractvalue`, update `insertvalue`, dan store kembali; ada regression native integration test. |
++| HIR `AssignField` | IMPLEMENTED | Lowering nama field ke indeks, verifier mutability/tipe, serta LLVM HIR aggregate update telah tersedia. |
++| Named initializer dan field read | IMPLEMENTED | Ada strict-HIR dan AST test untuk initializer bernama, nested field access, dan native output. |
++| Perify field projection | PARTIAL | Produksi masih menurunkan read/write field ke binding akar. Konflik terhadap borrow root ditolak secara konservatif; disjoint sibling fields belum dibuktikan pada jalur produksi. |
++| Partial move field | BLOCKED | `vlih` pada field belum direpresentasikan sebagai state ownership per projection dan ditolak eksplisit (`VUE-PERIFY-003`), bukan diterima diam-diam. |
++| String/teks pada field struct | BLOCKED | Validasi tipe masih menolak field `teks` sampai cleanup ownership agregat tersedia. |
++| Rust workspace compile/test/clippy/fmt | BLOCKED | Lingkungan audit ini tidak menyediakan `cargo`, `rustc`, atau `rustfmt`; hasil belum terverifikasi setelah patch. Jalankan seluruh gate di Termux. |
++
++Regression tests yang ditambahkan:
++
++- `tests/ast_struct_codegen.rs`: AST codegen untuk named initializer, nested field read/write, linking dan execution.
++- `tests/hir_production_no_ast.rs`: strict-HIR untuk named initializer, immutable write rejection, unknown field, type mismatch, root-borrow conflict, dan penolakan eksplisit partial field move yang belum didukung.
++
++Pemeriksaan non-Rust yang dijalankan pada checkpoint ini: differential validator (997 kasus; 18/18 mutasi), contract validator, mega-contract (45 fitur/45 mutan/6 gate), XFAIL validator (0 XFAIL/0 XPASS), strict-HIR source call-path audit, dan `bash -n` untuk native ABI script. Semua perintah tersebut lulus. LLVM fixture terpisah dengan nested `insertvalue`/`extractvalue` juga berhasil dikompilasi dan dijalankan memakai Clang host; fixture itu memvalidasi bentuk LLVM IR, bukan keluaran yang dihasilkan oleh compiler Rust Unicorn.
++
++Gate wajib yang belum dijalankan setelah perubahan:
++
++```sh
++cargo fmt --all -- --check
++cargo test --workspace
++cargo test --workspace --no-default-features --features strict-hir
++cargo clippy --workspace --all-targets -- -D warnings
++```
++
++Lanjutkan dengan test native AST/HIR dan seluruh Perify oracle pada Termux. Jangan mengubah denominator atau menghapus test yang sudah ada.
+--- a/docs/UNICORN-ECOSYSTEM-CHECKPOINT-2026-12-11.md
++++ b/docs/UNICORN-ECOSYSTEM-CHECKPOINT-2026-12-11.md
+@@ -60,3 +60,15 @@
+ 3. Close AST/HIR semantic and diagnostic parity before changing default `compile()`.
+ 4. Expand runtime/stdlib and VPM/UIS verification/security protocols.
+ 5. Implement a complete Unicorn compiler and repeated bootstrap only after the language can express and own its source-processing data.
++
++## Follow-up audit koreksi source — 2026-12-11
++
++Catatan: beberapa pernyataan pada snapshot checkpoint ini tentang “tidak ada struct/field source-level” sudah stale terhadap source yang disertakan dalam arsip audit. Frontend kini memiliki deklarasi `struktur`, struct literal, nested field access/assignment; HIR memuat field projection/verifier; LLVM HIR memuat aggregate `insertvalue`/`extractvalue`. Ini **tidak** berarti dukungan struct/ownership sudah lengkap. Perify nested projection masih perlu integrasi menyeluruh dan cleanup owned `teks` belum tersedia; status struct yang akurat adalah **PARTIAL**. Test native strict-HIR untuk nested struct telah ditambahkan, tetapi belum dijalankan dalam lingkungan audit.
++
++Follow-up source fixes:
++
++- `vie-package::tree_hash()` sekarang mengecualikan hanya root `.sha256`; nested `.sha256` tetap ikut checksum. Regression tests ditambahkan.
++- CLI `vie doc` menangani `Type::Struct` dan mendokumentasikan struktur/field; regression CLI test ditambahkan.
++- Validator `validate_xfail.py` diperbaiki: target diagnostic yang telah disahkan `RESOLVED_DIAGNOSTIC_PRIORITY` kini diklasifikasikan `PASS_TARGET_RESOLVED`; target yang belum disahkan tetap memunculkan warning.
++
++Validators statis/differential berhasil dijalankan ulang (997 case, 18/18 P2.6 mutants killed, 45-feature mega-contract, strict-HIR call-path, XFAIL validator `XFAIL=0 XPASS=0`). C header syntax check dan 77 file TOML juga lulus. Rust workspace gates dan tes Rust baru tidak dapat dijalankan karena environment audit tidak memiliki `cargo`, `rustc`, atau `rustfmt`. Detail status dan blocker tercatat di `docs/AUDIT-ARSIP-2026-12-11.md`.
+--- a/tests/differential/validate_xfail.py
++++ b/tests/differential/validate_xfail.py
+@@ -13,10 +13,26 @@
+     return "FAIL"
+ 
+ 
+-# Exercise all three transitions even though the current manifest has no known bugs.
++def classify_diagnostic_transition(observed, expected_current, expected_target, resolution_status):
++    if observed == expected_current:
++        return "PASS_CURRENT"
++    if observed == expected_target:
++        if resolution_status == "RESOLVED_DIAGNOSTIC_PRIORITY":
++            return "PASS_TARGET_RESOLVED"
++        return "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
++    if observed in {"UNKNOWN", "NOT RECORDED", ""}:
++        return "UNKNOWN"
++    return "FAIL_NEEDS_REVIEW"
++
++
++# Exercise every transition explicitly; resolution metadata is part of the contract.
+ assert classify_known_bug(("reject", ["OLD"]), ("reject", ["OLD"]), ("accept", [])) == "XFAIL"
+ assert classify_known_bug(("accept", []), ("reject", ["OLD"]), ("accept", [])) == "XPASS"
+ assert classify_known_bug(("reject", ["NEW"]), ("reject", ["OLD"]), ("accept", [])) == "FAIL"
++assert classify_diagnostic_transition("CURRENT", "CURRENT", "TARGET", "UNRESOLVED") == "PASS_CURRENT"
++assert classify_diagnostic_transition("TARGET", "CURRENT", "TARGET", "UNRESOLVED") == "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
++assert classify_diagnostic_transition("TARGET", "CURRENT", "TARGET", "RESOLVED_DIAGNOSTIC_PRIORITY") == "PASS_TARGET_RESOLVED"
++assert classify_diagnostic_transition("OTHER", "CURRENT", "TARGET", "RESOLVED_DIAGNOSTIC_PRIORITY") == "FAIL_NEEDS_REVIEW"
+ 
+ manifest = tomllib.loads((ROOT / "tests/differential/MANIFEST.toml").read_text())
+ results = []
+@@ -34,23 +50,31 @@
+             raise SystemExit(f"FAIL unexpected known-bug result: {case['id']} observed={observed}")
+         results.append((case["id"], state))
+     elif classification == "KNOWN_DIAGNOSTIC_VARIANCE":
+-        required = {"expected_current", "expected_target", "observed_diagnostic", "expected_decision", "transition_status"}
++        required = {
++            "expected_current", "expected_target", "observed_diagnostic", "expected_decision",
++            "transition_status", "resolution_status",
++        }
+         assert required <= case.keys(), f"incomplete diagnostic transition case {case['id']}"
+         assert case["expected_diagnostic_rule"] in case["expect_diagnostics"], case["id"]
+-        observed = case["observed_diagnostic"]
+-        if case["observed_decision"] != "reject":
+-            raise SystemExit(f"FAIL_CRITICAL {case['id']}: normal pipeline accepted the sequence")
+-        if observed == case["expected_current"]:
+-            state = "PASS_CURRENT"
+-        elif observed == case["expected_target"]:
+-            state = "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
+-            print(f"WARNING {case['id']}: expected target diagnostic detected; audit manually before updating manifest")
+-        elif observed in {"UNKNOWN", "NOT RECORDED", ""}:
+-            state = "UNKNOWN"
++        if case["expected_decision"].lower() != "reject":
++            raise SystemExit(f"FAIL_CONTRACT {case['id']}: diagnostic variance must expect rejection")
++        if case["observed_decision"].lower() != case["expected_decision"].lower():
++            raise SystemExit(
++                f"FAIL_CRITICAL {case['id']}: expected {case['expected_decision']}, "
++                f"observed {case['observed_decision']}"
++            )
++        state = classify_diagnostic_transition(
++            case["observed_diagnostic"],
++            case["expected_current"],
++            case["expected_target"],
++            case["resolution_status"],
++        )
++        if state == "UNKNOWN":
+             raise SystemExit(f"UNKNOWN {case['id']}: diagnostic was not determined")
+-        else:
+-            state = "FAIL_NEEDS_REVIEW"
+-            raise SystemExit(f"FAIL unrecognized diagnostic {case['id']}: {observed}")
++        if state == "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED":
++            print(f"WARNING {case['id']}: target diagnostic observed without a resolved manifest state")
++        if state == "FAIL_NEEDS_REVIEW":
++            raise SystemExit(f"FAIL unrecognized diagnostic {case['id']}: {case['observed_diagnostic']}")
+         assert state == case["transition_status"], (case["id"], state, case["transition_status"])
+         transitions.append((case["id"], state))
+         if state == "PASS_CURRENT":
+--- a/toolchain/vie/src/main.rs
++++ b/toolchain/vie/src/main.rs
+@@ -400,6 +400,20 @@
+         }
+         out.push('\n');
+     }
++    if !program.structs.is_empty() {
++        out.push_str("## Struktur\n\n");
++        for structure in &program.structs {
++            out.push_str(&format!("### `{}`\n\n", structure.name));
++            for field in &structure.fields {
++                out.push_str(&format!(
++                    "- `{}`: `{}`\n",
++                    field.name,
++                    type_name(&field.ty)
++                ));
++            }
++            out.push('\n');
++        }
++    }
+     out.push_str("## Fungsi\n\n");
+     for function in &program.functions {
+         let params = function
+@@ -419,15 +433,16 @@
+     out
+ }
+ 
+-fn type_name(ty: &vie_syntax::Type) -> &'static str {
++fn type_name(ty: &vie_syntax::Type) -> String {
+     match ty {
+-        vie_syntax::Type::Void => "void",
+-        vie_syntax::Type::I32 => "i32",
+-        vie_syntax::Type::I64 => "i64",
+-        vie_syntax::Type::F64 => "f64",
+-        vie_syntax::Type::Bool => "bool",
+-        vie_syntax::Type::Text => "teks",
+-        vie_syntax::Type::Char => "karakter",
++        vie_syntax::Type::Void => "void".into(),
++        vie_syntax::Type::I32 => "i32".into(),
++        vie_syntax::Type::I64 => "i64".into(),
++        vie_syntax::Type::F64 => "f64".into(),
++        vie_syntax::Type::Bool => "bool".into(),
++        vie_syntax::Type::Text => "teks".into(),
++        vie_syntax::Type::Char => "karakter".into(),
++        vie_syntax::Type::Struct(name) => name.clone(),
+     }
+ }
+ 
+--- a/toolchain/vie/tests/cli.rs
++++ b/toolchain/vie/tests/cli.rs
+@@ -131,7 +131,13 @@
+     ));
+     std::fs::create_dir_all(&root).unwrap();
+     let source = root.join("main.un");
+-    std::fs::write(&source, "modul contoh\nfungsi jumlah(a: i32, b: i64) hasil i64 { kembalikan b }\nfungsi utama() hasil void {}\n").unwrap();
++    let code = r#"modul contoh
++struktur Titik { x: i32, y: i64, }
++fungsi salin(t: Titik) hasil Titik { kembalikan t }
++fungsi jumlah(a: i32, b: i64) hasil i64 { kembalikan b }
++fungsi utama() hasil void {}
++"#;
++    std::fs::write(&source, code).unwrap();
+     let output = vie().arg("doc").arg(&source).output().expect("run vie doc");
+     let _ = std::fs::remove_dir_all(&root);
+     assert!(
+@@ -141,6 +147,10 @@
+     );
+     let markdown = String::from_utf8(output.stdout).unwrap();
+     assert!(markdown.contains("Modul: `contoh`"));
++    assert!(markdown.contains("### `Titik`"));
++    assert!(markdown.contains("- `x`: `i32`"));
++    assert!(markdown.contains("- `y`: `i64`"));
++    assert!(markdown.contains("`fungsi salin(t: Titik) hasil Titik`"));
+     assert!(markdown.contains("`fungsi jumlah(a: i32, b: i64) hasil i64`"));
+ }
+ 

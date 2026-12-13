@@ -4,7 +4,7 @@ use crate::{
     IrModule, Signature, Type, diag,
 };
 use std::collections::HashMap;
-use vie_syntax::{BinaryOp, UnaryOp};
+use vie_syntax::{BinaryOp, StructDecl, UnaryOp};
 
 #[derive(Clone)]
 struct Storage {
@@ -17,6 +17,7 @@ struct HirGenerator {
     strings: Vec<String>,
     next: u64,
     signatures: HashMap<String, Signature>,
+    structs: Vec<StructDecl>,
     loops: Vec<(String, String)>,
     terminated: bool,
     return_type: Type,
@@ -41,6 +42,7 @@ impl HirGenerator {
             strings: Vec::new(),
             next: 0,
             signatures,
+            structs: m.structs.clone(),
             loops: Vec::new(),
             terminated: false,
             return_type: Type::Void,
@@ -56,6 +58,21 @@ impl HirGenerator {
     }
     fn module(mut self, m: &HirModule) -> Result<String, Diagnostic> {
         self.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\ndeclare void @llvm.trap()\n\n");
+        for structure in &m.structs {
+            let fields = structure
+                .fields
+                .iter()
+                .map(|field| super::llty(&field.ty))
+                .collect::<Vec<_>>()
+                .join(", ");
+            self.out.push_str(&format!(
+                "{} = type {{ {fields} }}\n",
+                super::llty(&Type::Struct(structure.name.clone()))
+            ));
+        }
+        if !m.structs.is_empty() {
+            self.out.push('\n');
+        }
         for f in &m.functions {
             self.function(f)?;
         }
@@ -68,8 +85,17 @@ impl HirGenerator {
             ));
         }
         output.push_str(super::CHAR_PRINTER);
-        output
-            .push_str("\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n");
+        let (uses_builtins, uses_argv) = super::hir_uses_runtime_builtins(m);
+        if uses_builtins {
+            output.push_str(super::RUNTIME_PREAMBLE);
+        }
+        if uses_argv {
+            output.push_str("\ndefine i32 @main(i32 %argc, ptr %argv) {\nentry:\n  store i32 %argc, ptr @vie_argc\n  store ptr %argv, ptr @vie_argv\n  call void @vie_utama()\n  ret i32 0\n}\n");
+        } else {
+            output.push_str(
+                "\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n",
+            );
+        }
         Ok(output)
     }
     fn function(&mut self, f: &HirFunction) -> Result<(), Diagnostic> {
@@ -131,27 +157,51 @@ impl HirGenerator {
         }
         match &s.kind {
             HirStmtKind::Let { binding, value } => {
-                if let HirExprKind::Borrow { value: owner, .. } = &value.kind {
-                    let HirExprKind::Local(owner_id) = owner.kind else {
+                if let HirExprKind::Borrow {
+                    mutable,
+                    value: place,
+                } = &value.kind
+                {
+                    let (ptr, ty) = self.projected_address(place, env)?;
+                    if let Type::Reference { kind, referent, .. } = &binding.ty {
+                        if **referent != ty
+                            || (*kind == vie_syntax::ReferenceKind::Exclusive) != *mutable
+                        {
+                            return Err(diag(
+                                "VUE-CG-021",
+                                "tipe reference borrower tidak cocok dengan place",
+                                value.span,
+                            ));
+                        }
+                        let slot = self.id();
+                        self.out.push_str(&format!(
+                            "  {slot} = alloca ptr\n  store ptr {ptr}, ptr {slot}\n"
+                        ));
+                        env.insert(
+                            binding.id,
+                            Storage {
+                                ty: binding.ty.clone(),
+                                ptr: slot,
+                                mutable: binding.mutable,
+                            },
+                        );
+                        return Ok(());
+                    }
+                    if ty != binding.ty {
                         return Err(diag(
                             "VUE-CG-021",
-                            "peminjaman HIR backend harus menunjuk binding langsung",
+                            "tipe borrower tidak cocok dengan place yang dipinjam",
                             value.span,
                         ));
-                    };
-                    let Some(owner_storage) = env.get(&owner_id).cloned() else {
-                        return Err(diag(
-                            "VUE-CG-022",
-                            "binding pemilik peminjaman tidak ditemukan backend",
-                            owner.span,
-                        ));
-                    };
+                    }
                     env.insert(
                         binding.id,
                         Storage {
-                            ty: owner_storage.ty,
-                            ptr: owner_storage.ptr,
-                            mutable: binding.mutable,
+                            ty,
+                            ptr,
+                            // Hak akses berasal dari jenis pinjaman; binding lokal
+                            // tidak mengubah shared borrow menjadi writable.
+                            mutable: *mutable,
                         },
                     );
                     return Ok(());
@@ -182,10 +232,52 @@ impl HirGenerator {
                         s.span,
                     ));
                 };
-                if !slot.mutable {
+                if !slot.mutable
+                    && !matches!(
+                        slot.ty,
+                        Type::Reference {
+                            kind: vie_syntax::ReferenceKind::Exclusive,
+                            ..
+                        }
+                    )
+                {
                     return Err(diag(
                         "VUE-CG-002",
                         "assignment ke binding immutable lolos sampai codegen HIR",
+                        s.span,
+                    ));
+                }
+                if let Type::Reference {
+                    kind: vie_syntax::ReferenceKind::Exclusive,
+                    referent,
+                    ..
+                } = &slot.ty
+                {
+                    if **referent != observed_type {
+                        return Err(diag(
+                            "VUE-CG-003",
+                            "tipe write melalui reference berbeda dari referent",
+                            s.span,
+                        ));
+                    }
+                    let address = self.id();
+                    self.out.push_str(&format!(
+                        "  {address} = load ptr, ptr {}\n  store {} {result}, ptr {address}\n",
+                        slot.ptr,
+                        super::llty(referent)
+                    ));
+                    return Ok(());
+                }
+                if matches!(
+                    slot.ty,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    }
+                ) {
+                    return Err(diag(
+                        "VUE-REF-011",
+                        "write melalui shared reference ditolak codegen HIR",
                         s.span,
                     ));
                 }
@@ -200,6 +292,91 @@ impl HirGenerator {
                 }
                 self.out.push_str(&format!(
                     "  store {} {result}, ptr {}\n",
+                    super::llty(&slot.ty),
+                    slot.ptr
+                ));
+            }
+            HirStmtKind::AssignField {
+                target,
+                fields,
+                value,
+            } => {
+                let (rhs, rhs_ty) = self.expr(value, env)?;
+                let slot = env.get(target).cloned().ok_or_else(|| {
+                    diag("VUE-CG-023", "target field binding tidak ditemukan", s.span)
+                })?;
+                if !slot.mutable {
+                    return Err(diag(
+                        "VUE-CG-002",
+                        "field pada binding immutable tidak dapat diubah",
+                        s.span,
+                    ));
+                }
+                let mut leaf_ty = slot.ty.clone();
+                for index in fields {
+                    leaf_ty = self.field_type(&leaf_ty, *index)?;
+                }
+                if let Type::Reference {
+                    kind: vie_syntax::ReferenceKind::Exclusive,
+                    referent,
+                    ..
+                } = &leaf_ty
+                {
+                    if **referent != rhs_ty
+                        && !(**referent == Type::I64 && matches!(value.kind, HirExprKind::Int(_)))
+                    {
+                        return Err(diag(
+                            "VUE-CG-003",
+                            "nilai tidak sesuai referent reference field",
+                            s.span,
+                        ));
+                    }
+                    let mut pointer = slot.ptr.clone();
+                    let mut current_ty = slot.ty.clone();
+                    for index in fields {
+                        let address = self.id();
+                        self.out.push_str(&format!("  {address} = getelementptr inbounds {}, ptr {pointer}, i32 0, i32 {index}\n", super::llty(&current_ty)));
+                        pointer = address;
+                        current_ty = self.field_type(&current_ty, *index)?;
+                    }
+                    let address = self.id();
+                    self.out.push_str(&format!(
+                        "  {address} = load ptr, ptr {pointer}\n  store {} {rhs}, ptr {address}\n",
+                        super::llty(referent)
+                    ));
+                    return Ok(());
+                }
+                if matches!(
+                    leaf_ty,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    }
+                ) {
+                    return Err(diag(
+                        "VUE-REF-011",
+                        "write melalui shared reference field ditolak codegen HIR",
+                        s.span,
+                    ));
+                }
+                let old = self.id();
+                self.out.push_str(&format!(
+                    "  {old} = load {}, ptr {}\n",
+                    super::llty(&slot.ty),
+                    slot.ptr
+                ));
+                let (updated, leaf_ty) = self.update_aggregate(&slot.ty, &old, fields, &rhs)?;
+                if leaf_ty != rhs_ty
+                    && !(leaf_ty == Type::I64 && matches!(value.kind, HirExprKind::Int(_)))
+                {
+                    return Err(diag(
+                        "VUE-CG-003",
+                        "tipe nilai tidak sesuai tipe field",
+                        s.span,
+                    ));
+                }
+                self.out.push_str(&format!(
+                    "  store {} {updated}, ptr {}\n",
                     super::llty(&slot.ty),
                     slot.ptr
                 ));
@@ -328,6 +505,112 @@ impl HirGenerator {
         }
         Ok(())
     }
+    fn projected_address(
+        &mut self,
+        expr: &HirExpr,
+        env: &HashMap<u32, Storage>,
+    ) -> Result<(String, Type), Diagnostic> {
+        match &expr.kind {
+            HirExprKind::Local(id) => {
+                let storage = env.get(id).ok_or_else(|| {
+                    diag(
+                        "VUE-CG-022",
+                        "binding pemilik peminjaman tidak ditemukan backend",
+                        expr.span,
+                    )
+                })?;
+                Ok((storage.ptr.clone(), storage.ty.clone()))
+            }
+            HirExprKind::Field { value, index } => {
+                let (parent_ptr, parent_ty) = self.projected_address(value, env)?;
+                let field_ty = self.field_type(&parent_ty, *index)?;
+                let address = self.id();
+                self.out.push_str(&format!(
+                    "  {address} = getelementptr inbounds {}, ptr {parent_ptr}, i32 0, i32 {index}\n",
+                    super::llty(&parent_ty)
+                ));
+                Ok((address, field_ty))
+            }
+            HirExprKind::Deref(reference) => {
+                let (pointer, reference_ty) = self.expr(reference, env)?;
+                let Type::Reference { referent, .. } = reference_ty else {
+                    return Err(diag(
+                        "VUE-CG-021",
+                        "reborrow dereference memerlukan reference yang terverifikasi",
+                        expr.span,
+                    ));
+                };
+                Ok((pointer, *referent))
+            }
+            _ => Err(diag(
+                "VUE-CG-021",
+                "borrow HIR hanya mendukung binding, field, atau dereference reference",
+                expr.span,
+            )),
+        }
+    }
+
+    fn field_type(&self, ty: &Type, index: u32) -> Result<Type, Diagnostic> {
+        let Type::Struct(name) = ty else {
+            return Err(diag(
+                "VUE-CG-030",
+                "proyeksi LLVM field melewati tipe non-struktur",
+                Default::default(),
+            ));
+        };
+        self.structs
+            .iter()
+            .find(|d| d.name == *name)
+            .and_then(|d| d.fields.get(index as usize))
+            .map(|f| f.ty.clone())
+            .ok_or_else(|| {
+                diag(
+                    "VUE-CG-031",
+                    format!("field {index} tidak ada pada struktur '{name}'"),
+                    Default::default(),
+                )
+            })
+    }
+    fn update_aggregate(
+        &mut self,
+        ty: &Type,
+        old: &str,
+        path: &[u32],
+        rhs: &str,
+    ) -> Result<(String, Type), Diagnostic> {
+        let Some((&index, rest)) = path.split_first() else {
+            return Err(diag(
+                "VUE-CG-032",
+                "field assignment tanpa proyeksi",
+                Default::default(),
+            ));
+        };
+        let field_ty = self.field_type(ty, index)?;
+        let inserted = if rest.is_empty() {
+            let value = self.id();
+            self.out.push_str(&format!(
+                "  {value} = insertvalue {} {old}, {} {rhs}, {index}\n",
+                super::llty(ty),
+                super::llty(&field_ty)
+            ));
+            value
+        } else {
+            let child = self.id();
+            self.out.push_str(&format!(
+                "  {child} = extractvalue {} {old}, {index}\n",
+                super::llty(ty)
+            ));
+            let (updated_child, leaf_ty) = self.update_aggregate(&field_ty, &child, rest, rhs)?;
+            let value = self.id();
+            self.out.push_str(&format!(
+                "  {value} = insertvalue {} {old}, {} {updated_child}, {index}\n",
+                super::llty(ty),
+                super::llty(&field_ty)
+            ));
+            return Ok((value, leaf_ty));
+        };
+        Ok((inserted, field_ty))
+    }
     fn print(
         &mut self,
         e: &HirExpr,
@@ -389,6 +672,66 @@ impl HirGenerator {
                     Type::Text,
                 )
             }
+            HirExprKind::Construct { name, fields } => {
+                let ty = Type::Struct(name.clone());
+                let mut aggregate = "zeroinitializer".to_owned();
+                // Field expressions dievaluasi dalam urutan source, tetapi tiap nilai
+                // dimasukkan ke slot layout berdasarkan indeks deklarasi field.
+                for (index, value) in fields {
+                    let field_ty = self.field_type(&ty, *index)?;
+                    let (field_value, _) = if let (
+                        Type::Reference { referent, .. },
+                        HirExprKind::Borrow { value: owner, .. },
+                    ) = (&field_ty, &value.kind)
+                    {
+                        let (address, owner_ty) = self.projected_address(owner, env)?;
+                        if owner_ty != **referent {
+                            return Err(diag(
+                                "VUE-CG-031",
+                                "owner tidak cocok dengan referent field reference",
+                                value.span,
+                            ));
+                        }
+                        (address, field_ty.clone())
+                    } else {
+                        self.expr(value, env)?
+                    };
+                    let next = self.id();
+                    self.out.push_str(&format!(
+                        "  {next} = insertvalue {} {aggregate}, {} {field_value}, {index}\n",
+                        super::llty(&ty),
+                        super::llty(&field_ty)
+                    ));
+                    aggregate = next;
+                }
+                (aggregate, ty)
+            }
+            HirExprKind::Deref(reference) => {
+                let (pointer, reference_ty) = self.expr(reference, env)?;
+                let Type::Reference { referent, .. } = reference_ty else {
+                    return Err(diag(
+                        "VUE-REF-009",
+                        "dereference memerlukan reference",
+                        reference.span,
+                    ));
+                };
+                let loaded = self.id();
+                self.out.push_str(&format!(
+                    "  {loaded} = load {}, ptr {pointer}\n",
+                    super::llty(&referent)
+                ));
+                (loaded, *referent)
+            }
+            HirExprKind::Field { value, index } => {
+                let (aggregate, ty) = self.expr(value, env)?;
+                let result = self.id();
+                let field_ty = self.field_type(&ty, *index)?;
+                self.out.push_str(&format!(
+                    "  {result} = extractvalue {} {aggregate}, {index}\n",
+                    super::llty(&ty)
+                ));
+                (result, field_ty)
+            }
             HirExprKind::Local(id) => {
                 let Some(slot) = env.get(id) else {
                     return Err(diag(
@@ -416,13 +759,18 @@ impl HirGenerator {
                     self.out.push_str(&format!("  br i1 {condition}, label %{passed}, label %{failed}\n{failed}:\n  call void @llvm.trap()\n  unreachable\n{passed}:\n"));
                     return Ok(("0".into(), Type::Void));
                 }
-                let sig = self.signatures.get(name).cloned().ok_or_else(|| {
-                    diag(
-                        "VUE-CG-007",
-                        format!("fungsi '{name}' tidak ditemukan backend HIR"),
-                        e.span,
-                    )
-                })?;
+                let sig = self
+                    .signatures
+                    .get(name)
+                    .cloned()
+                    .or_else(|| super::builtin_signature(name))
+                    .ok_or_else(|| {
+                        diag(
+                            "VUE-CG-007",
+                            format!("fungsi '{name}' tidak ditemukan backend HIR"),
+                            e.span,
+                        )
+                    })?;
                 let mut values = Vec::new();
                 for (arg, ty) in args.iter().zip(&sig.params) {
                     let (value, _) = self.expr(arg, env)?;
@@ -458,6 +806,13 @@ impl HirGenerator {
                     UnaryOp::Not => self
                         .out
                         .push_str(&format!("  {result} = xor i1 {v}, true\n")),
+                    UnaryOp::Deref => {
+                        return Err(diag(
+                            "VUE-REF-013",
+                            "deref harus diturunkan ke node HIR bertipe",
+                            e.span,
+                        ));
+                    }
                 }
                 (result, e.ty.clone())
             }
@@ -466,18 +821,18 @@ impl HirGenerator {
                 let (b, _) = self.expr(right, env)?;
                 let result = self.id();
                 let floating = ty == Type::F64;
-                let (ins, llvm_ty) = match op {
-                    BinaryOp::Add if floating => ("fadd", "double"),
-                    BinaryOp::Sub if floating => ("fsub", "double"),
-                    BinaryOp::Mul if floating => ("fmul", "double"),
-                    BinaryOp::Div if floating => ("fdiv", "double"),
-                    BinaryOp::Mod if floating => ("frem", "double"),
-                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
-                    BinaryOp::Ne if floating => ("fcmp une", "double"),
-                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
-                    BinaryOp::Le if floating => ("fcmp ole", "double"),
-                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
-                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
+                let (ins, llvm_ty): (&str, String) = match op {
+                    BinaryOp::Add if floating => ("fadd", "double".to_owned()),
+                    BinaryOp::Sub if floating => ("fsub", "double".to_owned()),
+                    BinaryOp::Mul if floating => ("fmul", "double".to_owned()),
+                    BinaryOp::Div if floating => ("fdiv", "double".to_owned()),
+                    BinaryOp::Mod if floating => ("frem", "double".to_owned()),
+                    BinaryOp::Eq if floating => ("fcmp oeq", "double".to_owned()),
+                    BinaryOp::Ne if floating => ("fcmp une", "double".to_owned()),
+                    BinaryOp::Lt if floating => ("fcmp olt", "double".to_owned()),
+                    BinaryOp::Le if floating => ("fcmp ole", "double".to_owned()),
+                    BinaryOp::Gt if floating => ("fcmp ogt", "double".to_owned()),
+                    BinaryOp::Ge if floating => ("fcmp oge", "double".to_owned()),
                     BinaryOp::Add => ("add", super::llty(&ty)),
                     BinaryOp::Sub => ("sub", super::llty(&ty)),
                     BinaryOp::Mul => ("mul", super::llty(&ty)),
@@ -489,8 +844,8 @@ impl HirGenerator {
                     BinaryOp::Le => ("icmp sle", super::llty(&ty)),
                     BinaryOp::Gt => ("icmp sgt", super::llty(&ty)),
                     BinaryOp::Ge => ("icmp sge", super::llty(&ty)),
-                    BinaryOp::And => ("and", "i1"),
-                    BinaryOp::Or => ("or", "i1"),
+                    BinaryOp::And => ("and", "i1".to_owned()),
+                    BinaryOp::Or => ("or", "i1".to_owned()),
                 };
                 self.out
                     .push_str(&format!("  {result} = {ins} {llvm_ty} {a}, {b}\n"));
@@ -501,6 +856,7 @@ impl HirGenerator {
 }
 pub(super) fn generate(ir: &IrModule) -> Result<String, Diagnostic> {
     super::hir::verify(&ir.hir)?;
+    crate::perify::analyze_hir_program(&ir.hir.functions, &ir.hir.structs)?;
     let entry = ir
         .hir
         .functions

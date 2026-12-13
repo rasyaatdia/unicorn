@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use vie_build::{Project, load_sources};
-use vie_compiler::{build_native_profile, compile};
+use vie_compiler::{TargetConfig, build_native_with_target, compile};
 use vie_syntax::{format_program, parse};
 
 fn usage() -> ! {
@@ -29,21 +29,11 @@ fn run() -> Result<(), String> {
                 "target saat ini melaporkan host saja; argumen tambahan tidak didukung".into(),
             );
         }
-        let clang = clang();
-        let output = Command::new(&clang)
-            .arg("-dumpmachine")
-            .output()
-            .map_err(|e| format!("Clang tidak tersedia ({clang}): {e}"))?;
-        if !output.status.success() {
-            return Err("Clang gagal melaporkan target host".into());
-        }
-        let triple = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-        if triple.is_empty() {
-            return Err("Clang mengembalikan target host kosong".into());
-        }
+        let target = TargetConfig::host()?;
         println!("Host: {}-{}", std::env::consts::ARCH, std::env::consts::OS);
-        println!("Clang target: {triple}");
-        println!("Status Unicorn: native host path tersedia; cross-target belum dijanjikan");
+        println!("Clang target: {}", target.triple);
+        println!("LLVM data layout: {}", target.data_layout);
+        println!("Status Unicorn: native host tersedia; cross-target belum dijanjikan");
         return Ok(());
     }
     if command == "doctor" {
@@ -52,18 +42,14 @@ fn run() -> Result<(), String> {
             std::env::consts::ARCH,
             std::env::consts::OS
         );
-        let clang = clang();
-        let target = Command::new(&clang)
-            .arg("-dumpmachine")
-            .output()
-            .map_err(|e| format!("Clang tidak tersedia ({clang}): {e}"))?;
-        if !target.status.success() {
-            return Err("Clang tidak dapat mengidentifikasi target host".into());
-        }
-        println!(
-            "LLVM backend: {}",
-            String::from_utf8_lossy(&target.stdout).trim()
-        );
+
+        let target =
+            TargetConfig::host().map_err(|e| format!("Target host tidak dapat dideteksi: {e}"))?;
+
+        println!("LLVM backend: {}", target.triple);
+        println!("LLVM data layout: {}", target.data_layout);
+        println!("Status Unicorn: native host tersedia; cross-target belum dijanjikan");
+
         return Ok(());
     }
     if command == "new" || command == "init" {
@@ -111,34 +97,43 @@ mode = "debug"
         if a.next().is_some() {
             return Err("test menerima satu file source atau proyek".into());
         }
-        let (tests, root) = if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
-            let project = Project::load(&input).map_err(|e| e.to_string())?;
-            let test_root = project.root.join("tests");
-            if !test_root.is_dir() {
-                return Err(format!(
-                    "direktori test tidak ditemukan: {}",
-                    test_root.display()
-                ));
-            }
-            (discover_tests(&test_root)?, project.root)
-        } else {
-            let root = input
-                .parent()
-                .filter(|p| !p.as_os_str().is_empty())
-                .unwrap_or(Path::new("."))
-                .to_path_buf();
-            (vec![input.clone()], root)
-        };
+        let (tests, root, project_target) =
+            if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
+                let project = Project::load(&input).map_err(|e| e.to_string())?;
+                let test_root = project.root.join("tests");
+                if !test_root.is_dir() {
+                    return Err(format!(
+                        "direktori test tidak ditemukan: {}",
+                        test_root.display()
+                    ));
+                }
+                (
+                    discover_tests(&test_root)?,
+                    project.root,
+                    Some(project.target),
+                )
+            } else {
+                let root = input
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or(Path::new("."))
+                    .to_path_buf();
+                (vec![input.clone()], root, None)
+            };
         if tests.is_empty() {
             return Err("tidak ada file test `.un` yang ditemukan".into());
         }
+
+        // Satu konfigurasi target untuk seluruh program test.
+        let target = resolve_target(project_target.as_deref())?;
+
         for (index, source) in tests.iter().enumerate() {
             let ast =
                 load_sources(source, &root).map_err(|e| format!("{}: {e}", source.display()))?;
             let ir = compile(&ast).map_err(|e| format!("{}: {e}", source.display()))?;
             let executable = unique_temp(&format!("test-{index}"));
             let result = (|| {
-                build_native_profile(&ir, &executable, false)?;
+                build_native_with_target(&ir, &executable, false, &target)?;
                 let output = Command::new(&executable)
                     .output()
                     .map_err(|e| format!("gagal menjalankan {}: {e}", source.display()))?;
@@ -264,16 +259,17 @@ mode = "debug"
             return Err(format!("argumen tidak dikenal: {x}"));
         }
     }
-    let (source, project_output, release, source_root) =
+    let (source, project_output, release, source_root, package_project) =
         if input.is_dir() || input.extension().is_some_and(|e| e == "vie") {
             let project = Project::load(&input).map_err(|e| e.to_string())?;
             let output = project.output();
             let source_root = project.root.join("src");
             (
-                project.source,
+                project.source.clone(),
                 Some(output),
                 project.mode == "release",
                 source_root,
+                Some(project),
             )
         } else {
             let root = input
@@ -281,9 +277,17 @@ mode = "debug"
                 .filter(|p| !p.as_os_str().is_empty())
                 .unwrap_or(Path::new("."))
                 .to_path_buf();
-            (input.clone(), None, false, root)
+            (input.clone(), None, false, root, None)
         };
-    let ast = load_sources(&source, &source_root).map_err(|e| e.to_string())?;
+    let ast = if let Some(project) = package_project
+        .as_ref()
+        .filter(|p| !p.dependencies.is_empty())
+    {
+        vie_build::load_project_sources(project, &project.root.join(".vie/packages"))
+            .map_err(|e| e.to_string())?
+    } else {
+        load_sources(&source, &source_root).map_err(|e| e.to_string())?
+    };
     let ir = compile(&ast).map_err(|e| e.to_string())?;
     match command.as_str() {
         "periksa" | "check" => println!(
@@ -294,7 +298,12 @@ mode = "debug"
             let out = explicit_output
                 .or(project_output)
                 .unwrap_or_else(|| source.with_extension(""));
-            build_native_profile(&ir, &out, release)?;
+            let target = resolve_target(
+                package_project
+                    .as_ref()
+                    .map(|project| project.target.as_str()),
+            )?;
+            build_native_with_target(&ir, &out, release, &target)?;
             println!("Executable native dibuat: {}", out.display())
         }
         "jalankan" | "run" => {
@@ -303,7 +312,12 @@ mode = "debug"
             } else {
                 unique_temp("run")
             };
-            build_native_profile(&ir, &out, release)?;
+            let target = resolve_target(
+                package_project
+                    .as_ref()
+                    .map(|project| project.target.as_str()),
+            )?;
+            build_native_with_target(&ir, &out, release, &target)?;
             let status = Command::new(&out)
                 .status()
                 .map_err(|e| format!("gagal menjalankan program: {e}"))?;
@@ -317,6 +331,15 @@ mode = "debug"
         _ => usage(),
     }
     Ok(())
+}
+
+fn resolve_target(target: Option<&str>) -> Result<TargetConfig, String> {
+    match target.unwrap_or("host") {
+        "host" => TargetConfig::host(),
+        unsupported => Err(format!(
+            "target '{unsupported}' belum didukung; saat ini hanya 'host' tersedia"
+        )),
+    }
 }
 
 fn atomic_write(path: &Path, content: &str) -> Result<(), String> {
@@ -391,6 +414,16 @@ fn render_docs(program: &vie_syntax::Program) -> String {
         }
         out.push('\n');
     }
+    if !program.structs.is_empty() {
+        out.push_str("## Struktur\n\n");
+        for structure in &program.structs {
+            out.push_str(&format!("### `{}`\n\n", structure.name));
+            for field in &structure.fields {
+                out.push_str(&format!("- `{}`: `{}`\n", field.name, type_name(&field.ty)));
+            }
+            out.push('\n');
+        }
+    }
     out.push_str("## Fungsi\n\n");
     for function in &program.functions {
         let params = function
@@ -410,21 +443,32 @@ fn render_docs(program: &vie_syntax::Program) -> String {
     out
 }
 
-fn type_name(ty: &vie_syntax::Type) -> &'static str {
+fn type_name(ty: &vie_syntax::Type) -> String {
     match ty {
-        vie_syntax::Type::Void => "void",
-        vie_syntax::Type::I32 => "i32",
-        vie_syntax::Type::I64 => "i64",
-        vie_syntax::Type::F64 => "f64",
-        vie_syntax::Type::Bool => "bool",
-        vie_syntax::Type::Text => "teks",
-        vie_syntax::Type::Char => "karakter",
+        vie_syntax::Type::Void => "void".into(),
+        vie_syntax::Type::I32 => "i32".into(),
+        vie_syntax::Type::I64 => "i64".into(),
+        vie_syntax::Type::F64 => "f64".into(),
+        vie_syntax::Type::Bool => "bool".into(),
+        vie_syntax::Type::Text => "teks".into(),
+        vie_syntax::Type::Char => "karakter".into(),
+        vie_syntax::Type::Struct(name) => name.clone(),
+        vie_syntax::Type::Reference {
+            kind,
+            referent,
+            region,
+        } => format!(
+            "{}<{}>@r{}",
+            match kind {
+                vie_syntax::ReferenceKind::Shared => "ref",
+                vie_syntax::ReferenceKind::Exclusive => "refm",
+            },
+            type_name(referent),
+            region.0
+        ),
     }
 }
 
-fn clang() -> String {
-    std::env::var("CLANG").unwrap_or_else(|_| "clang".into())
-}
 fn unique_temp(label: &str) -> PathBuf {
     std::env::temp_dir().join(format!(
         "vie-{label}-{}-{}",

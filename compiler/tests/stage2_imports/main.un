@@ -1,0 +1,8 @@
+masukan <sub.mid>
+masukan <sub.leaf>
+masukan <sub.mid>
+
+fungsi utama() hasil void {
+    vout(mid_val())
+    vout(leaf_val())
+}

@@ -1,0 +1,5 @@
+masukan <salut>
+
+fungsi utama() hasil void {
+    vout(salam())
+}

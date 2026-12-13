@@ -1,0 +1,3 @@
+fungsi shared_base() hasil i32 {
+    kembalikan 10
+}

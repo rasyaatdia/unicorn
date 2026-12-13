@@ -1,0 +1,5 @@
+masukan <shared>
+
+fungsi leaf_val() hasil i32 {
+    kembalikan shared_base() + 5
+}

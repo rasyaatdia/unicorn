@@ -1,0 +1,5 @@
+masukan <cycle_b>
+
+fungsi a() hasil i32 {
+    kembalikan 1
+}

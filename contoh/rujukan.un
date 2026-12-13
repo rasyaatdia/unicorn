@@ -1,0 +1,33 @@
+fungsi baca(nilai: rujukan<i32>) hasil void {
+    vout(*nilai)
+}
+
+fungsi ubah_nilai(nilai: rujukan_eksklusif<i32>) hasil void {
+    nilai = 42
+}
+
+fungsi ambil_rujukan(nilai: rujukan_eksklusif<i32>) hasil rujukan_eksklusif_dari<nilai, i32> {
+    kembalikan nilai
+}
+
+fungsi teruskan(nilai: rujukan_eksklusif<i32>) hasil void {
+    ubah pertama = ambil_rujukan(nilai)
+    ubah kedua = ambil_rujukan(pertama)
+    kedua = 44
+}
+
+fungsi utama() hasil void {
+    ubah pemilik = 41
+    jika benar {
+        buat bersama: rujukan<i32> = vpin pemilik
+        baca(bersama)
+    } jika tidak {}
+    jika benar {
+        ubah eksklusif: rujukan_eksklusif<i32> = vpinm pemilik
+        ubah_nilai(eksklusif)
+        ubah kembali_ref = ambil_rujukan(eksklusif)
+        teruskan(kembali_ref)
+        kembali_ref = 43
+    }
+    vout(pemilik)
+}

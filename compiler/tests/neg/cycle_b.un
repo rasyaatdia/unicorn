@@ -1,0 +1,5 @@
+masukan <cycle_a>
+
+fungsi utama() hasil void {
+    vout(a())
+}

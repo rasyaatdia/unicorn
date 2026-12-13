@@ -1,0 +1,49 @@
+fungsi utama() hasil void {
+    // CLI args
+    buat argc = varg_jumlah()
+    pastikan(argc >= 1)
+    buat arg0 = varg(0)
+    pastikan(teks_panjang(arg0) > 0)
+
+    // String builtins
+    buat s1 = "Unicorn"
+    buat s2 = "Stage2"
+    buat gab = teks_gabung(s1, teks_gabung("-", s2))
+    vout(gab)
+    pastikan(teks_panjang(gab) == 14)
+    pastikan(teks_sama(teks_potong(gab, 0, 7), "Unicorn"))
+    pastikan(teks_byte(s1, 0) == 85)
+    pastikan(teks_sama(byte_ke_teks(65), "A"))
+    pastikan(teks_ke_i32("42") == 42)
+    pastikan(teks_sama(i32_ke_teks(123), "123"))
+
+    // Dynamic lists
+    buat nums = daftar_i32_buat()
+    daftar_i32_tambah(nums, 10)
+    daftar_i32_tambah(nums, 20)
+    daftar_i32_ubah(nums, 1, 25)
+    pastikan(daftar_i32_panjang(nums) == 2)
+    vout(daftar_i32_ambil(nums, 0) + daftar_i32_ambil(nums, 1))
+
+    buat strs = daftar_teks_buat()
+    daftar_teks_tambah(strs, "halo")
+    daftar_teks_tambah(strs, " ")
+    daftar_teks_tambah(strs, "dunia")
+    daftar_teks_ubah(strs, 2, "unicorn")
+    buat joined = daftar_teks_gabung(strs)
+    vout(joined)
+    pastikan(teks_sama(joined, "halo unicorn"))
+
+    // File I/O (vfout, vferr, vfin)
+    buat fpath = "target/stage2_io_test.txt"
+    pastikan(vfout(fpath, "baris1\n"))
+    pastikan(vferr(fpath, "baris2"))
+    buat content = vfin(fpath)
+    pastikan(teks_sama(content, "baris1\nbaris2"))
+    vout("FILE_IO_OK")
+
+    // vexec
+    buat rc = vexec("true")
+    pastikan(rc == 0)
+    vout("VEXEC_OK")
+}

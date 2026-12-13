@@ -1,0 +1,3 @@
+fungsi salam() hasil i32 {
+    kembalikan 42
+}

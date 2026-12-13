@@ -2,6 +2,8 @@
 
 ## Changelog
 
+| 2026-12-11 | Perify field-level ownership — implementation pending device gates | Menambahkan state move per `Place`, join `MungkinDipindah` per projection, move field AST/HIR, sibling access, serta reinitialisasi projection; borrowing per-field dan cleanup/drop tetap belum tersedia | `docs/PERIFY-FIELD-OWNERSHIP-PHASE-1.md`; `perify.rs`; `perify/hir.rs`; Struct integration tests; menunggu seluruh gate Cargo Termux |
+
 Histori dokumentasi sebelum hardening ini tidak direkam di changelog. Entri berikut memulai catatan yang dapat dibuktikan.
 
 | Tanggal UTC | Versi/status | Perubahan | Bukti |
@@ -26,23 +28,23 @@ Histori dokumentasi sebelum hardening ini tidak direkam di changelog. Entri beri
 |---|---|
 | Workspace Cargo | 6 paket Rust, dependency internal saja. |
 | Lexer | Keyword inti, identifier ASCII, integer i64 dan literal finite f64 desimal/eksponen, string/escape dasar, operator, komentar satu baris dan source span. |
-| Parser/AST | Fungsi, parameter, tipe skalar, binding, assignment, return, if/else, while, break/continue, call, output, dan library chain. |
+| Parser/AST | Fungsi, parameter, tipe skalar dan `struktur`, binding, named initializer, assignment binding/field, nested field access, return, if/else, while, break/continue, call, output, dan library chain. |
 | Resolver/semantic | Nama fungsi/variabel, signature, duplicate name, entry point, scope dasar dan konteks loop. Import lokal `.un` dimuat rekursif di dalam root source; `mtk` dan `streaming` dikenali sebagai builtin. |
 | VBM | Memuat `project.vie`, validasi nama/target/mode/output directory, menemukan `src/main.un`, menentukan artifact host dan membersihkan output proyek. Build graph lokal mendukung impor source rekursif; manifest, alias/visibilitas, dan dependency graph package belum lengkap. |
-| Type checker | `void/i32/i64/f64/bool/teks`, aritmetika binary64 tanpa integer conversion implicit, ekspresi dasar, panggilan dan argumen, kondisi boolean, mutability dasar. |
-| Perify | `crates/vie-compiler/src/perify.rs` membangun CFG eksplisit untuk statement sequential, `jika`, `selama`, `kembalikan`, `hentikan`, dan `lanjutkan`. Verifier memeriksa terminator, target edge, successor/predecessor, serta entry/exit. Solver forward-worklist mencapai fixed point pada CFG terjangkau; join state `Hidup/Dipindah/MungkinDipindah`. BindingId lokal per fungsi membedakan shadowing scope bersarang. Ini CFG subset, bukan CFG semua bahasa atau IR compiler umum. P2.1: event `CreateSharedLoan`, `CreateExclusiveLoan`, `ReborrowPlace`, `EndLoan`, `ReadPlace`, `WritePlace`, dan `MovePlace` masuk CFG. Solver forward fixed-point memakai may-active (union) dan definitely-active (intersection) pada merge. `vakh` mengakhiri LoanId peminjam terkait; loan lokal juga berakhir pada lexical scope normal, return, break, dan continue. Konflik owner access/move, loan overlap, borrower setelah resign, parent suspension, dan loan aktif pada jalur branch diuji. Backend mengarahkan borrower ke storage owner. Place source saat ini hanya binding langsung; field/index/pointer belum ada di grammar/tipe. Lifetime inference penuh, thread, dan FFI belum tersedia. |
-| HIR/backend | AST diturunkan ke HIR bertipe dengan identitas node/binding; verifier memeriksa lingkup, tipe, panggilan, return, dan alur terstruktur. Optimasi konstan dan codegen LLVM langsung berjalan pada HIR. Backend AST lama tetap tersedia sebagai pembanding; adapter internal belum dihapus. |
+| Type checker | Tipe scalar dan subset `struktur`; registrasi tipe, duplicate field, field tidak dikenal, nested field type, named initializer, field assignment, pemanggilan fungsi, kondisi boolean, serta mutability root binding. `teks`/`void` pada field struktur ditolak sampai ownership/cleanup agregat tersedia. |
+| Perify | CFG AST/HIR mempertahankan `Place` projection untuk read/write dan move field. Fase field-ownership mulai melacak status moved per projection: sibling field statis dapat tetap diakses, field yang dipindahkan dapat direinisialisasi, sedangkan read root/aggregate saat partial move ditolak dengan `VUE-PERIFY-005`. AST/HIR trace dan join per projection memiliki regresi baru. **Status implementasi menunggu gate Cargo di Termux untuk patch terbaru**; jangan anggap VERIFIED sebelum seluruh gate lulus. Borrow langsung per-field, disjoint-field loan, reborrow projection, cleanup/drop per-field, lifetime inference penuh, thread, dan FFI belum tersedia. Ownership agregat tetap PARTIAL. |
+| HIR/backend | AST diturunkan ke HIR bertipe dengan identitas node/binding. HIR memuat deklarasi struktur, named initializer yang mempertahankan urutan evaluasi source beserta indeks layout, field projection, dan `AssignField`; verifier memvalidasi field index/type serta mutability binding akar. Backend LLVM AST dan HIR menghasilkan aggregate dengan `insertvalue`/`extractvalue`. Tes Termux 2026-12-11 memverifikasi nested Struct by-value sebagai parameter dan hasil fungsi, mutasi field, serta penolakan tipe argumen/return yang salah pada AST dan strict-HIR. Adapter AST belum dihapus; AST masih jalur default. |
 | Optimizer | HIR melipat aritmetika i32/i64, operasi unary/boolean/perbandingan; DCE memangkas ekor setelah terminator lokal. f64 dijalankan native tetapi belum di-fold. |
 | Backend/linker | LLVM IR dihasilkan langsung Rust; Clang LLVM backend membuat executable host native. Target triple diambil dari Clang. Tidak ada transpile ke C. |
-| CLI | `vie new`, `check/periksa`, `build/bangun`, `run/jalankan`, `clean`, `fmt`, `doc`, `doctor`, `version`; `test` dan `lint` belum tersedia. |
+| CLI | `vie new`, `check/periksa`, `build/bangun`, `run/jalankan`, `clean`, `fmt`, `doc`, `doctor`, `version`, `test`, dan `lint`; tes CLI mencakup compile/run source test, assertion trap, empty test directory, dan lint semantic/format validation. |
 | Pustaka baku | Crate Rust `vie-stdlib` mendaftarkan kontrak dan lowering intrinsik `mtk.tambah/kurang` (i32, wrapping). Stream `vout/verr` dilower langsung ke ABI libc; API umum lainnya belum tersedia. |
-| Tes | 75 tes Cargo terbaru: 4 VBM, 47 compiler unit, 13 compiler integration, 2 runtime, 1 pustaka, dan 8 sintaks. Fixture mencakup compile-pass/fail cabang, return, loop, shadowing, fixed-point dan kode diagnostic; native integration menguji output/exit status termasuk break/continue; native tests memeriksa output/exit status. Jalur CLI `new → build → run → clean` juga pernah dijalankan end-to-end. |
+| Tes | Run Termux Android/AArch64 pada 2026-12-11: **165 tes workspace default lulus** (9 UIS, 11 CLI, 5 build, 70 compiler unit, 4 AST Struct integration, 31 pipeline, 9 package, 5 runtime, 1 stdlib, 20 syntax). Strict-HIR integration terfokus lulus 17/17; Clippy workspace `--all-targets -- -D warnings` lulus. Log strict-HIR full-workspace yang dikirim tidak memuat seluruh ringkasan suite, jadi denominator penuh strict-HIR tidak dicatat di sini. |
 | Runtime crate | ABI Rust untuk abort dan alokasi/dealokasi teruji; belum ditautkan ke executable compiler. |
 
 ## Belum tersedia
 
 - Lexer Unicode identifier penuh, raw string, komentar blok, recovery multi-error, dan diagnostik source snippet.
-- Type alias `angka`, float/unsigned/composite/generic/trait/enum/pattern matching/closure.
+- Type alias `angka`, unsigned/composite/generic/trait/enum/pattern matching/closure. Partial move field, projected borrow, dan disjoint-field loan analysis belum tersedia.
 - `ceo`, lifetime inference, alias regions, cleanup resource, pointer/unsafe/FFI, data-race/thread/task checking.
 - Jaminan return analysis lengkap semua control-flow path dan pemeriksaan overflow/runtime bounds. Deklarasi tanpa initializer tidak didukung sehingga state `Uninitialized` belum menjadi state source-level.
 - Typed HIR/MIR/LIR independen dari AST; verifier dominator/CFG/type invariants dan validasi CFG setelah transformasi. CFG Perify hanya subset statement yang saat ini ada.
@@ -51,7 +53,23 @@ Histori dokumentasi sebelum hardening ini tidak direkam di changelog. Entri beri
 - Object/archive `.v`, debugger VDB, formatter VFM penuh (formatter subset tersedia melalui `vie fmt`), VTS sebagai command pengguna, diagnostics VDI registry, cross compiler VCC, build audit VCA, VPK registry.
 - Platform/kernel/UI APIs dan SDK.
 - ARM64 host adalah satu-satunya target yang sempat dibuktikan. x86-64 dan cross-target belum diuji.
-- Reproducible build dan self-hosting belum tersedia; compiler seluruhnya masih Rust.
+- Bootstrap self-hosting dasar Stage 1→2→3 telah direproduksi; LLVM IR Stage 2 dan Stage 3 identik pada reproduksi terbaru. Ini bukan reproducible build universal atau self-hosting penuh: CLI produksi `vie` dan jalur compiler normal masih Rust, dan Stage 1 masih dibangun oleh bootstrap Rust.
+
+## Status self-hosting terbaru — 2026-12-13
+
+- Bootstrap dasar Stage 1→2→3: **terbukti pada Android AArch64 Termux**.
+- Reproduksi segar memakai output baru `target/unicorn-bootstrap-20261213-stage1/2/3`; ketiga output adalah executable ELF AArch64 Android.
+- Stage 2 dan Stage 3 menghasilkan LLVM IR 18.439 baris yang identik; SHA-256 keduanya `bf723804407134bb3a0ed1e253dd7ea80680db8c84ed96c1c53127043de413b1`.
+- Smoke run Stage 3 pada `compiler/tests/uji_slice.un` menghasilkan executable native dan stdout `120`, `30`, `Self-hosted Unicorn OK!`, `1` (exit code 0).
+- Stage 1 dibangun oleh CLI Rust `vie`; compiler produksi dan jalur build normal belum sepenuhnya self-hosted. Self-hosting penuh belum selesai. Bootstrap ini tidak menjalankan validasi seluruh workspace Cargo.
+- Snapshot audit/checkpoint bertanggal sebelumnya tetap menjadi catatan kondisi pada tanggal masing-masing; klaim “belum dimulai” di snapshot itu bukan status terkini.
+- Prosedur dan perintah CLI yang berlaku ada di [`UNICORN-SELF-HOSTING-STAGE2.md`](UNICORN-SELF-HOSTING-STAGE2.md) dan [`UNICORN-SELF-HOSTING-ROADMAP.md`](UNICORN-SELF-HOSTING-ROADMAP.md).
+
+## Implementasi HIR Perify — checkpoint 2026-12-13
+
+Reference-bearing Call results kini dipetakan ke loan aktual berdasarkan summary HIR per result path → parameter index → argument field path. Parameter reference loans memiliki metadata eksternal per field di CFG AST/HIR; nested field tidak disatukan. Native regression menguji dua parameter eksklusif berbeda yang dikembalikan sebagai nested Struct lalu direborrow secara terpisah; alias exclusive yang sama tetap ditolak `VUE-REF-016`.
+
+Validasi checkpoint: Strict-HIR integration 79/79; default pipeline integration 64/64; `cargo check --workspace` lulus; `cargo fmt --all -- --check` lulus. Full workspace test belum dijalankan. `compile()` default tetap tidak berubah; HIR masih opt-in.
 
 ## Clarity Layer: status verifikasi Perify
 
@@ -263,3 +281,55 @@ Setelah assertion builtin: `cargo test --workspace` 130 test PASS; strict-HIR 59
 
 
 Setelah project formatter, `cargo test --workspace` lulus 131 test dan strict-HIR 60 test; fmt, Clippy, dan git diff check lulus. Seluruh mutation 45/45 KILLED; hasil `tests/differential/*CURRENT-FMT.toml`; validators ownership/contract pass.
+
+## Audit source arsip dan koreksi status — 2026-12-11
+
+Audit langsung pada arsip `Unicorn-Source.tar.gz` menemukan source `struktur` dan nested field access sudah hadir pada frontend, HIR, dan LLVM aggregate codegen. Catatan historis yang menyatakan belum ada struct tidak lagi menggambarkan source arsip ini. Status aktual tetap **PARTIAL** karena Perify belum sepenuhnya membawa nested place projection, cleanup owned `teks` pada aggregate belum tersedia, dan native integration proof baru ditambahkan tetapi belum dieksekusi.
+
+Perbaikan source dalam checkpoint audit:
+
+- VPM `tree_hash()` kini mengecualikan hanya sidecar `.sha256` root; file `.sha256` nested ikut integrity checksum. Regression unit/integration tests ditambahkan.
+- `tests/differential/validate_xfail.py` kini membedakan target diagnostic yang belum disahkan dari transisi yang telah dicatat `RESOLVED_DIAGNOSTIC_PRIORITY`; validasi 12 transisi manifest lulus.
+- `vie doc` sekarang menangani `Type::Struct` dan menampilkan definisi struktur/field. Regression CLI test ditambahkan.
+- Strict-HIR native regression untuk nested struct read/update ditambahkan.
+
+Status verifikasi pada mesin audit: differential validator 997 kasus, P2.6 mutation inventory 18/18, mega-contract 45 fitur/45 mutant/6 gate, strict-HIR call-path audit, C header syntax check, dan 77/77 TOML parse **PASS**. Workspace Rust build/test, Clippy, rustfmt, runtime link/run, serta tes Rust yang baru ditambahkan **BLOCKED** karena `cargo`, `rustc`, dan `rustfmt` tidak tersedia. PASS statis tidak menggantikan test Rust.
+
+Lihat `docs/AUDIT-ARSIP-2026-12-11.md` untuk pemetaan subsistem, temuan rinci, status tiap area, serta batas verifikasi.
+
+## Compiler recovery dan integrasi field struct — 2026-12-11
+
+| Area | Status | Bukti / batasan |
+|---|---|---|
+| Import `Type` pada LLVM HIR | IMPLEMENTED | Import ganda dihapus; backend menggunakan `Type` yang diekspor pada crate compiler. Belum dapat diverifikasi lewat `cargo check` pada lingkungan audit. |
+| Tipe tuple instruksi LLVM | IMPLEMENTED | Kedua binary-op emitter menyamakan tipe tuple ke `(&str, String)`, termasuk konversi operand LLVM scalar. |
+| `HashSet` strict-HIR | IMPLEMENTED | Import unconditional karena registrasi dan pemeriksaan graph tipe struct memakai `HashSet` pada kedua feature mode. |
+| AST `AssignField` | IMPLEMENTED | Backend AST menghasilkan load agregat, proyeksi bertingkat `extractvalue`, update `insertvalue`, dan store kembali; ada regression native integration test. |
+| HIR `AssignField` | IMPLEMENTED | Lowering nama field ke indeks, verifier mutability/tipe, serta LLVM HIR aggregate update telah tersedia. |
+| Named initializer dan field read | IMPLEMENTED | Ada strict-HIR dan AST test untuk initializer bernama, nested field access, dan native output. |
+| Perify field projection | IMPLEMENTATION PREPARED | Read, write, dan move Struct field mempertahankan `Place` sampai ke AST/HIR CFG; state ownership per projection, sibling access, dan reinitialization ditambahkan. Cargo gate untuk patch ini menunggu verifikasi Termux. |
+| Partial move field | IMPLEMENTATION PREPARED | `vlih obj.field` dicatat pada projection yang tepat; akses aggregate yang mencakup field moved ditolak (`VUE-PERIFY-005`), sibling statis dapat tetap hidup, dan write dapat memulihkan field. Belum VERIFIED sampai seluruh test gate lulus. |
+| String/teks pada field struct | BLOCKED | Validasi tipe masih menolak field `teks` sampai cleanup ownership agregat tersedia. |
+| Rust workspace compile/test/clippy/fmt | BLOCKED | Lingkungan audit ini tidak menyediakan `cargo`, `rustc`, atau `rustfmt`; hasil belum terverifikasi setelah patch. Jalankan seluruh gate di Termux. |
+
+Regression tests yang ditambahkan:
+
+- `tests/ast_struct_codegen.rs`: AST codegen untuk named initializer, nested field read/write, linking dan execution.
+- `tests/hir_production_no_ast.rs`: strict-HIR untuk named initializer, immutable write rejection, unknown field, type mismatch, root-borrow conflict, partial field move, sibling access, reinitialization, dan penolakan aggregate read sebelum seluruh field dipulihkan.
+
+Pemeriksaan non-Rust yang dijalankan pada checkpoint ini: differential validator (997 kasus; 18/18 mutasi), contract validator, mega-contract (45 fitur/45 mutan/6 gate), XFAIL validator (0 XFAIL/0 XPASS), strict-HIR source call-path audit, dan `bash -n` untuk native ABI script. Semua perintah tersebut lulus. LLVM fixture terpisah dengan nested `insertvalue`/`extractvalue` juga berhasil dikompilasi dan dijalankan memakai Clang host; fixture itu memvalidasi bentuk LLVM IR, bukan keluaran yang dihasilkan oleh compiler Rust Unicorn.
+
+Gate wajib yang belum dijalankan setelah perubahan:
+
+```sh
+cargo fmt --all -- --check
+cargo test --workspace
+cargo test --workspace --no-default-features --features strict-hir
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+Lanjutkan dengan test native AST/HIR dan seluruh Perify oracle pada Termux. Jangan mengubah denominator atau menghapus test yang sudah ada.
+
+## Checkpoint terbaru — 2026-12-13
+
+Catatan gate lama di atas bersifat historis dan mendahului run Termux pada checkpoint ini. Perbaikan validasi origin reference untuk proyeksi field dari hasil Call diuji: Strict-HIR production 80/80; `cargo test --workspace` lulus seluruh suite (242 test); `cargo test --workspace --no-default-features --features strict-hir` juga lulus; `cargo check --workspace` dan `cargo fmt --all -- --check` exit 0. Bootstrap native Android AArch64 Stage 1→2→3 diulang dari output baru: IR Stage 2/3 byte-identik, masing-masing 18.439 baris, hash `bf723804407134bb3a0ed1e253dd7ea80680db8c84ed96c1c53127043de413b1`; Stage 3 smoke native berhasil. Compiler CLI produksi dan jalur kompilasi normal masih berbasis Rust; full self-hosting belum selesai dan HIR belum menjadi default.

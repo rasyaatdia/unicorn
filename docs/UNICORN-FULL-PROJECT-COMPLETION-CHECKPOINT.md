@@ -1,5 +1,7 @@
 # Unicorn full-project completion checkpoint — 2026-12-11
 
+> **Koreksi status 2026-12-13:** Dokumen ini tetap menjadi snapshot historis 2026-12-11. Klaim VI “NOT STARTED” di tabel merujuk ke source pada checkpoint itu. Kini bootstrap dasar Stage 1→2→3 telah terbukti dan IR Stage 2/3 identik. CLI produksi/jalur normal masih Rust, Stage 1 masih dibangun oleh Rust, dan self-hosting penuh belum selesai. Bukti terbaru: [`UNICORN-SELF-HOSTING-STAGE2.md`](UNICORN-SELF-HOSTING-STAGE2.md).
+
 ## Status keseluruhan
 
 **PARTIAL.** Unicorn belum menjadi ekosistem bahasa yang selesai atau self-hosted. Implementasi dan bukti di bawah merujuk source repository saat checkpoint ini. Tidak ada perubahan grammar/API bahasa yang belum disahkan.
@@ -64,7 +66,7 @@
 | III. Language completeness | PARTIAL | Grammar berjalan mencakup fungsi, i32/i64/f64/bool/teks/karakter/void, literal float finite dan Unicode scalar, binding, assignment, expression, if/while/break/continue, return, import lokal, direct-borrow syntax subset, vout/verr, dan mtk.tambah/kurang. struct, enum, generic, visibility, general collections, file I/O, dan error/result API belum menjadi fitur executable. |
 | IV. Compiler completion | PARTIAL | Lexer/parser→AST→HIR→Perify→LLVM→Clang native AOT berjalan. Ada HIR constant folding; Clang memakai O0/O2 profile. Tidak ada interpreter, VM bytecode, JIT, debug-info contract, atau cross-ABI implementation. |
 | V. Runtime/stdlib | PARTIAL | Runtime Rust hanya menyediakan allocator/deallocator dan abort ABI. Standard library nyata terbatas pada intrinsik i32 add/sub. Native backend menghasilkan stdout/stderr untuk i32/i64/f64/bool/teks; `vout`/`verr` bekerja, sementara `vin`/`vfin`/`vfout`/`vferr` belum punya grammar/signature terverifikasi. |
-| VI. Self-hosting | NOT STARTED | Tidak ada compiler source dalam Unicorn; Rust bootstrap tetap satu-satunya implementasi compiler. Belum ada U0→U1→U2 build. |
+| VI. Self-hosting (status pada snapshot 2026-12-11) | NOT STARTED | Pada checkpoint tersebut belum ada compiler source/bootstrap; lihat koreksi 2026-12-13 di awal dokumen untuk status sekarang. |
 | VII. Toolchain | PARTIAL | `new/init`, `check`, `build`, `run`, `clean`, `fmt`, `doctor`, `version`, dan `target` bekerja dalam batas subset. `target` hanya mendeteksi Clang host. `doc` menghasilkan Markdown dari source graph yang lolos compile; `test` menjalankan executable smoke tests dari `tests/**/*.un` tanpa assertion language; `lint` memeriksa parse dan format kanonik seluruh `.un` di `src/`, lalu semantic compile entry/module graph; aturan lebih luas belum tersedia. |
 | VIII. UIS installer | NOT STARTED | Tidak ada paket distribusi/release manifest, signature, platform installer, GUI wizard, locale resources, upgrade/repair/uninstall logic. Tidak mengklaim dukungan 102 bahasa. |
 | IX. VPM | NOT STARTED | Belum ada package metadata/lockfile/registry/cache/integrity implementation. Local module imports bukan package manager. |

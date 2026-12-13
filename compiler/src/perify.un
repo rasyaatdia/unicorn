@@ -1,0 +1,19 @@
+// Entry point Perify self-hosted (Phase 4) dalam bahasa Unicorn.
+
+fungsi perify_check_program(ast: Ast) hasil bool {
+    buat err_box = daftar_i32_buat()
+    daftar_i32_tambah(err_box, 0)
+
+    buat nf = daftar_teks_panjang(ast.func_names)
+    ubah fi = 0
+    selama fi < nf {
+        buat cfg = pf_build_cfg(ast, fi, err_box)
+        buat reach = pf_compute_reachable(cfg)
+        jika pf_verify_cfg(cfg, reach) {
+            pf_solve_cfg(cfg, reach)
+        }
+        fi = fi + 1
+    }
+
+    kembalikan daftar_i32_ambil(err_box, 0) == 0
+}

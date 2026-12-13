@@ -1153,3 +1153,1373 @@ fn assertion_builtin_requires_one_boolean_argument() {
         assert!(compile(&parse(source).unwrap()).is_err(), "{source}");
     }
 }
+
+#[test]
+fn reference_type_internal_model_distinguishes_kind_referent_and_region() {
+    use vie_syntax::{ReferenceKind, RegionId, Type};
+    let shared = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(3),
+    };
+    let exclusive = Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(3),
+    };
+    let other_referent = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I64),
+        region: RegionId(3),
+    };
+    assert_ne!(shared, exclusive);
+    assert_ne!(shared, other_referent);
+    assert_eq!(
+        shared,
+        Type::Reference {
+            kind: ReferenceKind::Shared,
+            referent: Box::new(Type::I32),
+            region: RegionId(3),
+        }
+    );
+}
+
+#[test]
+fn reference_signature_and_struct_storage_are_rejected_before_codegen() {
+    use vie_syntax::{ReferenceKind, RegionId, Type};
+    let reference = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0),
+    };
+
+    let mut parameter =
+        parse("fungsi baca(x: i32) hasil i32 { kembalikan x } fungsi utama() hasil void {}")
+            .unwrap();
+    parameter.functions[0].params[0].ty = reference.clone();
+    assert_eq!(compile(&parameter).unwrap_err().kode, "VUE-REF-015");
+
+    let mut result =
+        parse("fungsi baca() hasil i32 { kembalikan 1 } fungsi utama() hasil void {}").unwrap();
+    result.functions[0].result = reference.clone();
+    assert_eq!(compile(&result).unwrap_err().kode, "VUE-REF-018");
+
+    let mut nested_ref_field =
+        parse("struktur Simpan { nilai: i32 } fungsi utama() hasil void {}").unwrap();
+    nested_ref_field.structs[0].fields[0].ty = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(reference.clone()),
+        region: RegionId(0),
+    };
+    assert_eq!(compile(&nested_ref_field).unwrap_err().kode, "VUE-REF-021");
+
+    let mut escaping_struct =
+        parse("struktur Simpan { nilai: i32 } fungsi buat_s() hasil Simpan { ubah x = 1; kembalikan Simpan { nilai: x } } fungsi utama() hasil void {}").unwrap();
+    escaping_struct.structs[0].fields[0].ty = reference;
+    assert_eq!(compile(&escaping_struct).unwrap_err().kode, "VUE-REF-025");
+}
+
+#[test]
+fn parser_accepts_public_reference_types_and_dereference_syntax() {
+    use vie_syntax::{Expr, Stmt, Type, UnaryOp};
+    let program = parse("fungsi baca(x: rujukan<i32>) hasil void { vout(*x) }").unwrap();
+    assert!(matches!(
+        program.functions[0].params[0].ty,
+        Type::Reference {
+            kind: vie_syntax::ReferenceKind::Shared,
+            ..
+        }
+    ));
+    assert!(matches!(
+        program.functions[0].body[0],
+        Stmt::Print(
+            Expr::Unary {
+                op: UnaryOp::Deref,
+                ..
+            },
+            _
+        )
+    ));
+}
+
+fn local_reference_program(
+    kind: vie_syntax::ReferenceKind,
+    exclusive_write: bool,
+) -> vie_syntax::Program {
+    use vie_syntax::{Expr, RegionId, Stmt, Type, UnaryOp};
+    let source = if exclusive_write {
+        let borrow = if kind == vie_syntax::ReferenceKind::Exclusive {
+            "vpinm"
+        } else {
+            "vpin"
+        };
+        format!(
+            "fungsi utama() hasil void {{ ubah x = 41; ubah r = {borrow} x; r = 42; vakh r; vout(x) }}"
+        )
+    } else {
+        "fungsi utama() hasil void { ubah x = 41; buat r = vpin x; vout(r) }".to_owned()
+    };
+    let mut program = parse(&source).unwrap();
+    let function = &mut program.functions[0];
+    let Stmt::Let { ty, .. } = &mut function.body[1] else {
+        panic!("reference let");
+    };
+    *ty = Some(Type::Reference {
+        kind,
+        referent: Box::new(Type::I32),
+        region: RegionId(777),
+    });
+    if !exclusive_write {
+        let print_index = function
+            .body
+            .iter()
+            .position(|stmt| matches!(stmt, Stmt::Print(..)))
+            .unwrap();
+        let Stmt::Print(value, span) = &mut function.body[print_index] else {
+            unreachable!()
+        };
+        *value = Expr::Unary {
+            op: UnaryOp::Deref,
+            value: Box::new(Expr::Name("r".into(), *span)),
+            span: *span,
+        };
+    }
+    program
+}
+
+#[test]
+fn ast_hir_local_shared_reference_dereference_reads_same_native_place() {
+    let program = local_reference_program(vie_syntax::ReferenceKind::Shared, false);
+    let module = compile(&program).expect("AST and HIR accept a typed shared local reference");
+    let shadow = perify_shadow(&program).expect("AST/HIR Perify parity");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    let mut outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-local-ref-shared-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native reference build");
+        let result = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(result.status.success());
+        outputs.push(result.stdout);
+    }
+    assert_eq!(outputs, [b"41\n".to_vec(), b"41\n".to_vec()]);
+}
+
+#[test]
+fn ast_hir_exclusive_reference_write_is_visible_after_loan_end() {
+    let program = local_reference_program(vie_syntax::ReferenceKind::Exclusive, true);
+    let module = compile(&program).expect("exclusive local reference write is sound");
+    let shadow = perify_shadow(&program).expect("AST/HIR Perify parity");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    let mut outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-local-ref-exclusive-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native reference build");
+        let result = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(result.status.success());
+        outputs.push(result.stdout);
+    }
+    assert_eq!(outputs, [b"42\n".to_vec(), b"42\n".to_vec()]);
+}
+
+#[test]
+fn ast_reference_kind_and_referent_must_match_borrow_origin() {
+    use vie_syntax::{ReferenceKind, RegionId, Stmt, Type};
+    let mut wrong_kind =
+        parse("fungsi utama() hasil void { ubah x = 1; buat r = vpin x } ").unwrap();
+    let Stmt::Let { ty, .. } = &mut wrong_kind.functions[0].body[1] else {
+        panic!("let");
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(1),
+    });
+    assert_eq!(compile(&wrong_kind).unwrap_err().kode, "VUE-REF-007");
+
+    let mut wrong_referent =
+        parse("fungsi utama() hasil void { ubah x = 1; buat r = vpin x } ").unwrap();
+    let Stmt::Let { ty, .. } = &mut wrong_referent.functions[0].body[1] else {
+        panic!("let");
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I64),
+        region: RegionId(1),
+    });
+    assert_eq!(compile(&wrong_referent).unwrap_err().kode, "VUE-REF-007");
+}
+
+#[test]
+fn ast_rejects_write_through_shared_reference() {
+    let program = local_reference_program(vie_syntax::ReferenceKind::Shared, true);
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-REF-011");
+}
+
+#[test]
+fn local_reference_use_after_vakh_is_rejected_by_ast_and_hir_perify() {
+    use vie_syntax::{Expr, ReferenceKind, RegionId, Stmt, Type, UnaryOp};
+    let mut program =
+        parse("fungsi utama() hasil void { ubah x = 41; buat r = vpin x; vout(r) }").unwrap();
+    let function = &mut program.functions[0];
+    let Stmt::Let { ty, .. } = &mut function.body[1] else {
+        panic!("reference let");
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(12),
+    });
+    function.body.insert(
+        2,
+        Stmt::EndBorrow {
+            name: "r".into(),
+            span: Default::default(),
+        },
+    );
+    let Stmt::Print(value, span) = &mut function.body[3] else {
+        panic!("print");
+    };
+    *value = Expr::Unary {
+        op: UnaryOp::Deref,
+        value: Box::new(Expr::Name("r".into(), *span)),
+        span: *span,
+    };
+    let error = compile(&program).expect_err("Perify must reject use after explicit loan end");
+    assert!(
+        error.kode.starts_with("VUE-LOAN-") || error.kode.starts_with("VUE-PERIFY-"),
+        "{}",
+        error.kode
+    );
+    let shadow = perify_shadow(&program).expect("both analyzers produce a decision");
+    assert_eq!(
+        shadow.false_acceptances + shadow.false_rejections,
+        0,
+        "{:?}",
+        shadow.mismatches
+    );
+}
+
+#[test]
+fn local_reference_region_merge_is_conservative_across_branch_and_loop() {
+    use vie_syntax::{Expr, ReferenceKind, RegionId, Stmt, Type, UnaryOp};
+    for source in [
+        "fungsi utama() hasil void { ubah x = 1; buat r = vpin x; jika benar { vakh r } jika tidak {} vout(r) }",
+        "fungsi utama() hasil void { ubah x = 1; buat r = vpin x; selama salah { vakh r } vout(r) }",
+    ] {
+        let mut program = parse(source).unwrap();
+        let function = &mut program.functions[0];
+        let Stmt::Let { ty, .. } = &mut function.body[1] else {
+            panic!("reference let");
+        };
+        *ty = Some(Type::Reference {
+            kind: ReferenceKind::Shared,
+            referent: Box::new(Type::I32),
+            region: RegionId(5),
+        });
+        let print_index = function
+            .body
+            .iter()
+            .position(|stmt| matches!(stmt, Stmt::Print(..)))
+            .unwrap();
+        let Stmt::Print(value, span) = &mut function.body[print_index] else {
+            unreachable!()
+        };
+        *value = Expr::Unary {
+            op: UnaryOp::Deref,
+            value: Box::new(Expr::Name("r".into(), *span)),
+            span: *span,
+        };
+        let report = perify_shadow(&program).expect("AST/HIR should both produce a CFG decision");
+        assert_eq!(
+            report.false_acceptances + report.false_rejections,
+            0,
+            "{:?}",
+            report.mismatches
+        );
+        assert_eq!(
+            report.ast_accepted, 0,
+            "loan may have ended on one CFG path: {source}"
+        );
+        assert_eq!(
+            report.hir_accepted, 0,
+            "strict HIR CFG must reject path-dependent inactive region: {source}"
+        );
+        let error =
+            compile(&program).expect_err("use after branch/loop loan ending must be rejected");
+        assert!(
+            error.kode.starts_with("VUE-LOAN-") || error.kode.starts_with("VUE-PERIFY-"),
+            "{}",
+            error.kode
+        );
+    }
+}
+
+fn reference_parameter_program(
+    kind: vie_syntax::ReferenceKind,
+    mutate: bool,
+) -> vie_syntax::Program {
+    use vie_syntax::{Expr, RegionId, Stmt, Type, UnaryOp};
+    let source = if mutate {
+        let borrow = if kind == vie_syntax::ReferenceKind::Exclusive {
+            "vpinm"
+        } else {
+            "vpin"
+        };
+        format!(
+            "fungsi kerja(r: i32) hasil void {{ r = 42 }} fungsi utama() hasil void {{ ubah x = 41; ubah r = {borrow} x; kerja(r); vakh r; vout(x) }}"
+        )
+    } else {
+        let (borrow, declaration) = if kind == vie_syntax::ReferenceKind::Exclusive {
+            ("vpinm", "ubah")
+        } else {
+            ("vpin", "buat")
+        };
+        format!(
+            "fungsi kerja(r: i32) hasil void {{ vout(r) }} fungsi utama() hasil void {{ ubah x = 41; {declaration} r = {borrow} x; kerja(r); vakh r }}"
+        )
+    };
+    let mut program = parse(&source).unwrap();
+    program.functions[0].params[0].ty = Type::Reference {
+        kind,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    if mutate {
+        let span = Default::default();
+        program.functions[0].body.insert(
+            0,
+            Stmt::Print(
+                Expr::Unary {
+                    op: UnaryOp::Deref,
+                    value: Box::new(Expr::Name("r".into(), span)),
+                    span,
+                },
+                span,
+            ),
+        );
+        let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+            panic!("caller reference binding")
+        };
+        *ty = Some(Type::Reference {
+            kind,
+            referent: Box::new(Type::I32),
+            region: RegionId(777),
+        });
+    } else {
+        let Stmt::Print(value, span) = &mut program.functions[0].body[0] else {
+            panic!("callee read")
+        };
+        *value = Expr::Unary {
+            op: UnaryOp::Deref,
+            value: Box::new(Expr::Name("r".into(), *span)),
+            span: *span,
+        };
+        let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+            panic!("caller reference binding")
+        };
+        *ty = Some(Type::Reference {
+            kind,
+            referent: Box::new(Type::I32),
+            region: RegionId(777),
+        });
+    }
+    program
+}
+
+#[test]
+fn ast_and_hir_reference_parameter_native_aliases_caller_owner() {
+    let program = reference_parameter_program(vie_syntax::ReferenceKind::Exclusive, true);
+    let module = compile(&program).expect("exclusive parameter reference typechecks");
+    let parity = perify_shadow(&program).expect("AST/HIR Perify decisions");
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    let mut outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-param-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("build native caller and callee");
+        let run = Command::new(&output)
+            .output()
+            .expect("run native executable");
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        outputs.push(run.stdout);
+    }
+    assert_eq!(outputs, [b"41\n42\n".to_vec(), b"41\n42\n".to_vec()]);
+}
+
+#[test]
+fn shared_reference_parameter_reads_and_rejects_mutation() {
+    let read = reference_parameter_program(vie_syntax::ReferenceKind::Shared, false);
+    let module = compile(&read).expect("shared parameter read is valid");
+    let parity = perify_shadow(&read).expect("AST/HIR parity");
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    let output = std::env::temp_dir().join(format!("vie-ref-param-read-{}", std::process::id()));
+    build_native(&module, &output).unwrap();
+    let run = Command::new(&output).output().unwrap();
+    let _ = std::fs::remove_file(output);
+    assert!(run.status.success());
+    assert_eq!(run.stdout, b"41\n");
+
+    let write = reference_parameter_program(vie_syntax::ReferenceKind::Shared, true);
+    assert_eq!(compile(&write).unwrap_err().kode, "VUE-REF-011");
+}
+
+#[test]
+fn function_reference_parameter_checks_kind_and_referent() {
+    use vie_syntax::{ReferenceKind, RegionId, Type};
+    let mut program = reference_parameter_program(ReferenceKind::Exclusive, false);
+    program.functions[0].params[0].ty = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-TYPE-011");
+
+    let mut program = reference_parameter_program(ReferenceKind::Exclusive, false);
+    program.functions[0].params[0].ty = Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I64),
+        region: RegionId(0x8000_0000),
+    };
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-TYPE-011");
+}
+
+#[test]
+fn same_exclusive_loan_cannot_be_passed_to_conflicting_parameters() {
+    use vie_syntax::{Expr, ReferenceKind, RegionId, Stmt, Type};
+    let mut program = parse("fungsi kerja(a: i32, b: i32) hasil void {} fungsi utama() hasil void { ubah x = 1; ubah r = vpinm x; kerja(r, r) }").unwrap();
+    for param in &mut program.functions[0].params {
+        param.ty = Type::Reference {
+            kind: ReferenceKind::Exclusive,
+            referent: Box::new(Type::I32),
+            region: RegionId(0x8000_0000 + u32::from(param.name == "b")),
+        };
+    }
+    let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+        panic!("reference local")
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(888),
+    });
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-REF-016");
+
+    // A direct borrow temporary is not a first-class pointer argument yet.
+    let Stmt::Expr(Expr::Call(_, args, _), span) = &mut program.functions[1].body[2] else {
+        panic!("call")
+    };
+    args[0] = Expr::Borrow {
+        mutable: true,
+        value: Box::new(Expr::Name("x".into(), *span)),
+        span: *span,
+    };
+    assert_eq!(compile(&program).unwrap_err().kode, "VUE-TYPE-011");
+}
+
+#[test]
+fn reference_parameter_forwards_through_nested_function_calls() {
+    use vie_syntax::{Expr, ReferenceKind, RegionId, Stmt, Type, UnaryOp};
+    let mut program = parse("fungsi akhir(r: i32) hasil void { r = 52 } fungsi tengah(r: i32) hasil void { akhir(r) } fungsi utama() hasil void { ubah x = 51; ubah r = vpinm x; tengah(r); vakh r; vout(x) }").unwrap();
+    for function in &mut program.functions[..2] {
+        function.params[0].ty = Type::Reference {
+            kind: ReferenceKind::Exclusive,
+            referent: Box::new(Type::I32),
+            region: RegionId(0x8000_0000),
+        };
+    }
+    let Stmt::Let { ty, .. } = &mut program.functions[2].body[1] else {
+        panic!("reference local")
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(901),
+    });
+    let span = Default::default();
+    let Stmt::Assign { name, .. } = &program.functions[0].body[0] else {
+        panic!("assignment")
+    };
+    let name = name.clone();
+    program.functions[0].body.insert(
+        0,
+        Stmt::Print(
+            Expr::Unary {
+                op: UnaryOp::Deref,
+                value: Box::new(Expr::Name(name, span)),
+                span,
+            },
+            span,
+        ),
+    );
+    let module = compile(&program).expect("region is forwarded synchronously without escape");
+    let parity = perify_shadow(&program).unwrap();
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-nested-call-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"51\n52\n");
+    }
+}
+
+#[test]
+fn sibling_field_references_can_cross_function_boundary_as_native_aliases() {
+    use vie_syntax::{ReferenceKind, RegionId, Stmt, Type};
+    let source = "struktur Pair { left: i32, right: i32 } fungsi setpair(a: i32, b: i32) hasil void { a = 12; b = 34 } fungsi utama() hasil void { ubah data: Pair = Pair { left: 1, right: 2 }; ubah a = vpinm data.left; ubah b = vpinm data.right; setpair(a, b); vakh a; vakh b; vout(data.left); vout(data.right) }";
+    let mut program = parse(source).unwrap();
+    program.functions[0].params[0].ty = Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    program.functions[0].params[1].ty = Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0001),
+    };
+    for (index, local_name) in ["a", "b"].iter().enumerate() {
+        let Stmt::Let { name, ty, .. } = &mut program.functions[1].body[1 + index] else {
+            panic!("borrow local")
+        };
+        assert_eq!(name, local_name);
+        *ty = Some(Type::Reference {
+            kind: ReferenceKind::Exclusive,
+            referent: Box::new(Type::I32),
+            region: RegionId(910 + index as u32),
+        });
+    }
+    let module = compile(&program).expect("sibling exclusive projections are disjoint");
+    let parity = perify_shadow(&program).unwrap();
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-sibling-call-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"12\n34\n");
+    }
+}
+
+#[test]
+fn owner_move_and_reference_escape_stay_rejected_across_calls() {
+    use vie_syntax::{ReferenceKind, RegionId, Stmt, Type};
+    let mut program = reference_parameter_program(ReferenceKind::Exclusive, true);
+    let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+        panic!("borrow local")
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(922),
+    });
+    program.functions[1].body.insert(
+        3,
+        Stmt::Let {
+            name: "moved".into(),
+            mutable: false,
+            ty: None,
+            value: vie_syntax::Expr::Move {
+                value: Box::new(vie_syntax::Expr::Name("x".into(), Default::default())),
+                span: Default::default(),
+            },
+            span: Default::default(),
+        },
+    );
+    assert!(
+        compile(&program).is_err(),
+        "owner cannot move before loan end"
+    );
+}
+
+#[test]
+fn reference_parameter_calls_preserve_loans_across_branch_loop_and_shadow_scope() {
+    use vie_syntax::{Expr, ReferenceKind, RegionId, Stmt, Type};
+    let source = "fungsi baca(r: i32) hasil void { vout(r) } fungsi utama() hasil void { ubah x = 7; buat r = vpin x; jika benar { baca(r) } jika tidak {} selama salah { baca(r) } jika benar { buat r = 9; vout(r) } vakh r; vout(x) }";
+    let mut program = parse(source).unwrap();
+    program.functions[0].params[0].ty = Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    let Stmt::Print(value, span) = &mut program.functions[0].body[0] else {
+        panic!("callee print")
+    };
+    *value = Expr::Unary {
+        op: vie_syntax::UnaryOp::Deref,
+        value: Box::new(Expr::Name("r".into(), *span)),
+        span: *span,
+    };
+    let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+        panic!("outer ref")
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(930),
+    });
+    let parity = perify_shadow(&program).unwrap();
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    let module = compile(&program).unwrap();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-cfg-call-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"7\n9\n7\n");
+    }
+}
+
+#[test]
+fn nested_struct_field_reference_parameter_keeps_native_gep_origin() {
+    use vie_syntax::{ReferenceKind, RegionId, Stmt, Type};
+    let source = "struktur Point { x: i32, y: i32 } struktur Boxed { point: Point, tail: i32 } fungsi set(v: i32) hasil void { v = 77 } fungsi utama() hasil void { ubah data: Boxed = Boxed { point: Point { x: 3, y: 17 }, tail: 99 }; ubah pin = vpinm data.point.y; set(pin); vakh pin; vout(data.point.x); vout(data.point.y); vout(data.tail) }";
+    let mut program = parse(source).unwrap();
+    program.functions[0].params[0].ty = Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    let Stmt::Let { ty, .. } = &mut program.functions[1].body[1] else {
+        panic!("nested ref")
+    };
+    *ty = Some(Type::Reference {
+        kind: ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(950),
+    });
+    let module = compile(&program).expect("nested field reference parameter is sound");
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-nested-field-param-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"3\n77\n99\n");
+    }
+}
+
+fn reference_return_program(kind: vie_syntax::ReferenceKind, nested: bool) -> vie_syntax::Program {
+    use vie_syntax::{Expr, RegionId, Stmt, Type};
+    let source = if nested {
+        "fungsi identitas(r: i32) hasil i32 { kembalikan r } fungsi utama() hasil void { ubah x = 41; ubah r = vpinm x; ubah a = identitas(r); ubah b = identitas(a); b = 42; vakh r; vout(x) }"
+    } else if kind == vie_syntax::ReferenceKind::Exclusive {
+        "fungsi identitas(r: i32) hasil i32 { kembalikan r } fungsi utama() hasil void { ubah x = 41; ubah r = vpinm x; ubah returned_ref = identitas(r); returned_ref = 42; vakh r; vout(x) }"
+    } else {
+        "fungsi identitas(r: i32) hasil i32 { kembalikan r } fungsi utama() hasil void { ubah x = 41; buat r = vpin x; buat returned_ref = identitas(r); vout(returned_ref); vakh r; vout(x) }"
+    };
+    let mut program = parse(source).unwrap();
+    let reference = Type::Reference {
+        kind,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    program.functions[0].params[0].ty = reference.clone();
+    program.functions[0].result = reference;
+    let caller_reference = Type::Reference {
+        kind,
+        referent: Box::new(Type::I32),
+        region: RegionId(777),
+    };
+    let main = &mut program.functions[1];
+    let old_body = std::mem::take(&mut main.body);
+    let owner_decl = old_body[0].clone();
+    let owner_read = old_body.last().unwrap().clone();
+    let mut scoped = old_body[1..old_body.len() - 1].to_vec();
+    scoped.retain(|statement| !matches!(statement, Stmt::EndBorrow { .. }));
+    let Stmt::Let { ty, .. } = &mut scoped[0] else {
+        panic!("caller borrow")
+    };
+    *ty = Some(caller_reference);
+    if kind == vie_syntax::ReferenceKind::Shared && !nested {
+        let Stmt::Print(value, span) = &mut scoped[2] else {
+            panic!("shared return read")
+        };
+        *value = Expr::Unary {
+            op: vie_syntax::UnaryOp::Deref,
+            value: Box::new(Expr::Name("returned_ref".into(), *span)),
+            span: *span,
+        };
+    }
+    main.body = vec![
+        owner_decl,
+        Stmt::If {
+            cond: Expr::Bool(true, Default::default()),
+            yes: scoped,
+            no: Vec::new(),
+            span: Default::default(),
+        },
+        owner_read,
+    ];
+    program
+}
+
+#[test]
+fn ast_hir_reference_return_aliases_owner_and_preserves_exclusive_loan() {
+    let program = reference_return_program(vie_syntax::ReferenceKind::Exclusive, false);
+    let module =
+        compile(&program).expect("identity return preserves exclusive parameter provenance");
+    let parity = perify_shadow(&program).expect("AST and HIR loan decisions match");
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    let mut outputs = Vec::new();
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-return-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native reference-return build");
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        outputs.push(run.stdout);
+    }
+    assert_eq!(outputs, [b"42\n".to_vec(), b"42\n".to_vec()]);
+}
+
+#[test]
+fn ast_hir_shared_reference_return_reads_original_owner_and_nested_return_keeps_loan() {
+    let program = reference_return_program(vie_syntax::ReferenceKind::Shared, false);
+    let module = compile(&program).expect("shared reference return");
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-return-shared-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"41\n41\n");
+    }
+    let nested = reference_return_program(vie_syntax::ReferenceKind::Exclusive, true);
+    let module = compile(&nested).expect("nested identity return retains origin");
+    let shadow = perify_shadow(&nested).unwrap();
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    let output = std::env::temp_dir().join(format!("vie-ref-return-nested-{}", std::process::id()));
+    build_native(&module, &output).unwrap();
+    let run = Command::new(&output).output().unwrap();
+    let _ = std::fs::remove_file(output);
+    assert!(run.status.success());
+    assert_eq!(run.stdout, b"42\n");
+}
+
+#[test]
+fn reference_return_rejects_non_origin_and_signature_mismatches() {
+    use vie_syntax::{Expr, RegionId, Stmt, Type};
+    let mut local = reference_return_program(vie_syntax::ReferenceKind::Shared, false);
+    local.functions[0].body[0] =
+        Stmt::Return(Some(Expr::Int(1, Default::default())), Default::default());
+    assert!(compile(&local).is_err(), "wrong return value type");
+    let mut mismatch = reference_return_program(vie_syntax::ReferenceKind::Shared, false);
+    mismatch.functions[0].result = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Exclusive,
+        referent: Box::new(Type::I64),
+        region: RegionId(0x8000_0000),
+    };
+    assert!(compile(&mismatch).is_err(), "kind and referent must match");
+    let mut wrong_param = reference_return_program(vie_syntax::ReferenceKind::Shared, false);
+    if let Stmt::If { yes, .. } = &mut wrong_param.functions[1].body[1] {
+        yes[0] = Stmt::Return(
+            Some(Expr::Name("x".into(), Default::default())),
+            Default::default(),
+        );
+    }
+    assert!(
+        compile(&wrong_param).is_err(),
+        "owner value is not a reference origin"
+    );
+}
+
+#[test]
+fn returned_reference_keeps_owner_locked_and_scope_exit_releases_loan() {
+    use vie_syntax::{Expr, Stmt};
+    let mut exclusive = reference_return_program(vie_syntax::ReferenceKind::Exclusive, false);
+    let Stmt::If { yes, .. } = &mut exclusive.functions[1].body[1] else {
+        panic!("returned loan scope")
+    };
+    yes.insert(
+        3,
+        Stmt::EndBorrow {
+            name: "r".into(),
+            span: Default::default(),
+        },
+    );
+    yes.insert(
+        4,
+        Stmt::Print(
+            Expr::Name("x".into(), Default::default()),
+            Default::default(),
+        ),
+    );
+    assert!(
+        compile(&exclusive).is_err(),
+        "owner reads conflict with returned exclusive alias"
+    );
+    let mut moving = reference_return_program(vie_syntax::ReferenceKind::Exclusive, false);
+    let Stmt::If { yes, .. } = &mut moving.functions[1].body[1] else {
+        panic!("returned loan scope")
+    };
+    yes.insert(
+        3,
+        Stmt::Let {
+            name: "moved_owner".into(),
+            mutable: false,
+            ty: None,
+            value: Expr::Move {
+                value: Box::new(Expr::Name("x".into(), Default::default())),
+                span: Default::default(),
+            },
+            span: Default::default(),
+        },
+    );
+    assert!(
+        compile(&moving).is_err(),
+        "owner move conflicts with returned alias"
+    );
+    let mut shared = reference_return_program(vie_syntax::ReferenceKind::Shared, false);
+    let Stmt::If { yes, .. } = &mut shared.functions[1].body[1] else {
+        panic!("returned loan scope")
+    };
+    yes.insert(
+        3,
+        Stmt::Assign {
+            name: "x".into(),
+            value: Expr::Int(9, Default::default()),
+            span: Default::default(),
+        },
+    );
+    assert!(
+        compile(&shared).is_err(),
+        "owner writes conflict with returned shared alias"
+    );
+    let released = reference_return_program(vie_syntax::ReferenceKind::Exclusive, false);
+    assert!(
+        compile(&released).is_ok(),
+        "scope exit of both aliases releases origin loan before owner read"
+    );
+}
+
+#[test]
+fn reference_return_origin_can_select_second_reference_parameter() {
+    use vie_syntax::{RegionId, Stmt, Type};
+    let source = "fungsi pilih(a: i32, b: i32) hasil i32 { kembalikan b } fungsi utama() hasil void { ubah x = 11; ubah y = 22; jika benar { ubah rx = vpinm x; ubah ry = vpinm y; ubah returned_ref = pilih(rx, ry); returned_ref = 55 } vout(x); vout(y) }";
+    let mut program = parse(source).unwrap();
+    let first = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    let second = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Exclusive,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0001),
+    };
+    program.functions[0].params[0].ty = first.clone();
+    program.functions[0].params[1].ty = second.clone();
+    program.functions[0].result = second;
+    let Stmt::If { yes, .. } = &mut program.functions[1].body[2] else {
+        panic!("two-loan scope")
+    };
+    for (index, region) in [(0usize, 801u32), (1usize, 802u32)] {
+        let Stmt::Let { ty, .. } = &mut yes[index] else {
+            panic!("reference argument")
+        };
+        *ty = Some(Type::Reference {
+            kind: vie_syntax::ReferenceKind::Exclusive,
+            referent: Box::new(Type::I32),
+            region: RegionId(region),
+        });
+    }
+    let module = compile(&program).expect("result is tied to second formal parameter");
+    let parity = perify_shadow(&program).unwrap();
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-ref-return-second-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).unwrap();
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"11\n55\n");
+    }
+}
+
+#[test]
+fn reference_return_rejects_local_borrow_and_path_dependent_origins() {
+    use vie_syntax::{RegionId, Stmt, Type};
+    let mut local = parse("fungsi bad(r: i32) hasil i32 { ubah owner = 7; buat local_ref = vpin owner; kembalikan local_ref } fungsi utama() hasil void {}").unwrap();
+    let reference = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    local.functions[0].params[0].ty = reference.clone();
+    local.functions[0].result = reference.clone();
+    let Stmt::Let { ty, .. } = &mut local.functions[0].body[1] else {
+        panic!("local borrow")
+    };
+    *ty = Some(Type::Reference {
+        kind: vie_syntax::ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(10),
+    });
+    assert!(
+        compile(&local).is_err(),
+        "local owner borrow cannot escape the function"
+    );
+
+    let mut branch = parse("fungsi choose(flag: bool, a: i32, b: i32) hasil i32 { jika flag { kembalikan a } jika tidak { kembalikan b } } fungsi utama() hasil void {}").unwrap();
+    let a = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0000),
+    };
+    let b = Type::Reference {
+        kind: vie_syntax::ReferenceKind::Shared,
+        referent: Box::new(Type::I32),
+        region: RegionId(0x8000_0001),
+    };
+    branch.functions[0].params[1].ty = a.clone();
+    branch.functions[0].params[2].ty = b;
+    branch.functions[0].result = a;
+    assert!(
+        compile(&branch).is_err(),
+        "different return origins across branches are rejected"
+    );
+}
+
+#[test]
+fn public_reference_source_file_builds_and_runs_in_ast_and_hir_backends() {
+    let source = include_str!("../../../contoh/rujukan.un");
+    let program = parse(source).expect("reference example is ordinary .un source");
+    let module = compile(&program).expect("public reference syntax reaches type checking");
+    let shadow = perify_shadow(&program).expect("AST and HIR preserve public syntax loans");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-public-reference-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native build from public .un reference source");
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"41\n43\n");
+    }
+}
+
+#[test]
+fn public_reference_syntax_rejects_shared_write_and_argument_kind_mismatch() {
+    let shared_write = parse(
+        "fungsi tulis_bersama(nilai: rujukan<i32>) hasil void { nilai = 9 } fungsi utama() hasil void {}",
+    )
+    .unwrap();
+    assert!(
+        compile(&shared_write).is_err(),
+        "shared reference cannot be written through"
+    );
+
+    let mismatch = parse("fungsi ubah_nilai(nilai: rujukan_eksklusif<i32>) hasil void { nilai = 9 } fungsi utama() hasil void { ubah pemilik = 1; buat bersama: rujukan<i32> = vpin pemilik; ubah_nilai(bersama) }").unwrap();
+    assert!(
+        compile(&mismatch).is_err(),
+        "shared argument cannot satisfy an exclusive parameter"
+    );
+
+    let bad_origin = parse(
+        "fungsi gagal(nilai: rujukan_eksklusif<i32>) hasil rujukan_eksklusif_dari<tidak_ada, i32> { kembalikan nilai }",
+    );
+    assert!(
+        bad_origin.is_err(),
+        "unknown return origin gets a located parser diagnostic"
+    );
+}
+
+#[test]
+fn public_struct_reference_fields_alias_and_move_in_ast_and_hir_native() {
+    let source = include_str!("../../../contoh/rujukan_struct.un");
+    let program = parse(source).expect("Struct reference example parses from source");
+    let module = compile(&program).expect("Struct reference fields pass AST and HIR checks");
+    let shadow = perify_shadow(&program).expect("AST and HIR Perify preserve field loans");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-struct-reference-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native struct reference build");
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"41\n41\n42\n");
+    }
+}
+
+#[test]
+fn struct_reference_field_rejects_conflicts_bad_origin_and_escape() {
+    let owner_write = parse("struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { r: vpin x }; x = 2 }").unwrap();
+    assert!(
+        compile(&owner_write).is_err(),
+        "owner write conflicts with shared reference stored in Struct"
+    );
+    let owner_move = parse("struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { r: vpin x }; buat y = vlih x }").unwrap();
+    assert!(
+        compile(&owner_move).is_err(),
+        "owner move conflicts with stored reference"
+    );
+    let wrong_type = parse("struktur S { r: rujukan<i64>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { r: vpin x } }").unwrap();
+    assert!(
+        compile(&wrong_type).is_err(),
+        "referent type mismatch is rejected"
+    );
+    let wrong_kind = parse("struktur S { r: rujukan_eksklusif<i32>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { r: vpin x } }").unwrap();
+    assert!(
+        compile(&wrong_kind).is_err(),
+        "shared/exclusive mismatch is rejected"
+    );
+    let bad_origin = parse(
+        "struktur S { r: rujukan<i32>, } fungsi utama() hasil void { buat s: S = S { r: vpin 1 } }",
+    )
+    .unwrap();
+    assert!(
+        compile(&bad_origin).is_err(),
+        "temporary expression cannot become an owner origin"
+    );
+    let escape = parse("struktur S { r: rujukan<i32>, } fungsi buat_s() hasil S { ubah x = 1; kembalikan S { r: vpin x } } fungsi utama() hasil void {}").unwrap();
+    assert!(
+        compile(&escape).is_err(),
+        "Struct with reference cannot escape its owner scope"
+    );
+    let shared_write = parse("struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; ubah s: S = S { r: vpin x }; s.r = 4 }").unwrap();
+    assert!(
+        compile(&shared_write).is_err(),
+        "shared reference field cannot write its owner"
+    );
+    let exclusive_owner_read = parse("struktur S { r: rujukan_eksklusif<i32>, } fungsi utama() hasil void { ubah x = 1; ubah s: S = S { r: vpinm x }; vout(x) }").unwrap();
+    assert!(
+        compile(&exclusive_owner_read).is_err(),
+        "owner read conflicts with active exclusive field loan"
+    );
+    let conflicting_multi = parse("struktur S { a: rujukan_eksklusif<i32>, b: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { a: vpinm x, b: vpin x } }").unwrap();
+    assert!(
+        compile(&conflicting_multi).is_err(),
+        "conflicting exclusive and shared borrows in same Struct are rejected"
+    );
+    let nested_escape = parse("struktur Inner { r: rujukan<i32>, } struktur Outer { inner: Inner, } fungsi buat_o() hasil Outer { ubah x = 1; kembalikan Outer { inner: Inner { r: vpin x } } } fungsi utama() hasil void {}").unwrap();
+    assert!(
+        compile(&nested_escape).is_err(),
+        "nested stored reference cannot escape its local owner"
+    );
+}
+
+#[test]
+fn struct_reference_field_rejects_reassignment_and_untracked_construction() {
+    let reassign_construct = parse("struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; ubah y = 2; ubah s: S = S { r: vpin x }; s = S { r: vpin y }; y = 3 }").unwrap();
+    assert_eq!(
+        compile(&reassign_construct).unwrap_err().kode,
+        "VUE-LOAN-015"
+    );
+
+    let reassign_move = parse("struktur S { r: rujukan_eksklusif<i32>, } fungsi utama() hasil void { ubah x = 1; ubah y = 2; ubah s1: S = S { r: vpinm x }; ubah s2: S = S { r: vpinm y }; s1 = vlih s2; y = 3 }").unwrap();
+    assert_eq!(compile(&reassign_move).unwrap_err().kode, "VUE-LOAN-015");
+
+    let temp_construct_deref = parse("struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; vout(*S { r: vpin x }.r) }").unwrap();
+    assert_eq!(
+        compile(&temp_construct_deref).unwrap_err().kode,
+        "VUE-LOAN-002"
+    );
+
+    let unused_construct = parse(
+        "struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; S { r: vpin x } }",
+    )
+    .unwrap();
+    assert_eq!(compile(&unused_construct).unwrap_err().kode, "VUE-LOAN-002");
+}
+
+#[test]
+fn phase3e_multi_field_and_nested_struct_references_build_and_run_natively() {
+    let source = r#"
+struktur Pasangan {
+    baca: rujukan<i32>,
+    tulis: rujukan_eksklusif<i32>,
+}
+
+struktur Dalam {
+    kiri: rujukan_eksklusif<i32>,
+    kanan: rujukan_eksklusif<i32>,
+}
+
+struktur Luar {
+    dalam: Dalam,
+    label: i32,
+}
+
+fungsi baca_pasangan(p: Pasangan) hasil i32 {
+    kembalikan *p.baca + *p.tulis
+}
+
+fungsi teruskan_luar(o: Luar) hasil Luar {
+    kembalikan o
+}
+
+fungsi utama() hasil void {
+    ubah a = 10
+    ubah b = 20
+    ubah c = 30
+    jika benar {
+        ubah p: Pasangan = Pasangan { baca: vpin a, tulis: vpinm b }
+        p.tulis = 25
+        vout(baca_pasangan(p))
+    } jika tidak {}
+    vout(b)
+
+    jika benar {
+        ubah l: Luar = Luar {
+            dalam: Dalam { kiri: vpinm a, kanan: vpinm c },
+            label: 7,
+        }
+        ubah l2: Luar = teruskan_luar(vlih l)
+        l2.dalam.kiri = 15
+        l2.dalam.kanan = 35
+        vout(*l2.dalam.kiri + *l2.dalam.kanan + l2.label)
+    } jika tidak {}
+    vout(a)
+    vout(c)
+}
+"#;
+    let program = parse(source).expect("Phase 3E multi-field and nested struct source parses");
+    let module = compile(&program).expect("Phase 3E program compiles");
+    let shadow = perify_shadow(&program).expect("AST and HIR Perify shadow check");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-phase3e-multi-nested-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native build");
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"35\n25\n57\n15\n35\n");
+    }
+}
+
+#[test]
+fn phase3e_reassignment_branch_loop_and_param_wrapping_natively() {
+    let source = r#"
+struktur Kotak {
+    r: rujukan<i32>,
+}
+
+fungsi bungkus(p: rujukan<i32>) hasil Kotak {
+    buat k: Kotak = Kotak { r: p }
+    kembalikan k
+}
+
+fungsi utama() hasil void {
+    ubah x = 10
+    ubah y = 20
+    ubah z = 30
+    ubah k: Kotak = Kotak { r: vpin x }
+    k = Kotak { r: vpin y }
+    x = 11
+    vout(*k.r)
+
+    jika benar {
+        k = Kotak { r: vpin z }
+    } jika tidak {}
+    vout(*k.r)
+
+    ubah i = 0
+    selama i < 2 {
+        buat rx: rujukan<i32> = vpin x
+        buat w: Kotak = bungkus(rx)
+        vout(*w.r)
+        i = i + 1
+    }
+}
+"#;
+    let program = parse(source).expect("Phase 3E reassignment/branch/loop parses");
+    let module = compile(&program).expect("Phase 3E reassignment/branch/loop compiles");
+    let shadow = perify_shadow(&program).expect("AST and HIR Perify shadow check");
+    assert!(shadow.mismatches.is_empty(), "{:?}", shadow.mismatches);
+    for build in [build_native_ast, build_native] {
+        let output = std::env::temp_dir().join(format!(
+            "vie-phase3e-reassign-{}-{}",
+            std::process::id(),
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native build");
+        let run = Command::new(&output).output().unwrap();
+        let _ = std::fs::remove_file(output);
+        assert!(run.status.success());
+        assert_eq!(run.stdout, b"20\n30\n11\n11\n");
+    }
+}
+
+#[test]
+fn phase3e_rejects_dangling_branch_reassignment_and_mixed_return_origins() {
+    let dangling_branch = parse(
+        "struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; ubah s: S = S { r: vpin x }; jika benar { ubah y = 2; s = S { r: vpin y } } jika tidak {} }",
+    )
+    .unwrap();
+    assert_eq!(compile(&dangling_branch).unwrap_err().kode, "VUE-REF-025");
+
+    let mixed_return = parse(
+        "struktur S { r: rujukan<i32>, } fungsi f(p: S, c: bool) hasil S { ubah x = 1; ubah s: S = S { r: vpin x }; jika c { s = p } jika tidak {} kembalikan s } fungsi utama() hasil void {}",
+    )
+    .unwrap();
+    assert_eq!(compile(&mixed_return).unwrap_err().kode, "VUE-REF-025");
+
+    let same_exclusive_twice = parse(
+        "struktur S { a: rujukan_eksklusif<i32>, b: rujukan_eksklusif<i32>, } fungsi utama() hasil void { ubah x = 1; buat s: S = S { a: vpinm x, b: vpinm x } }",
+    )
+    .unwrap();
+    assert!(compile(&same_exclusive_twice).is_err());
+
+    let branch_old_owner_locked = parse(
+        "struktur S { r: rujukan<i32>, } fungsi utama() hasil void { ubah x = 1; ubah y = 2; ubah s: S = S { r: vpin x }; jika benar { s = S { r: vpin y } } jika tidak {} x = 3 }",
+    )
+    .unwrap();
+    assert_eq!(
+        compile(&branch_old_owner_locked).unwrap_err().kode,
+        "VUE-LOAN-015"
+    );
+}
+
+#[test]
+fn self_hosting_builtins_lists_struct_text_and_file_io_run_natively() {
+    let tmp_dir = std::env::temp_dir().join(format!(
+        "vie-selfhost-builtins-{}-{}",
+        std::process::id(),
+        NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&tmp_dir).unwrap();
+    let out_file = tmp_dir.join("uji.txt");
+    let out_file_str = out_file.to_string_lossy().replace('\\', "\\\\");
+
+    let source = format!(
+        r#"
+struktur Token {{
+    jenis: i32,
+    isi: teks,
+}}
+
+fungsi cetak_token(t: Token) hasil void {{
+    vout(t.jenis)
+    vout(t.isi)
+}}
+
+fungsi utama() hasil void {{
+    ubah tok: Token = Token {{ jenis: 7, isi: "halo" }}
+    tok.isi = "unicorn"
+    cetak_token(tok)
+
+    pastikan(teks_panjang("abc") == 3)
+    pastikan(teks_byte("ABC", 1) == 66)
+    pastikan(teks_sama("abc", "abc"))
+    pastikan(!teks_sama("abc", "abd"))
+    pastikan(teks_sama(teks_gabung("uni", "corn"), "unicorn"))
+    pastikan(teks_sama(teks_potong("unicorn", 3, 4), "corn"))
+    pastikan(teks_sama(i32_ke_teks(42), "42"))
+    pastikan(teks_ke_i32("123") == 123)
+    pastikan(teks_sama(byte_ke_teks(65), "A"))
+
+    buat di = daftar_i32_buat()
+    ubah k = 0
+    selama k < 25 {{
+        daftar_i32_tambah(di, k * 2)
+        k = k + 1
+    }}
+    pastikan(daftar_i32_panjang(di) == 25)
+    pastikan(daftar_i32_ambil(di, 20) == 40)
+    daftar_i32_ubah(di, 20, 99)
+    pastikan(daftar_i32_ambil(di, 20) == 99)
+
+    buat dt = daftar_teks_buat()
+    ubah m = 0
+    selama m < 20 {{
+        daftar_teks_tambah(dt, "x")
+        m = m + 1
+    }}
+    daftar_teks_ubah(dt, 0, "A")
+    daftar_teks_ubah(dt, 19, "Z")
+    pastikan(daftar_teks_panjang(dt) == 20)
+    buat gabungan = daftar_teks_gabung(dt)
+    pastikan(teks_panjang(gabungan) == 20)
+    pastikan(teks_sama(teks_potong(gabungan, 0, 1), "A"))
+    pastikan(teks_sama(teks_potong(gabungan, 19, 1), "Z"))
+
+    buat ok_tulis = vfout("{out_file_str}", "baris1")
+    pastikan(ok_tulis)
+    buat isi_file = vfin("{out_file_str}")
+    pastikan(teks_sama(isi_file, "baris1"))
+    pastikan(varg_jumlah() >= 2)
+    vout(varg(1))
+    pastikan(vexec("true") == 0)
+}}
+"#
+    );
+
+    let program = parse(&source).unwrap();
+    let module = compile(&program).expect("self-hosting builtins compile");
+    let parity = perify_shadow(&program).unwrap();
+    assert!(parity.mismatches.is_empty(), "{:?}", parity.mismatches);
+
+    for build in [build_native_ast, build_native] {
+        let output = tmp_dir.join(format!(
+            "bin-{}",
+            NOMOR_ARTEFAK.fetch_add(1, Ordering::Relaxed)
+        ));
+        build(&module, &output).expect("native build");
+        let run = Command::new(&output).arg("arg_uji").output().unwrap();
+        let _ = std::fs::remove_file(&output);
+        assert!(
+            run.status.success(),
+            "stderr: {:?}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        assert_eq!(run.stdout, b"7\nunicorn\narg_uji\n");
+    }
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}

@@ -1,0 +1,170 @@
+// Loader modul rekursif untuk compiler Unicorn self-hosted.
+
+fungsi path_dirname(p: teks) hasil teks {
+    buat len = teks_panjang(p)
+    ubah i = len - 1
+    selama i >= 0 {
+        jika teks_byte(p, i) == 47 {
+            jika i == 0 { kembalikan "/" }
+            kembalikan teks_potong(p, 0, i)
+        }
+        i = i - 1
+    }
+    kembalikan "."
+}
+
+fungsi path_normalize(p: teks) hasil teks {
+    buat len = teks_panjang(p)
+    buat is_abs = len > 0 && teks_byte(p, 0) == 47
+    ubah segs = daftar_teks_buat()
+    ubah i = 0
+    selama i < len {
+        selama i < len && teks_byte(p, i) == 47 {
+            i = i + 1
+        }
+        jika i >= len { hentikan }
+        buat start = i
+        selama i < len && teks_byte(p, i) != 47 {
+            i = i + 1
+        }
+        buat seg = teks_potong(p, start, i - start)
+        jika teks_sama(seg, ".") {
+            lanjutkan
+        }
+        jika teks_sama(seg, "..") {
+            buat n = daftar_teks_panjang(segs)
+            jika n > 0 && !teks_sama(daftar_teks_ambil(segs, n - 1), "..") {
+                // Hapus segmen terakhir dengan memotong? Tidak ada pop, jadi kita tandai atau buat ulang:
+                buat tmp = daftar_teks_buat()
+                ubah k = 0
+                selama k < n - 1 {
+                    daftar_teks_tambah(tmp, daftar_teks_ambil(segs, k))
+                    k = k + 1
+                }
+                segs = tmp
+            } jika tidak {
+                jika !is_abs {
+                    daftar_teks_tambah(segs, "..")
+                }
+            }
+            lanjutkan
+        }
+        daftar_teks_tambah(segs, seg)
+    }
+    buat parts = daftar_teks_buat()
+    jika is_abs { daftar_teks_tambah(parts, "/") }
+    buat n = daftar_teks_panjang(segs)
+    ubah k = 0
+    selama k < n {
+        jika k > 0 { daftar_teks_tambah(parts, "/") }
+        daftar_teks_tambah(parts, daftar_teks_ambil(segs, k))
+        k = k + 1
+    }
+    jika daftar_teks_panjang(parts) == 0 {
+        kembalikan "."
+    }
+    kembalikan daftar_teks_gabung(parts)
+}
+
+fungsi path_join(dir: teks, rel: teks) hasil teks {
+    jika teks_panjang(rel) > 0 && teks_byte(rel, 0) == 47 {
+        kembalikan path_normalize(rel)
+    }
+    jika teks_sama(dir, ".") {
+        kembalikan path_normalize(rel)
+    }
+    kembalikan path_normalize(teks_gabung(dir, teks_gabung("/", rel)))
+}
+
+fungsi import_to_rel_path(imp: teks) hasil teks {
+    buat len = teks_panjang(imp)
+    ubah has_slash = salah
+    ubah i = 0
+    selama i < len {
+        jika teks_byte(imp, i) == 47 {
+            has_slash = benar
+            hentikan
+        }
+        i = i + 1
+    }
+    jika has_slash || (len >= 3 && teks_sama(teks_potong(imp, len - 3, 3), ".un")) {
+        kembalikan imp
+    }
+    buat parts = daftar_teks_buat()
+    i = 0
+    selama i < len {
+        buat b = teks_byte(imp, i)
+        jika b == 46 {
+            daftar_teks_tambah(parts, "/")
+        } jika tidak {
+            daftar_teks_tambah(parts, byte_ke_teks(b))
+        }
+        i = i + 1
+    }
+    daftar_teks_tambah(parts, ".un")
+    kembalikan daftar_teks_gabung(parts)
+}
+
+fungsi list_contains_text(list_id: i32, val: teks) hasil bool {
+    buat n = daftar_teks_panjang(list_id)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(list_id, i), val) {
+            kembalikan benar
+        }
+        i = i + 1
+    }
+    kembalikan salah
+}
+
+fungsi load_module_rec(raw_path: teks, from_path: teks, ast: Ast, visited: i32, visiting: i32) hasil bool {
+    buat norm = path_normalize(raw_path)
+    jika list_contains_text(visiting, norm) {
+        verr(teks_gabung("Siklus import terdeteksi: ", teks_gabung(from_path, teks_gabung(" -> ", norm))))
+        kembalikan salah
+    }
+    jika list_contains_text(visited, norm) {
+        kembalikan benar
+    }
+    buat src = vfin(norm)
+    jika teks_panjang(src) == 0 {
+        jika teks_sama(from_path, "") {
+            verr(teks_gabung("Gagal membaca file sumber: ", norm))
+        } jika tidak {
+            verr(teks_gabung("Gagal membaca modul '", teks_gabung(norm, teks_gabung("' yang diimpor dari ", from_path))))
+        }
+        kembalikan salah
+    }
+    buat visit_slot = daftar_teks_panjang(visiting)
+    daftar_teks_tambah(visiting, norm)
+    buat lex = lex_semua_file(src, norm)
+    jika lex.err_count > 0 {
+        daftar_teks_ubah(visiting, visit_slot, "")
+        kembalikan salah
+    }
+    buat file_imports = daftar_teks_buat()
+    parse_file_into(lex, ast, file_imports, norm)
+    jika daftar_i32_ambil(ast.err_count, 0) > 0 {
+        daftar_teks_ubah(visiting, visit_slot, "")
+        kembalikan salah
+    }
+    buat dir = path_dirname(norm)
+    buat ni = daftar_teks_panjang(file_imports)
+    ubah i = 0
+    selama i < ni {
+        buat imp = daftar_teks_ambil(file_imports, i)
+        jika !teks_sama(imp, "mtk") && !teks_sama(imp, "streaming") {
+            buat rel = import_to_rel_path(imp)
+            buat child = path_join(dir, rel)
+            jika !load_module_rec(child, norm, ast, visited, visiting) {
+                daftar_teks_ubah(visiting, visit_slot, "")
+                kembalikan salah
+            }
+        }
+        i = i + 1
+    }
+    // Tandai norm selesai dikunjungi; hapus tepat di slot milik modul ini
+    daftar_teks_ubah(visiting, visit_slot, "")
+    daftar_teks_tambah(visited, norm)
+    kembalikan benar
+}

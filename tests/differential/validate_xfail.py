@@ -13,10 +13,26 @@ def classify_known_bug(observed, observed_current, expected_correct):
     return "FAIL"
 
 
-# Exercise all three transitions even though the current manifest has no known bugs.
+def classify_diagnostic_transition(observed, expected_current, expected_target, resolution_status):
+    if observed == expected_current:
+        return "PASS_CURRENT"
+    if observed == expected_target:
+        if resolution_status == "RESOLVED_DIAGNOSTIC_PRIORITY":
+            return "PASS_TARGET_RESOLVED"
+        return "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
+    if observed in {"UNKNOWN", "NOT RECORDED", ""}:
+        return "UNKNOWN"
+    return "FAIL_NEEDS_REVIEW"
+
+
+# Exercise every transition explicitly; resolution metadata is part of the contract.
 assert classify_known_bug(("reject", ["OLD"]), ("reject", ["OLD"]), ("accept", [])) == "XFAIL"
 assert classify_known_bug(("accept", []), ("reject", ["OLD"]), ("accept", [])) == "XPASS"
 assert classify_known_bug(("reject", ["NEW"]), ("reject", ["OLD"]), ("accept", [])) == "FAIL"
+assert classify_diagnostic_transition("CURRENT", "CURRENT", "TARGET", "UNRESOLVED") == "PASS_CURRENT"
+assert classify_diagnostic_transition("TARGET", "CURRENT", "TARGET", "UNRESOLVED") == "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
+assert classify_diagnostic_transition("TARGET", "CURRENT", "TARGET", "RESOLVED_DIAGNOSTIC_PRIORITY") == "PASS_TARGET_RESOLVED"
+assert classify_diagnostic_transition("OTHER", "CURRENT", "TARGET", "RESOLVED_DIAGNOSTIC_PRIORITY") == "FAIL_NEEDS_REVIEW"
 
 manifest = tomllib.loads((ROOT / "tests/differential/MANIFEST.toml").read_text())
 results = []
@@ -34,23 +50,31 @@ for case in manifest["case"]:
             raise SystemExit(f"FAIL unexpected known-bug result: {case['id']} observed={observed}")
         results.append((case["id"], state))
     elif classification == "KNOWN_DIAGNOSTIC_VARIANCE":
-        required = {"expected_current", "expected_target", "observed_diagnostic", "expected_decision", "transition_status"}
+        required = {
+            "expected_current", "expected_target", "observed_diagnostic", "expected_decision",
+            "transition_status", "resolution_status",
+        }
         assert required <= case.keys(), f"incomplete diagnostic transition case {case['id']}"
         assert case["expected_diagnostic_rule"] in case["expect_diagnostics"], case["id"]
-        observed = case["observed_diagnostic"]
-        if case["observed_decision"] != "reject":
-            raise SystemExit(f"FAIL_CRITICAL {case['id']}: normal pipeline accepted the sequence")
-        if observed == case["expected_current"]:
-            state = "PASS_CURRENT"
-        elif observed == case["expected_target"]:
-            state = "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED"
-            print(f"WARNING {case['id']}: expected target diagnostic detected; audit manually before updating manifest")
-        elif observed in {"UNKNOWN", "NOT RECORDED", ""}:
-            state = "UNKNOWN"
+        if case["expected_decision"].lower() != "reject":
+            raise SystemExit(f"FAIL_CONTRACT {case['id']}: diagnostic variance must expect rejection")
+        if case["observed_decision"].lower() != case["expected_decision"].lower():
+            raise SystemExit(
+                f"FAIL_CRITICAL {case['id']}: expected {case['expected_decision']}, "
+                f"observed {case['observed_decision']}"
+            )
+        state = classify_diagnostic_transition(
+            case["observed_diagnostic"],
+            case["expected_current"],
+            case["expected_target"],
+            case["resolution_status"],
+        )
+        if state == "UNKNOWN":
             raise SystemExit(f"UNKNOWN {case['id']}: diagnostic was not determined")
-        else:
-            state = "FAIL_NEEDS_REVIEW"
-            raise SystemExit(f"FAIL unrecognized diagnostic {case['id']}: {observed}")
+        if state == "EXPECTED_DIAGNOSTIC_TRANSITION_DETECTED":
+            print(f"WARNING {case['id']}: target diagnostic observed without a resolved manifest state")
+        if state == "FAIL_NEEDS_REVIEW":
+            raise SystemExit(f"FAIL unrecognized diagnostic {case['id']}: {case['observed_diagnostic']}")
         assert state == case["transition_status"], (case["id"], state, case["transition_status"])
         transitions.append((case["id"], state))
         if state == "PASS_CURRENT":

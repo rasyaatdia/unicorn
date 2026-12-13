@@ -1,0 +1,648 @@
+// Perify Dataflow Solver & Borrow Checker dalam bahasa Unicorn (Phase 4).
+
+fungsi pf_is_prefix_dot(prefix: teks, full: teks) hasil bool {
+    buat np = teks_panjang(prefix)
+    buat nf = teks_panjang(full)
+    jika np == 0 { kembalikan benar }
+    jika nf < np { kembalikan salah }
+    jika !teks_sama(teks_potong(full, 0, np), prefix) { kembalikan salah }
+    jika nf == np { kembalikan benar }
+    kembalikan teks_byte(full, np) == 46
+}
+
+fungsi pf_places_overlap(b1: i32, p1: teks, b2: i32, p2: teks) hasil bool {
+    jika b1 < 0 || b2 < 0 || b1 != b2 {
+        kembalikan salah
+    }
+    kembalikan pf_is_prefix_dot(p1, p2) || pf_is_prefix_dot(p2, p1)
+}
+
+fungsi pf_holder_slot_for_loan(cfg: PerifyCfg, lid: i32) hasil i32 {
+    ubah i = 0
+    buat n = daftar_i32_panjang(cfg.holder_loan_ids)
+    selama i < n {
+        jika daftar_i32_ambil(cfg.holder_loan_ids, i) == lid {
+            kembalikan pf_holder_path_index(cfg, daftar_i32_ambil(cfg.holder_loan_binds, i), daftar_teks_ambil(cfg.holder_loan_paths, i))
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_holder_mapping_for_loan(cfg: PerifyCfg, lid: i32) hasil i32 {
+    ubah i = 0
+    buat n = daftar_i32_panjang(cfg.holder_loan_ids)
+    selama i < n {
+        jika daftar_i32_ambil(cfg.holder_loan_ids, i) == lid { kembalikan i }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_find_holder_mapping(cfg: PerifyCfg, bid: i32, path: teks, lid: i32) hasil i32 {
+    ubah i = daftar_i32_panjang(cfg.holder_loan_ids) - 1
+    selama i >= 0 {
+        jika daftar_i32_ambil(cfg.holder_loan_binds, i) == bid && teks_sama(daftar_teks_ambil(cfg.holder_loan_paths, i), path) && daftar_i32_ambil(cfg.holder_loan_ids, i) == lid {
+            kembalikan i
+        }
+        i = i - 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_sync_holder_slot(cfg: PerifyCfg, slot: i32, may_l: i32, def_l: i32, mapping_may: i32, mapping_def: i32, holder_may: i32, holder_def: i32) hasil void {
+    jika slot < 0 { kembalikan }
+    buat bid = daftar_i32_ambil(cfg.holder_path_binds, slot)
+    buat path = daftar_teks_ambil(cfg.holder_path_names, slot)
+    ubah any_may = 0
+    ubah any_def = 0
+    ubah i = 0
+    buat n = daftar_i32_panjang(cfg.holder_loan_ids)
+    selama i < n {
+        jika daftar_i32_ambil(cfg.holder_loan_binds, i) == bid && teks_sama(daftar_teks_ambil(cfg.holder_loan_paths, i), path) {
+            buat candidate = daftar_i32_ambil(cfg.holder_loan_ids, i)
+            jika daftar_i32_ambil(mapping_may, i) == 1 && daftar_i32_ambil(may_l, candidate) == 1 { any_may = 1 }
+            jika daftar_i32_ambil(mapping_def, i) == 1 && daftar_i32_ambil(def_l, candidate) == 1 { any_def = 1 }
+        }
+        i = i + 1
+    }
+    daftar_i32_ubah(holder_may, slot, any_may)
+    daftar_i32_ubah(holder_def, slot, any_def)
+}
+
+fungsi pf_sync_loan_holder_paths(cfg: PerifyCfg, lid: i32, may_l: i32, def_l: i32, mapping_may: i32, mapping_def: i32, holder_may: i32, holder_def: i32) hasil void {
+    ubah i = 0
+    buat n = daftar_i32_panjang(cfg.holder_loan_ids)
+    selama i < n {
+        jika daftar_i32_ambil(cfg.holder_loan_ids, i) == lid {
+            buat slot = pf_holder_path_index(cfg, daftar_i32_ambil(cfg.holder_loan_binds, i), daftar_teks_ambil(cfg.holder_loan_paths, i))
+            pf_sync_holder_slot(cfg, slot, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+        }
+        i = i + 1
+    }
+}
+
+fungsi pf_set_loan_mappings(cfg: PerifyCfg, lid: i32, value: i32, mapping_may: i32, mapping_def: i32) hasil void {
+    ubah i = 0
+    buat n = daftar_i32_panjang(cfg.holder_loan_ids)
+    selama i < n {
+        jika daftar_i32_ambil(cfg.holder_loan_ids, i) == lid {
+            daftar_i32_ubah(mapping_may, i, value)
+            daftar_i32_ubah(mapping_def, i, value)
+        }
+        i = i + 1
+    }
+}
+
+fungsi pf_is_loan_ancestor(cfg: PerifyCfg, anc_id: i32, loan_id: i32) hasil bool {
+    ubah cur = daftar_i32_ambil(cfg.loan_parent, loan_id)
+    ubah guard = 0
+    selama cur >= 0 && guard < 128 {
+        jika cur == anc_id { kembalikan benar }
+        cur = daftar_i32_ambil(cfg.loan_parent, cur)
+        guard = guard + 1
+    }
+    kembalikan salah
+}
+
+fungsi pf_has_suspending_child(cfg: PerifyCfg, parent_id: i32, may_vec: i32) hasil bool {
+    buat nl = daftar_i32_panjang(cfg.loan_owner)
+    buat pkind = daftar_i32_ambil(cfg.loan_kind, parent_id)
+    ubah i = 0
+    selama i < nl {
+        jika daftar_i32_ambil(may_vec, i) == 1 && daftar_i32_ambil(cfg.loan_parent, i) == parent_id {
+            buat ckind = daftar_i32_ambil(cfg.loan_kind, i)
+            jika pkind == 1 || ckind == 1 {
+                kembalikan benar
+            }
+        }
+        i = i + 1
+    }
+    kembalikan salah
+}
+
+fungsi pf_join_own(a: i32, b: i32) hasil i32 {
+    jika a == 0 { kembalikan b }
+    jika b == 0 { kembalikan a }
+    jika a == b { kembalikan a }
+    kembalikan 3
+}
+
+fungsi pf_join_lref(a: i32, b: i32) hasil i32 {
+    jika a == b { kembalikan a }
+    kembalikan 2
+}
+
+fungsi pf_make_vec(n: i32, fill: i32) hasil i32 {
+    buat v = daftar_i32_buat()
+    ubah i = 0
+    selama i < n {
+        daftar_i32_tambah(v, fill)
+        i = i + 1
+    }
+    kembalikan v
+}
+
+fungsi pf_copy_vec(src: i32, dst: i32, n: i32) hasil void {
+    ubah i = 0
+    selama i < n {
+        daftar_i32_ubah(dst, i, daftar_i32_ambil(src, i))
+        i = i + 1
+    }
+}
+
+fungsi pf_vecs_equal(a: i32, b: i32, n: i32) hasil bool {
+    ubah i = 0
+    selama i < n {
+        jika daftar_i32_ambil(a, i) != daftar_i32_ambil(b, i) {
+            kembalikan salah
+        }
+        i = i + 1
+    }
+    kembalikan benar
+}
+
+fungsi pf_transfer_block(cfg: PerifyCfg, b: i32, own: i32, may_l: i32, def_l: i32, mapping_may: i32, mapping_def: i32, holder_may: i32, holder_def: i32, lref_v: i32, emit_diag: bool) hasil void {
+    buat ins_list = daftar_i32_ambil(cfg.blk_instrs, b)
+    buat ni = daftar_i32_panjang(ins_list)
+    ubah ii = 0
+    selama ii < ni {
+        buat iid = daftar_i32_ambil(ins_list, ii)
+        buat ik = daftar_i32_ambil(cfg.ins_kind, iid)
+        buat bind = daftar_i32_ambil(cfg.ins_bind, iid)
+        buat lid = daftar_i32_ambil(cfg.ins_loan, iid)
+        buat line = daftar_i32_ambil(cfg.ins_line, iid)
+        buat path = daftar_teks_ambil(cfg.ins_path, iid)
+
+        // 1 = DECLARE
+        jika ik == 1 {
+            daftar_i32_ubah(own, bind, 1)
+        }
+        // 2 = READ, 3 = WRITE, 4 = MOVE
+        jika ik == 2 || ik == 3 || ik == 4 {
+            buat bload = daftar_i32_ambil(cfg.bind_loan, bind)
+            jika bload >= 0 && teks_sama(path, "") {
+                jika emit_diag {
+                    jika daftar_i32_ambil(def_l, bload) == 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-012", "penggunaan borrower setelah loan berakhir atau tidak aktif", cfg.err_box)
+                    } jika tidak {
+                        jika pf_has_suspending_child(cfg, bload, may_l) {
+                            pf_err_at(cfg.file_path, line, "VUE-LOAN-020", "parent loan sedang ditangguhkan oleh child", cfg.err_box)
+                        } jika tidak {
+                            jika ik == 3 && daftar_i32_ambil(cfg.loan_kind, bload) == 0 {
+                                pf_err_at(cfg.file_path, line, "VUE-LOAN-013", "write melalui shared loan ditolak", cfg.err_box)
+                            } jika tidak {
+                                jika ik == 3 && daftar_i32_ambil(cfg.bind_mut, bind) == 0 {
+                                    pf_err_at(cfg.file_path, line, "VUE-TYPE-002", teks_gabung("binding '", teks_gabung(daftar_teks_ambil(cfg.bind_names, bind), "' immutable; gunakan 'ubah'")), cfg.err_box)
+                                } jika tidak {
+                                    jika ik == 4 {
+                                        pf_err_at(cfg.file_path, line, "VUE-LOAN-014", "memindahkan borrower aktif ditolak", cfg.err_box)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } jika tidak {
+                buat st = daftar_i32_ambil(own, bind)
+                jika emit_diag {
+                    jika ik == 2 || ik == 3 || ik == 4 {
+                        jika st == 2 || st == 3 {
+                            pf_err_at(cfg.file_path, line, "VUE-PERIFY-001", teks_gabung("penggunaan nilai setelah dipindahkan (move): ", daftar_teks_ambil(cfg.bind_names, bind)), cfg.err_box)
+                        }
+                    }
+                    jika ik == 3 && daftar_i32_ambil(cfg.bind_mut, bind) == 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-TYPE-002", teks_gabung("binding '", teks_gabung(daftar_teks_ambil(cfg.bind_names, bind), "' immutable; gunakan 'ubah'")), cfg.err_box)
+                    }
+                    // Cek konflik terhadap active loans pada owner
+                    buat nl = daftar_i32_panjang(cfg.loan_owner)
+                    ubah li = 0
+                    selama li < nl {
+                        jika daftar_i32_ambil(may_l, li) == 1 {
+                            buat l_own = daftar_i32_ambil(cfg.loan_owner, li)
+                            buat l_path = daftar_teks_ambil(cfg.loan_path, li)
+                            jika pf_places_overlap(bind, path, l_own, l_path) {
+                                buat lkind = daftar_i32_ambil(cfg.loan_kind, li)
+                                jika (ik == 2 && lkind == 1) || ik == 3 || ik == 4 {
+                                    pf_err_at(cfg.file_path, line, "VUE-LOAN-015", teks_gabung("akses owner konflik dengan loan aktif pada ", daftar_teks_ambil(cfg.bind_names, bind)), cfg.err_box)
+                                    hentikan
+                                }
+                            }
+                        }
+                        li = li + 1
+                    }
+                }
+                jika ik == 3 && teks_sama(path, "") {
+                    daftar_i32_ubah(own, bind, 1)
+                }
+                jika ik == 4 && teks_sama(path, "") {
+                    daftar_i32_ubah(own, bind, 2)
+                }
+            }
+        }
+        // 5 = CREATE_LOAN
+        jika ik == 5 {
+            buat l_own = daftar_i32_ambil(cfg.loan_owner, lid)
+            buat l_kind = daftar_i32_ambil(cfg.loan_kind, lid)
+            buat l_par = daftar_i32_ambil(cfg.loan_parent, lid)
+            buat l_path = daftar_teks_ambil(cfg.loan_path, lid)
+            jika emit_diag && l_own >= 0 {
+                buat ost = daftar_i32_ambil(own, l_own)
+                jika ost == 2 || ost == 3 {
+                    pf_err_at(cfg.file_path, line, "VUE-PERIFY-001", teks_gabung("meminjam nilai yang sudah dipindahkan: ", daftar_teks_ambil(cfg.bind_names, l_own)), cfg.err_box)
+                }
+                jika l_par >= 0 {
+                    jika daftar_i32_ambil(def_l, l_par) == 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-012", "reborrow dari parent loan yang sudah tidak aktif", cfg.err_box)
+                    }
+                    jika daftar_i32_ambil(cfg.loan_kind, l_par) == 0 && l_kind == 1 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-010", "exclusive reborrow tidak diizinkan dari shared loan", cfg.err_box)
+                    }
+                }
+                buat nl = daftar_i32_panjang(cfg.loan_owner)
+                ubah li = 0
+                selama li < nl {
+                    jika li != lid && daftar_i32_ambil(may_l, li) == 1 && !pf_is_loan_ancestor(cfg, li, lid) {
+                        buat ex_own = daftar_i32_ambil(cfg.loan_owner, li)
+                        buat ex_path = daftar_teks_ambil(cfg.loan_path, li)
+                        buat ex_kind = daftar_i32_ambil(cfg.loan_kind, li)
+                        jika pf_places_overlap(l_own, l_path, ex_own, ex_path) {
+                            jika l_kind == 1 || ex_kind == 1 {
+                                pf_err_at(cfg.file_path, line, "VUE-LOAN-010", "peminjaman konflik dengan peminjaman aktif yang bertabrakan", cfg.err_box)
+                                hentikan
+                            }
+                        }
+                    }
+                    li = li + 1
+                }
+            }
+            daftar_i32_ubah(may_l, lid, 1)
+            daftar_i32_ubah(def_l, lid, 1)
+            buat holder_mapping = pf_holder_mapping_for_loan(cfg, lid)
+            jika holder_mapping >= 0 {
+                daftar_i32_ubah(mapping_may, holder_mapping, 1)
+                daftar_i32_ubah(mapping_def, holder_mapping, 1)
+                buat holder_slot = pf_holder_path_index(cfg, daftar_i32_ambil(cfg.holder_loan_binds, holder_mapping), daftar_teks_ambil(cfg.holder_loan_paths, holder_mapping))
+                jika holder_slot >= 0 {
+                    daftar_i32_ubah(holder_may, holder_slot, 1)
+                    daftar_i32_ubah(holder_def, holder_slot, 1)
+                }
+            }
+        }
+        // 6 = END_LOAN
+        jika ik == 6 {
+            jika emit_diag && bind == 1 {
+                jika daftar_i32_ambil(def_l, lid) == 0 {
+                    pf_err_at(cfg.file_path, line, "VUE-LOAN-011", "vakh pada peminjam yang tidak aktif di jalur ini", cfg.err_box)
+                }
+                buat nl = daftar_i32_panjang(cfg.loan_owner)
+                ubah ci = 0
+                selama ci < nl {
+                    jika daftar_i32_ambil(may_l, ci) == 1 && daftar_i32_ambil(cfg.loan_parent, ci) == lid {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-019", "vakh induk ditolak karena peminjaman turunan masih aktif", cfg.err_box)
+                        hentikan
+                    }
+                    ci = ci + 1
+                }
+            }
+            daftar_i32_ubah(may_l, lid, 0)
+            daftar_i32_ubah(def_l, lid, 0)
+            pf_set_loan_mappings(cfg, lid, 0, mapping_may, mapping_def)
+            pf_sync_loan_holder_paths(cfg, lid, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+        }
+        // 13 = END_LOAN_IF_UNHELD: replacement of a stored reference releases its
+        // previous loan only when no live reborrow still depends on that parent.
+        jika ik == 13 {
+            ubah child_active = 0
+            buat nl = daftar_i32_panjang(cfg.loan_parent)
+            ubah ci = 0
+            selama ci < nl {
+                jika daftar_i32_ambil(cfg.loan_parent, ci) == lid && daftar_i32_ambil(may_l, ci) == 1 {
+                    child_active = 1
+                    hentikan
+                }
+                ci = ci + 1
+            }
+            jika child_active == 0 {
+                daftar_i32_ubah(may_l, lid, 0)
+                daftar_i32_ubah(def_l, lid, 0)
+                pf_set_loan_mappings(cfg, lid, 0, mapping_may, mapping_def)
+                pf_sync_loan_holder_paths(cfg, lid, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+            }
+        }
+        // 14 = TRANSFER_HOLDER: move a loan-bearing field from one local Struct
+        // holder to a new holder path without inventing a loan or ending its ID.
+        jika ik == 14 {
+            buat source_map = lid
+            jika source_map >= 0 && source_map < daftar_i32_panjang(cfg.holder_loan_ids) {
+                buat source_lid = daftar_i32_ambil(cfg.holder_loan_ids, source_map)
+                buat source_slot = pf_holder_path_index(cfg, daftar_i32_ambil(cfg.holder_loan_binds, source_map), daftar_teks_ambil(cfg.holder_loan_paths, source_map))
+                buat dest_map = pf_find_holder_mapping(cfg, bind, path, source_lid)
+                jika dest_map >= 0 && daftar_i32_ambil(may_l, source_lid) == 1 {
+                    daftar_i32_ubah(mapping_may, source_map, 0)
+                    daftar_i32_ubah(mapping_def, source_map, 0)
+                    daftar_i32_ubah(mapping_may, dest_map, 1)
+                    daftar_i32_ubah(mapping_def, dest_map, 1)
+                    pf_sync_holder_slot(cfg, source_slot, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+                    buat dest_slot = pf_holder_path_index(cfg, bind, path)
+                    pf_sync_holder_slot(cfg, dest_slot, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+                }
+            }
+        }
+        // 15 = END_LOAN_AT_SCOPE: an escaped loan remains active when a live
+        // holder path has moved to an outer scope; otherwise close it here.
+        jika ik == 15 {
+            ubah has_outer_holder = 0
+            buat nh = daftar_i32_panjang(cfg.holder_loan_ids)
+            ubah hi = 0
+            selama hi < nh {
+                jika daftar_i32_ambil(cfg.holder_loan_ids, hi) == lid && daftar_i32_ambil(mapping_may, hi) == 1 {
+                    buat holder = daftar_i32_ambil(cfg.holder_loan_binds, hi)
+                    jika daftar_i32_ambil(cfg.bind_scope, holder) < bind {
+                        has_outer_holder = 1
+                    }
+                }
+                hi = hi + 1
+            }
+            jika has_outer_holder == 0 {
+                ubah child_live = 0
+                buat nl = daftar_i32_panjang(cfg.loan_parent)
+                ubah ci = 0
+                selama ci < nl {
+                    jika daftar_i32_ambil(cfg.loan_parent, ci) == lid && daftar_i32_ambil(may_l, ci) == 1 {
+                        child_live = 1
+                    }
+                    ci = ci + 1
+                }
+                jika child_live == 0 {
+                    daftar_i32_ubah(may_l, lid, 0)
+                    daftar_i32_ubah(def_l, lid, 0)
+                    pf_set_loan_mappings(cfg, lid, 0, mapping_may, mapping_def)
+                    pf_sync_loan_holder_paths(cfg, lid, may_l, def_l, mapping_may, mapping_def, holder_may, holder_def)
+                }
+            }
+        }
+        // 7 = DEREF_READ, 8 = DEREF_WRITE
+        jika ik == 7 || ik == 8 {
+            ubah bload = lid
+            jika bload < 0 {
+                bload = daftar_i32_ambil(cfg.bind_loan, bind)
+            }
+            jika emit_diag {
+                jika ik == 8 && lid == -2 {
+                    ubah found = 0
+                    buat nh = daftar_i32_panjang(cfg.holder_loan_binds)
+                    ubah hi = 0
+                    selama hi < nh {
+                        jika daftar_i32_ambil(cfg.holder_loan_binds, hi) == bind && teks_sama(daftar_teks_ambil(cfg.holder_loan_paths, hi), path) {
+                            buat candidate = daftar_i32_ambil(cfg.holder_loan_ids, hi)
+                            jika daftar_i32_ambil(mapping_may, hi) == 1 && daftar_i32_ambil(may_l, candidate) == 1 {
+                                found = 1
+                                jika pf_has_suspending_child(cfg, candidate, may_l) {
+                                    pf_err_at(cfg.file_path, line, "VUE-LOAN-020", "parent loan sedang ditangguhkan oleh child", cfg.err_box)
+                                } jika tidak {
+                                    jika daftar_i32_ambil(cfg.loan_kind, candidate) == 0 {
+                                        pf_err_at(cfg.file_path, line, "VUE-LOAN-013", "write melalui shared loan ditolak", cfg.err_box)
+                                    }
+                                }
+                            }
+                        }
+                        hi = hi + 1
+                    }
+                    buat holder_slot = pf_holder_path_index(cfg, bind, path)
+                    jika found == 0 || holder_slot < 0 || daftar_i32_ambil(holder_def, holder_slot) == 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-012", "reference field tidak memiliki loan aktif yang pasti pada jalur ini", cfg.err_box)
+                    }
+                } jika tidak {
+                jika bload < 0 {
+                    pf_err_at(cfg.file_path, line, "VUE-LOAN-012", "dereference pada binding tanpa loan aktif", cfg.err_box)
+                } jika tidak {
+                    jika daftar_i32_ambil(def_l, bload) == 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-012", "penggunaan borrower setelah loan berakhir atau tidak aktif", cfg.err_box)
+                    } jika tidak {
+                        jika pf_has_suspending_child(cfg, bload, may_l) {
+                            pf_err_at(cfg.file_path, line, "VUE-LOAN-020", "parent loan sedang ditangguhkan oleh child", cfg.err_box)
+                        } jika tidak {
+                            jika ik == 8 && daftar_i32_ambil(cfg.loan_kind, bload) == 0 {
+                                pf_err_at(cfg.file_path, line, "VUE-LOAN-013", "write melalui shared loan ditolak", cfg.err_box)
+                            }
+                        }
+                    }
+                }
+                }
+            }
+        }
+        // 9 = RETURN_REF (provenance check)
+        jika ik == 9 {
+            jika emit_diag && lid == 1 {
+                pf_err_at(cfg.file_path, line, "VUE-TYPE-002", "dangling reference: tidak boleh mengembalikan rujukan ke variabel lokal", cfg.err_box)
+            }
+        }
+        // 10 = SET_LOCAL_REF, 11 = COPY_LOCAL_REF, 12 = CHECK_STRUCT_RET
+        jika ik == 10 {
+            daftar_i32_ubah(lref_v, bind, lid)
+        }
+        jika ik == 11 {
+            daftar_i32_ubah(lref_v, bind, daftar_i32_ambil(lref_v, lid))
+        }
+        jika ik == 12 {
+            jika emit_diag && daftar_i32_ambil(lref_v, bind) != 0 {
+                pf_err_at(cfg.file_path, line, "VUE-REF-025", "tidak boleh mengembalikan struct yang mungkin memegang referensi ke variabel lokal", cfg.err_box)
+            }
+        }
+        ii = ii + 1
+    }
+}
+
+fungsi pf_solve_cfg(cfg: PerifyCfg, reach: i32) hasil void {
+    buat nb = daftar_i32_panjang(cfg.blk_instrs)
+    buat nbind = daftar_teks_panjang(cfg.bind_names)
+    buat nloan = daftar_i32_panjang(cfg.loan_owner)
+    buat nholder = daftar_i32_panjang(cfg.holder_path_binds)
+    buat nmapping = daftar_i32_panjang(cfg.holder_loan_ids)
+
+    buat in_own = daftar_i32_buat()
+    buat out_own = daftar_i32_buat()
+    buat in_may = daftar_i32_buat()
+    buat out_may = daftar_i32_buat()
+    buat in_def = daftar_i32_buat()
+    buat out_def = daftar_i32_buat()
+    buat in_hmay = daftar_i32_buat()
+    buat out_hmay = daftar_i32_buat()
+    buat in_hdef = daftar_i32_buat()
+    buat out_hdef = daftar_i32_buat()
+    buat in_mapmay = daftar_i32_buat()
+    buat out_mapmay = daftar_i32_buat()
+    buat in_mapdef = daftar_i32_buat()
+    buat out_mapdef = daftar_i32_buat()
+    buat in_lref = daftar_i32_buat()
+    buat out_lref = daftar_i32_buat()
+
+    ubah b = 0
+    selama b < nb {
+        daftar_i32_tambah(in_own, pf_make_vec(nbind, 0))
+        daftar_i32_tambah(out_own, pf_make_vec(nbind, 0))
+        daftar_i32_tambah(in_may, pf_make_vec(nloan, 0))
+        daftar_i32_tambah(out_may, pf_make_vec(nloan, 0))
+        daftar_i32_tambah(in_def, pf_make_vec(nloan, 0))
+        daftar_i32_tambah(out_def, pf_make_vec(nloan, 0))
+        daftar_i32_tambah(in_hmay, pf_make_vec(nholder, 0))
+        daftar_i32_tambah(out_hmay, pf_make_vec(nholder, 0))
+        daftar_i32_tambah(in_hdef, pf_make_vec(nholder, 0))
+        daftar_i32_tambah(out_hdef, pf_make_vec(nholder, 0))
+        daftar_i32_tambah(in_mapmay, pf_make_vec(nmapping, 0))
+        daftar_i32_tambah(out_mapmay, pf_make_vec(nmapping, 0))
+        daftar_i32_tambah(in_mapdef, pf_make_vec(nmapping, 0))
+        daftar_i32_tambah(out_mapdef, pf_make_vec(nmapping, 0))
+        daftar_i32_tambah(in_lref, pf_make_vec(nbind, 0))
+        daftar_i32_tambah(out_lref, pf_make_vec(nbind, 0))
+        b = b + 1
+    }
+
+    buat tmp_own = pf_make_vec(nbind, 0)
+    buat tmp_may = pf_make_vec(nloan, 0)
+    buat tmp_def = pf_make_vec(nloan, 0)
+    buat tmp_hmay = pf_make_vec(nholder, 0)
+    buat tmp_hdef = pf_make_vec(nholder, 0)
+    buat tmp_mapmay = pf_make_vec(nmapping, 0)
+    buat tmp_mapdef = pf_make_vec(nmapping, 0)
+    buat tmp_lref = pf_make_vec(nbind, 0)
+
+    ubah changed = benar
+    ubah iter = 0
+    buat max_iter = nb * 8 + 16
+    selama changed && iter < max_iter {
+        changed = salah
+        iter = iter + 1
+        b = 0
+        selama b < nb {
+            jika daftar_i32_ambil(reach, b) == 0 {
+                b = b + 1
+                lanjutkan
+            }
+            buat b_in_own = daftar_i32_ambil(in_own, b)
+            buat b_in_may = daftar_i32_ambil(in_may, b)
+            buat b_in_def = daftar_i32_ambil(in_def, b)
+            buat b_in_hmay = daftar_i32_ambil(in_hmay, b)
+            buat b_in_hdef = daftar_i32_ambil(in_hdef, b)
+            buat b_in_mapmay = daftar_i32_ambil(in_mapmay, b)
+            buat b_in_mapdef = daftar_i32_ambil(in_mapdef, b)
+            buat b_in_lref = daftar_i32_ambil(in_lref, b)
+            jika b > 0 {
+                buat preds = daftar_i32_ambil(cfg.blk_preds, b)
+                buat np = daftar_i32_panjang(preds)
+                ubah first_p = benar
+                ubah pi = 0
+                selama pi < np {
+                    buat p = daftar_i32_ambil(preds, pi)
+                    jika daftar_i32_ambil(reach, p) == 1 {
+                        buat p_out_own = daftar_i32_ambil(out_own, p)
+                        buat p_out_may = daftar_i32_ambil(out_may, p)
+                        buat p_out_def = daftar_i32_ambil(out_def, p)
+                        buat p_out_hmay = daftar_i32_ambil(out_hmay, p)
+                        buat p_out_hdef = daftar_i32_ambil(out_hdef, p)
+                        buat p_out_mapmay = daftar_i32_ambil(out_mapmay, p)
+                        buat p_out_mapdef = daftar_i32_ambil(out_mapdef, p)
+                        buat p_out_lref = daftar_i32_ambil(out_lref, p)
+                        jika first_p {
+                            pf_copy_vec(p_out_own, b_in_own, nbind)
+                            pf_copy_vec(p_out_may, b_in_may, nloan)
+                            pf_copy_vec(p_out_def, b_in_def, nloan)
+                            pf_copy_vec(p_out_hmay, b_in_hmay, nholder)
+                            pf_copy_vec(p_out_hdef, b_in_hdef, nholder)
+                            pf_copy_vec(p_out_mapmay, b_in_mapmay, nmapping)
+                            pf_copy_vec(p_out_mapdef, b_in_mapdef, nmapping)
+                            pf_copy_vec(p_out_lref, b_in_lref, nbind)
+                            first_p = salah
+                        } jika tidak {
+                            ubah vi = 0
+                            selama vi < nbind {
+                                daftar_i32_ubah(b_in_own, vi, pf_join_own(daftar_i32_ambil(b_in_own, vi), daftar_i32_ambil(p_out_own, vi)))
+                                daftar_i32_ubah(b_in_lref, vi, pf_join_lref(daftar_i32_ambil(b_in_lref, vi), daftar_i32_ambil(p_out_lref, vi)))
+                                vi = vi + 1
+                            }
+                            ubah li = 0
+                            selama li < nloan {
+                                jika daftar_i32_ambil(p_out_may, li) == 1 {
+                                    daftar_i32_ubah(b_in_may, li, 1)
+                                }
+                                jika daftar_i32_ambil(p_out_def, li) == 0 {
+                                    daftar_i32_ubah(b_in_def, li, 0)
+                                }
+                                li = li + 1
+                            }
+                            ubah hi = 0
+                            selama hi < nholder {
+                                jika daftar_i32_ambil(p_out_hmay, hi) == 1 {
+                                    daftar_i32_ubah(b_in_hmay, hi, 1)
+                                }
+                                jika daftar_i32_ambil(p_out_hdef, hi) == 0 {
+                                    daftar_i32_ubah(b_in_hdef, hi, 0)
+                                }
+                                hi = hi + 1
+                            }
+                            ubah mi = 0
+                            selama mi < nmapping {
+                                jika daftar_i32_ambil(p_out_mapmay, mi) == 1 {
+                                    daftar_i32_ubah(b_in_mapmay, mi, 1)
+                                }
+                                jika daftar_i32_ambil(p_out_mapdef, mi) == 0 {
+                                    daftar_i32_ubah(b_in_mapdef, mi, 0)
+                                }
+                                mi = mi + 1
+                            }
+                        }
+                    }
+                    pi = pi + 1
+                }
+            }
+            pf_copy_vec(b_in_own, tmp_own, nbind)
+            pf_copy_vec(b_in_may, tmp_may, nloan)
+            pf_copy_vec(b_in_def, tmp_def, nloan)
+            pf_copy_vec(b_in_hmay, tmp_hmay, nholder)
+            pf_copy_vec(b_in_hdef, tmp_hdef, nholder)
+            pf_copy_vec(b_in_mapmay, tmp_mapmay, nmapping)
+            pf_copy_vec(b_in_mapdef, tmp_mapdef, nmapping)
+            pf_copy_vec(b_in_lref, tmp_lref, nbind)
+            pf_transfer_block(cfg, b, tmp_own, tmp_may, tmp_def, tmp_mapmay, tmp_mapdef, tmp_hmay, tmp_hdef, tmp_lref, salah)
+
+            buat b_out_own = daftar_i32_ambil(out_own, b)
+            buat b_out_may = daftar_i32_ambil(out_may, b)
+            buat b_out_def = daftar_i32_ambil(out_def, b)
+            buat b_out_hmay = daftar_i32_ambil(out_hmay, b)
+            buat b_out_hdef = daftar_i32_ambil(out_hdef, b)
+            buat b_out_mapmay = daftar_i32_ambil(out_mapmay, b)
+            buat b_out_mapdef = daftar_i32_ambil(out_mapdef, b)
+            buat b_out_lref = daftar_i32_ambil(out_lref, b)
+            jika !pf_vecs_equal(tmp_own, b_out_own, nbind) || !pf_vecs_equal(tmp_may, b_out_may, nloan) || !pf_vecs_equal(tmp_def, b_out_def, nloan) || !pf_vecs_equal(tmp_hmay, b_out_hmay, nholder) || !pf_vecs_equal(tmp_hdef, b_out_hdef, nholder) || !pf_vecs_equal(tmp_mapmay, b_out_mapmay, nmapping) || !pf_vecs_equal(tmp_mapdef, b_out_mapdef, nmapping) || !pf_vecs_equal(tmp_lref, b_out_lref, nbind) {
+                pf_copy_vec(tmp_own, b_out_own, nbind)
+                pf_copy_vec(tmp_may, b_out_may, nloan)
+                pf_copy_vec(tmp_def, b_out_def, nloan)
+                pf_copy_vec(tmp_hmay, b_out_hmay, nholder)
+                pf_copy_vec(tmp_hdef, b_out_hdef, nholder)
+                pf_copy_vec(tmp_mapmay, b_out_mapmay, nmapping)
+                pf_copy_vec(tmp_mapdef, b_out_mapdef, nmapping)
+                pf_copy_vec(tmp_lref, b_out_lref, nbind)
+                changed = benar
+            }
+            b = b + 1
+        }
+    }
+
+    // Diagnostic pass pada fixed point
+    b = 0
+    selama b < nb {
+        jika daftar_i32_ambil(reach, b) == 1 {
+            pf_copy_vec(daftar_i32_ambil(in_own, b), tmp_own, nbind)
+            pf_copy_vec(daftar_i32_ambil(in_may, b), tmp_may, nloan)
+            pf_copy_vec(daftar_i32_ambil(in_def, b), tmp_def, nloan)
+            pf_copy_vec(daftar_i32_ambil(in_hmay, b), tmp_hmay, nholder)
+            pf_copy_vec(daftar_i32_ambil(in_hdef, b), tmp_hdef, nholder)
+            pf_copy_vec(daftar_i32_ambil(in_mapmay, b), tmp_mapmay, nmapping)
+            pf_copy_vec(daftar_i32_ambil(in_mapdef, b), tmp_mapdef, nmapping)
+            pf_copy_vec(daftar_i32_ambil(in_lref, b), tmp_lref, nbind)
+            pf_transfer_block(cfg, b, tmp_own, tmp_may, tmp_def, tmp_mapmay, tmp_mapdef, tmp_hmay, tmp_hdef, tmp_lref, benar)
+        }
+        b = b + 1
+    }
+}

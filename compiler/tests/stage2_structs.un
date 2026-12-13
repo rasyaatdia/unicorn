@@ -1,0 +1,35 @@
+struktur Titik {
+    x: i32,
+    y: i32,
+}
+
+struktur Kotak {
+    asal: Titik,
+    label: teks,
+    lebar: i32,
+}
+
+fungsi geser_titik(t: Titik, dx: i32) hasil Titik {
+    kembalikan Titik { x: t.x + dx, y: t.y }
+}
+
+fungsi utama() hasil void {
+    buat t0 = Titik { x: 3, y: 4 }
+    ubah k = Kotak { asal: t0, label: "awal", lebar: 10 }
+    vout(k.asal.x)
+    vout(k.asal.y)
+    vout(k.label)
+    vout(k.lebar)
+
+    k.asal.x = 20
+    k.label = "diubah"
+    k.lebar = k.lebar + 5
+    buat t1 = geser_titik(k.asal, 7)
+    vout(k.asal.x)
+    vout(t1.x)
+    vout(k.label)
+    vout(k.lebar)
+    pastikan(k.asal.x == 20)
+    pastikan(t1.x == 27)
+    pastikan(teks_sama(k.label, "diubah"))
+}

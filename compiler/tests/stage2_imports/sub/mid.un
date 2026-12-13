@@ -1,0 +1,6 @@
+masukan <leaf>
+masukan <"../shared.un">
+
+fungsi mid_val() hasil i32 {
+    kembalikan leaf_val() + root_shared()
+}

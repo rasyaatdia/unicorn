@@ -1,0 +1,1115 @@
+struktur PerifyCfg {
+    ast: Ast,
+    func_idx: i32,
+    file_path: teks,
+    err_box: i32,
+    bind_names: i32,
+    bind_types: i32,
+    bind_mut: i32,
+    bind_scope: i32,
+    bind_loan: i32,
+    bind_local_ref: i32,
+    bind_origin_param: i32,
+    holder_loan_binds: i32,
+    holder_loan_paths: i32,
+    holder_loan_ids: i32,
+    holder_path_binds: i32,
+    holder_path_names: i32,
+    scope_names: i32,
+    scope_ids: i32,
+    scope_marks: i32,
+    scope_loan_marks: i32,
+    loan_owner: i32,
+    loan_borrower: i32,
+    loan_kind: i32,
+    loan_parent: i32,
+    loan_path: i32,
+    loan_line: i32,
+    loan_scope: i32,
+    blk_instrs: i32,
+    blk_succs: i32,
+    blk_preds: i32,
+    blk_term: i32,
+    ins_kind: i32,
+    ins_bind: i32,
+    ins_loan: i32,
+    ins_line: i32,
+    ins_path: i32,
+    loop_cond_blks: i32,
+    loop_end_blks: i32,
+    loop_scope_depths: i32,
+    cur_blk: i32,
+    ret_ty: i32,
+    ret_origin_idx: i32,
+}
+
+fungsi pf_err_at(file_path: teks, line: i32, code: teks, msg: teks, err_box: i32) hasil void {
+    verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), teks_gabung(": [", teks_gabung(code, teks_gabung("] ", msg)))))))
+    buat c = daftar_i32_ambil(err_box, 0)
+    daftar_i32_ubah(err_box, 0, c + 1)
+}
+
+fungsi pf_new_blk(cfg: PerifyCfg) hasil i32 {
+    buat id = daftar_i32_panjang(cfg.blk_instrs)
+    daftar_i32_tambah(cfg.blk_instrs, daftar_i32_buat())
+    daftar_i32_tambah(cfg.blk_succs, daftar_i32_buat())
+    daftar_i32_tambah(cfg.blk_preds, daftar_i32_buat())
+    daftar_i32_tambah(cfg.blk_term, 0)
+    kembalikan id
+}
+
+fungsi pf_add_edge(cfg: PerifyCfg, from_b: i32, to_b: i32) hasil void {
+    buat succs = daftar_i32_ambil(cfg.blk_succs, from_b)
+    daftar_i32_tambah(succs, to_b)
+    buat preds = daftar_i32_ambil(cfg.blk_preds, to_b)
+    daftar_i32_tambah(preds, from_b)
+}
+
+fungsi pf_emit_ins(cfg: PerifyCfg, kind: i32, bind: i32, loan: i32, line: i32, path: teks) hasil void {
+    buat cur = daftar_i32_ambil(cfg.cur_blk, 0)
+    jika daftar_i32_ambil(cfg.blk_term, cur) != 0 {
+        kembalikan
+    }
+    buat iid = daftar_i32_panjang(cfg.ins_kind)
+    daftar_i32_tambah(cfg.ins_kind, kind)
+    daftar_i32_tambah(cfg.ins_bind, bind)
+    daftar_i32_tambah(cfg.ins_loan, loan)
+    daftar_i32_tambah(cfg.ins_line, line)
+    daftar_teks_tambah(cfg.ins_path, path)
+    buat ins_list = daftar_i32_ambil(cfg.blk_instrs, cur)
+    daftar_i32_tambah(ins_list, iid)
+}
+
+fungsi pf_push_scope(cfg: PerifyCfg) hasil void {
+    daftar_i32_tambah(cfg.scope_marks, daftar_teks_panjang(cfg.scope_names))
+    daftar_i32_tambah(cfg.scope_loan_marks, daftar_i32_panjang(cfg.loan_owner))
+}
+
+fungsi pf_pop_scope(cfg: PerifyCfg, line: i32) hasil void {
+    buat n = daftar_i32_panjang(cfg.scope_marks)
+    jika n == 0 {
+        kembalikan
+    }
+    buat depth = n - 1
+    buat lmark = daftar_i32_ambil(cfg.scope_loan_marks, depth)
+    ubah li = daftar_i32_panjang(cfg.loan_owner) - 1
+    selama li >= lmark {
+        jika daftar_i32_ambil(cfg.loan_scope, li) == depth && daftar_i32_ambil(cfg.loan_owner, li) >= 0 {
+            pf_emit_ins(cfg, 15, depth, li, line, "")
+        }
+        li = li - 1
+    }
+    buat smark = daftar_i32_ambil(cfg.scope_marks, depth)
+    ubah si = daftar_teks_panjang(cfg.scope_names) - 1
+    selama si >= smark {
+        daftar_teks_ubah(cfg.scope_names, si, "")
+        daftar_i32_ubah(cfg.scope_ids, si, -1)
+        si = si - 1
+    }
+    daftar_i32_ubah(cfg.scope_marks, depth, -1)
+    daftar_i32_ubah(cfg.scope_loan_marks, depth, -1)
+}
+
+fungsi pf_scope_depth(cfg: PerifyCfg) hasil i32 {
+    ubah n = daftar_i32_panjang(cfg.scope_marks)
+    ubah d = 0
+    ubah i = 0
+    selama i < n {
+        jika daftar_i32_ambil(cfg.scope_marks, i) >= 0 {
+            d = d + 1
+        }
+        i = i + 1
+    }
+    kembalikan d
+}
+
+fungsi pf_push_scope_safe(cfg: PerifyCfg) hasil i32 {
+    buat slot = daftar_i32_panjang(cfg.scope_marks)
+    daftar_i32_tambah(cfg.scope_marks, daftar_teks_panjang(cfg.scope_names))
+    daftar_i32_tambah(cfg.scope_loan_marks, daftar_i32_panjang(cfg.loan_owner))
+    kembalikan slot
+}
+
+fungsi pf_pop_scope_safe(cfg: PerifyCfg, slot: i32, line: i32) hasil void {
+    buat smark = daftar_i32_ambil(cfg.scope_marks, slot)
+    buat lmark = daftar_i32_ambil(cfg.scope_loan_marks, slot)
+    ubah li = daftar_i32_panjang(cfg.loan_owner) - 1
+    selama li >= lmark {
+        jika daftar_i32_ambil(cfg.loan_owner, li) >= 0 {
+            pf_emit_ins(cfg, 15, slot, li, line, "")
+        }
+        li = li - 1
+    }
+    ubah si = daftar_teks_panjang(cfg.scope_names) - 1
+    selama si >= smark {
+        daftar_teks_ubah(cfg.scope_names, si, "")
+        daftar_i32_ubah(cfg.scope_ids, si, -1)
+        si = si - 1
+    }
+    daftar_i32_ubah(cfg.scope_marks, slot, -1)
+    daftar_i32_ubah(cfg.scope_loan_marks, slot, -1)
+}
+
+fungsi pf_find_func_idx(ast: Ast, fname: teks) hasil i32 {
+    buat nf = daftar_teks_panjang(ast.func_names)
+    ubah i = 0
+    selama i < nf {
+        jika teks_sama(daftar_teks_ambil(ast.func_names, i), fname) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_func_ret_origin_idx(ast: Ast, fi: i32) hasil i32 {
+    buat ret_ty = daftar_i32_ambil(ast.func_ret_types, fi)
+    jika ret_ty < 1000 {
+        kembalikan -1
+    }
+    buat oname = daftar_teks_ambil(ast.func_ret_origins, fi)
+    buat pnames = daftar_i32_ambil(ast.func_param_names, fi)
+    buat ptypes = daftar_i32_ambil(ast.func_param_types, fi)
+    buat np = daftar_teks_panjang(pnames)
+    jika !teks_sama(oname, "") {
+        ubah i = 0
+        selama i < np {
+            jika teks_sama(daftar_teks_ambil(pnames, i), oname) {
+                jika daftar_i32_ambil(ptypes, i) >= 1000 {
+                    kembalikan i
+                }
+                kembalikan -3
+            }
+            i = i + 1
+        }
+        kembalikan -3
+    }
+    ubah ref_cnt = 0
+    ubah first_ref = -3
+    ubah i = 0
+    selama i < np {
+        jika daftar_i32_ambil(ptypes, i) >= 1000 {
+            ref_cnt = ref_cnt + 1
+            first_ref = i
+        }
+        i = i + 1
+    }
+    jika ref_cnt == 1 {
+        kembalikan first_ref
+    }
+    jika ref_cnt > 1 {
+        kembalikan -2
+    }
+    kembalikan -3
+}
+
+fungsi pf_expr_origin_param(cfg: PerifyCfg, expr_id: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 4 {
+        buat bid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, expr_id))
+        jika bid >= 0 {
+            kembalikan daftar_i32_ambil(cfg.bind_origin_param, bid)
+        }
+        kembalikan -1
+    }
+    jika k == 10 || k == 11 {
+        buat target = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat tbind = pf_extract_place_bind(cfg, target)
+        jika tbind >= 0 {
+            kembalikan daftar_i32_ambil(cfg.bind_origin_param, tbind)
+        }
+        kembalikan -1
+    }
+    jika k == 5 {
+        buat fname = daftar_teks_ambil(cfg.ast.node_s, expr_id)
+        buat args = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat fi = pf_find_func_idx(cfg.ast, fname)
+        jika fi >= 0 {
+            buat orig_p = pf_func_ret_origin_idx(cfg.ast, fi)
+            jika orig_p >= 0 && orig_p < daftar_i32_panjang(args) {
+                kembalikan pf_expr_origin_param(cfg, daftar_i32_ambil(args, orig_p))
+            }
+        }
+        kembalikan -1
+    }
+    kembalikan -1
+}
+
+fungsi pf_expr_origin_bind(cfg: PerifyCfg, expr_id: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 4 {
+        kembalikan pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, expr_id))
+    }
+    jika k == 9 {
+        kembalikan pf_extract_place_bind(cfg, expr_id)
+    }
+    jika k == 5 {
+        buat fname = daftar_teks_ambil(cfg.ast.node_s, expr_id)
+        buat args = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat fi = pf_find_func_idx(cfg.ast, fname)
+        jika fi >= 0 {
+            buat orig_p = pf_func_ret_origin_idx(cfg.ast, fi)
+            jika orig_p >= 0 && orig_p < daftar_i32_panjang(args) {
+                kembalikan pf_expr_origin_bind(cfg, daftar_i32_ambil(args, orig_p))
+            }
+        }
+    }
+    kembalikan -1
+}
+
+fungsi pf_expr_origin_loan(cfg: PerifyCfg, expr_id: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 4 {
+        buat bid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, expr_id))
+        jika bid >= 0 {
+            kembalikan daftar_i32_ambil(cfg.bind_loan, bid)
+        }
+    }
+    jika k == 9 {
+        buat bid = pf_extract_place_bind(cfg, expr_id)
+        buat path = pf_extract_place_path(cfg, expr_id)
+        jika bid >= 0 {
+            kembalikan pf_find_holder_loan(cfg, bid, path)
+        }
+    }
+    jika k == 5 {
+        buat fname = daftar_teks_ambil(cfg.ast.node_s, expr_id)
+        buat args = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat fi = pf_find_func_idx(cfg.ast, fname)
+        jika fi >= 0 {
+            buat origin = pf_func_ret_origin_idx(cfg.ast, fi)
+            jika origin >= 0 && origin < daftar_i32_panjang(args) {
+                kembalikan pf_expr_origin_loan(cfg, daftar_i32_ambil(args, origin))
+            }
+        }
+    }
+    kembalikan -1
+}
+
+fungsi pf_declare_binding(cfg: PerifyCfg, name: teks, ty: i32, is_mut: i32, scope_slot: i32, line: i32) hasil i32 {
+    buat bid = daftar_teks_panjang(cfg.bind_names)
+    daftar_teks_tambah(cfg.bind_names, name)
+    daftar_i32_tambah(cfg.bind_types, ty)
+    daftar_i32_tambah(cfg.bind_mut, is_mut)
+    daftar_i32_tambah(cfg.bind_scope, scope_slot)
+    daftar_i32_tambah(cfg.bind_loan, -1)
+    daftar_i32_tambah(cfg.bind_local_ref, 0)
+    daftar_i32_tambah(cfg.bind_origin_param, -1)
+    daftar_teks_tambah(cfg.scope_names, name)
+    daftar_i32_tambah(cfg.scope_ids, bid)
+    pf_emit_ins(cfg, 1, bid, -1, line, "")
+    kembalikan bid
+}
+
+fungsi pf_resolve_binding(cfg: PerifyCfg, name: teks) hasil i32 {
+    ubah i = daftar_teks_panjang(cfg.scope_names) - 1
+    selama i >= 0 {
+        buat sn = daftar_teks_ambil(cfg.scope_names, i)
+        jika !teks_sama(sn, "") && teks_sama(sn, name) {
+            kembalikan daftar_i32_ambil(cfg.scope_ids, i)
+        }
+        i = i - 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_create_loan(cfg: PerifyCfg, owner: i32, borrower: i32, kind: i32, parent: i32, path: teks, line: i32, scope_slot: i32) hasil i32 {
+    buat lid = daftar_i32_panjang(cfg.loan_owner)
+    daftar_i32_tambah(cfg.loan_owner, owner)
+    daftar_i32_tambah(cfg.loan_borrower, borrower)
+    daftar_i32_tambah(cfg.loan_kind, kind)
+    daftar_i32_tambah(cfg.loan_parent, parent)
+    daftar_teks_tambah(cfg.loan_path, path)
+    daftar_i32_tambah(cfg.loan_line, line)
+    daftar_i32_tambah(cfg.loan_scope, scope_slot)
+    kembalikan lid
+}
+
+fungsi pf_holder_path_index(cfg: PerifyCfg, bid: i32, path: teks) hasil i32 {
+    ubah i = daftar_i32_panjang(cfg.holder_path_binds) - 1
+    selama i >= 0 {
+        jika daftar_i32_ambil(cfg.holder_path_binds, i) == bid && teks_sama(daftar_teks_ambil(cfg.holder_path_names, i), path) {
+            kembalikan i
+        }
+        i = i - 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_add_holder_loan(cfg: PerifyCfg, bid: i32, path: teks, lid: i32) hasil i32 {
+    buat index = daftar_i32_panjang(cfg.holder_loan_ids)
+    daftar_i32_tambah(cfg.holder_loan_binds, bid)
+    daftar_teks_tambah(cfg.holder_loan_paths, path)
+    daftar_i32_tambah(cfg.holder_loan_ids, lid)
+    jika pf_holder_path_index(cfg, bid, path) < 0 {
+        daftar_i32_tambah(cfg.holder_path_binds, bid)
+        daftar_teks_tambah(cfg.holder_path_names, path)
+    }
+    kembalikan index
+}
+
+fungsi pf_find_struct_field_idx(ast: Ast, sidx: i32, fname: teks) hasil i32 {
+    buat fnames = daftar_i32_ambil(ast.struct_field_names, sidx)
+    jika fnames < 0 {
+        kembalikan -1
+    }
+    buat n = daftar_teks_panjang(fnames)
+    ubah i = 0
+    selama i < n {
+        jika teks_sama(daftar_teks_ambil(fnames, i), fname) {
+            kembalikan i
+        }
+        i = i + 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_extract_place_bind(cfg: PerifyCfg, expr_id: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 4 {
+        kembalikan pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, expr_id))
+    }
+    jika k == 9 {
+        kembalikan pf_extract_place_bind(cfg, daftar_i32_ambil(cfg.ast.node_a, expr_id))
+    }
+    kembalikan -1
+}
+
+fungsi pf_extract_place_path(cfg: PerifyCfg, expr_id: i32) hasil teks {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 4 {
+        kembalikan ""
+    }
+    jika k == 9 {
+        buat base_id = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat base_path = pf_extract_place_path(cfg, base_id)
+        buat root_bid = pf_extract_place_bind(cfg, base_id)
+        jika root_bid < 0 {
+            kembalikan ""
+        }
+        ubah cur_ty = daftar_i32_ambil(cfg.bind_types, root_bid)
+        buat fname = daftar_teks_ambil(cfg.ast.node_s, expr_id)
+        jika teks_sama(base_path, "") {
+            kembalikan fname
+        }
+        kembalikan teks_gabung(base_path, teks_gabung(".", fname))
+    }
+    kembalikan ""
+}
+
+fungsi pf_is_local_ref_expr(cfg: PerifyCfg, expr_id: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k == 10 || k == 11 {
+        buat target = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+        buat tbind = pf_extract_place_bind(cfg, target)
+        jika tbind >= 0 {
+            buat ploan = daftar_i32_ambil(cfg.bind_loan, tbind)
+            jika ploan >= 0 {
+                kembalikan daftar_i32_ambil(cfg.bind_local_ref, tbind)
+            }
+            kembalikan 1
+        }
+        kembalikan 1
+    }
+    jika k == 4 {
+        buat bid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, expr_id))
+        jika bid >= 0 {
+            kembalikan daftar_i32_ambil(cfg.bind_local_ref, bid)
+        }
+    }
+    jika k == 8 {
+        buat fexprs = daftar_i32_ambil(cfg.ast.node_b, expr_id)
+        buat nf = daftar_i32_panjang(fexprs)
+        ubah i = 0
+        selama i < nf {
+            jika pf_is_local_ref_expr(cfg, daftar_i32_ambil(fexprs, i)) == 1 {
+                kembalikan 1
+            }
+            i = i + 1
+        }
+    }
+    kembalikan 0
+}
+
+fungsi pf_collect_struct_loans(cfg: PerifyCfg, expr_id: i32, holder_bid: i32, prefix: teks, scope_slot: i32, line: i32) hasil i32 {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    jika k != 8 {
+        kembalikan 0
+    }
+    buat fnames = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+    buat fexprs = daftar_i32_ambil(cfg.ast.node_b, expr_id)
+    buat nf = daftar_teks_panjang(fnames)
+    ubah has_local = 0
+    ubah i = 0
+    selama i < nf {
+        buat fname = daftar_teks_ambil(fnames, i)
+        buat fexpr = daftar_i32_ambil(fexprs, i)
+        ubah fpath = fname
+        jika !teks_sama(prefix, "") {
+            fpath = teks_gabung(prefix, teks_gabung(".", fname))
+        }
+        buat fk = daftar_i32_ambil(cfg.ast.node_kind, fexpr)
+        jika fk == 4 {
+            pf_lower_expr(cfg, fexpr)
+            buat source_bid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, fexpr))
+            jika source_bid >= 0 {
+                buat parent_loan = daftar_i32_ambil(cfg.bind_loan, source_bid)
+                jika parent_loan >= 0 {
+                    buat owner_bid = daftar_i32_ambil(cfg.loan_owner, parent_loan)
+                    buat owner_path = daftar_teks_ambil(cfg.loan_path, parent_loan)
+                    buat loan_kind = daftar_i32_ambil(cfg.loan_kind, parent_loan)
+                    buat holder_scope = daftar_i32_ambil(cfg.bind_scope, holder_bid)
+                    buat lid = pf_create_loan(cfg, owner_bid, holder_bid, loan_kind, parent_loan, owner_path, line, holder_scope)
+                    pf_add_holder_loan(cfg, holder_bid, fpath, lid)
+                    pf_emit_ins(cfg, 5, holder_bid, lid, line, owner_path)
+                    jika daftar_i32_ambil(cfg.bind_local_ref, source_bid) == 1 {
+                        has_local = 1
+                    }
+                } jika tidak {
+                    jika pf_is_local_ref_expr(cfg, fexpr) == 1 {
+                        has_local = 1
+                    }
+                }
+            }
+        } jika tidak {
+            jika fk == 10 || fk == 11 {
+                ubah bkind = 0
+                jika fk == 11 {
+                    bkind = 1
+                }
+                buat target = daftar_i32_ambil(cfg.ast.node_a, fexpr)
+                buat tbind = pf_extract_place_bind(cfg, target)
+                buat tpath = pf_extract_place_path(cfg, target)
+                jika tbind >= 0 {
+                    jika bkind == 1 && daftar_i32_ambil(cfg.bind_mut, tbind) == 0 && daftar_i32_ambil(cfg.bind_loan, tbind) < 0 {
+                        pf_err_at(cfg.file_path, line, "VUE-LOAN-003", teks_gabung("vpinm membutuhkan binding mutabel (ubah): ", daftar_teks_ambil(cfg.bind_names, tbind)), cfg.err_box)
+                    }
+                    buat parent_loan = daftar_i32_ambil(cfg.bind_loan, tbind)
+                    buat holder_scope = daftar_i32_ambil(cfg.bind_scope, holder_bid)
+                    buat owner_scope = daftar_i32_ambil(cfg.bind_scope, tbind)
+                    jika parent_loan < 0 && owner_scope > holder_scope {
+                        pf_err_at(cfg.file_path, line, "VUE-REF-025", "referensi struct meminjam variabel dengan scope lebih pendek dari holder", cfg.err_box)
+                    }
+                    buat lid = pf_create_loan(cfg, tbind, holder_bid, bkind, parent_loan, tpath, line, scope_slot)
+                    pf_add_holder_loan(cfg, holder_bid, fpath, lid)
+                    jika parent_loan < 0 || daftar_i32_ambil(cfg.bind_local_ref, tbind) == 1 {
+                        has_local = 1
+                    }
+                    pf_emit_ins(cfg, 5, holder_bid, lid, line, tpath)
+                } jika tidak {
+                    pf_lower_expr(cfg, target)
+                    has_local = 1
+                }
+            } jika tidak {
+                jika fk == 8 {
+                    jika pf_collect_struct_loans(cfg, fexpr, holder_bid, fpath, scope_slot, line) == 1 {
+                        has_local = 1
+                    }
+                } jika tidak {
+                    pf_lower_expr(cfg, fexpr)
+                    jika pf_is_local_ref_expr(cfg, fexpr) == 1 {
+                        has_local = 1
+                    }
+                }
+            }
+        }
+        i = i + 1
+    }
+    kembalikan has_local
+}
+
+fungsi pf_find_holder_loan(cfg: PerifyCfg, bid: i32, path: teks) hasil i32 {
+    ubah i = daftar_i32_panjang(cfg.holder_loan_binds) - 1
+    selama i >= 0 {
+        jika daftar_i32_ambil(cfg.holder_loan_binds, i) == bid && teks_sama(daftar_teks_ambil(cfg.holder_loan_paths, i), path) {
+            kembalikan daftar_i32_ambil(cfg.holder_loan_ids, i)
+        }
+        i = i - 1
+    }
+    kembalikan -1
+}
+
+fungsi pf_transfer_struct_holder_loans(cfg: PerifyCfg, expr_id: i32, dest_bid: i32, dest_prefix: teks, line: i32) hasil void {
+    jika daftar_i32_ambil(cfg.ast.node_kind, expr_id) != 12 {
+        kembalikan
+    }
+    buat source_expr = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+    buat source_bid = pf_extract_place_bind(cfg, source_expr)
+    jika source_bid < 0 {
+        kembalikan
+    }
+    buat source_prefix = pf_extract_place_path(cfg, source_expr)
+    buat limit = daftar_i32_panjang(cfg.holder_loan_ids)
+    ubah i = 0
+    selama i < limit {
+        buat old_bid = daftar_i32_ambil(cfg.holder_loan_binds, i)
+        buat old_path = daftar_teks_ambil(cfg.holder_loan_paths, i)
+        jika old_bid == source_bid && pf_is_prefix_dot(source_prefix, old_path) {
+            ubah suffix = teks_potong(old_path, teks_panjang(source_prefix), teks_panjang(old_path) - teks_panjang(source_prefix))
+            jika teks_panjang(suffix) > 0 && teks_sama(source_prefix, "") {
+                suffix = old_path
+            } jika tidak {
+                jika teks_panjang(suffix) > 0 {
+                    suffix = teks_potong(suffix, 1, teks_panjang(suffix) - 1)
+                }
+            }
+            ubah new_path = dest_prefix
+            jika !teks_sama(suffix, "") {
+                jika teks_sama(new_path, "") {
+                    new_path = suffix
+                } jika tidak {
+                    new_path = teks_gabung(new_path, teks_gabung(".", suffix))
+                }
+            }
+            buat lid = daftar_i32_ambil(cfg.holder_loan_ids, i)
+            pf_add_holder_loan(cfg, dest_bid, new_path, lid)
+            pf_emit_ins(cfg, 14, dest_bid, i, line, new_path)
+        }
+        i = i + 1
+    }
+}
+
+fungsi pf_end_holder_subtree_loans(cfg: PerifyCfg, bid: i32, prefix: teks, limit: i32, line: i32) hasil void {
+    ubah i = limit - 1
+    selama i >= 0 {
+        jika daftar_i32_ambil(cfg.holder_loan_binds, i) == bid && pf_is_prefix_dot(prefix, daftar_teks_ambil(cfg.holder_loan_paths, i)) {
+            pf_emit_ins(cfg, 13, 0, daftar_i32_ambil(cfg.holder_loan_ids, i), line, "")
+        }
+        i = i - 1
+    }
+}
+
+fungsi pf_lower_expr(cfg: PerifyCfg, expr_id: i32) hasil void {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, expr_id)
+    buat a = daftar_i32_ambil(cfg.ast.node_a, expr_id)
+    buat b = daftar_i32_ambil(cfg.ast.node_b, expr_id)
+    buat c = daftar_i32_ambil(cfg.ast.node_c, expr_id)
+    buat s = daftar_teks_ambil(cfg.ast.node_s, expr_id)
+    buat line = daftar_i32_ambil(cfg.ast.node_line, expr_id)
+    jika k == 4 {
+        buat bid = pf_resolve_binding(cfg, s)
+        jika bid >= 0 {
+            pf_emit_ins(cfg, 2, bid, -1, line, "")
+        }
+        kembalikan
+    }
+    jika k == 5 {
+        buat n = daftar_i32_panjang(a)
+        ubah i = 0
+        selama i < n {
+            pf_lower_expr(cfg, daftar_i32_ambil(a, i))
+            i = i + 1
+        }
+        kembalikan
+    }
+    jika k == 6 {
+        jika a == 43 {
+            buat inner_k = daftar_i32_ambil(cfg.ast.node_kind, b)
+            jika inner_k == 4 {
+                buat bid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, b))
+                jika bid >= 0 {
+                    pf_emit_ins(cfg, 7, bid, -1, line, "")
+                    kembalikan
+                }
+            }
+        }
+        pf_lower_expr(cfg, b)
+        kembalikan
+    }
+    jika k == 7 {
+        pf_lower_expr(cfg, b)
+        pf_lower_expr(cfg, c)
+        kembalikan
+    }
+    jika k == 8 {
+        buat n = daftar_i32_panjang(b)
+        ubah i = 0
+        selama i < n {
+            pf_lower_expr(cfg, daftar_i32_ambil(b, i))
+            i = i + 1
+        }
+        kembalikan
+    }
+    jika k == 9 {
+        buat bid = pf_extract_place_bind(cfg, expr_id)
+        jika bid >= 0 {
+            buat path = pf_extract_place_path(cfg, expr_id)
+            pf_emit_ins(cfg, 2, bid, -1, line, path)
+            kembalikan
+        }
+        pf_lower_expr(cfg, a)
+        kembalikan
+    }
+    jika k == 10 || k == 11 {
+        buat bid = pf_extract_place_bind(cfg, a)
+        jika bid >= 0 {
+            buat path = pf_extract_place_path(cfg, a)
+            pf_emit_ins(cfg, 2, bid, -1, line, path)
+        } jika tidak {
+            pf_lower_expr(cfg, a)
+        }
+        kembalikan
+    }
+    jika k == 12 {
+        buat bid = pf_extract_place_bind(cfg, a)
+        jika bid >= 0 {
+            buat path = pf_extract_place_path(cfg, a)
+            pf_emit_ins(cfg, 4, bid, -1, line, path)
+            kembalikan
+        }
+        pf_err_at(cfg.file_path, line, "VUE-PERIFY-003", "vlih hanya menerima binding || field Struct yang teridentifikasi", cfg.err_box)
+        kembalikan
+    }
+}
+
+fungsi pf_lower_block(cfg: PerifyCfg, stmts: i32, scope_slot: i32) hasil void {
+    buat n = daftar_i32_panjang(stmts)
+    ubah i = 0
+    selama i < n {
+        buat cur = daftar_i32_ambil(cfg.cur_blk, 0)
+        jika daftar_i32_ambil(cfg.blk_term, cur) != 0 {
+            hentikan
+        }
+        pf_lower_stmt(cfg, daftar_i32_ambil(stmts, i), scope_slot)
+        i = i + 1
+    }
+}
+
+fungsi pf_lower_stmt(cfg: PerifyCfg, id: i32, scope_slot: i32) hasil void {
+    buat k = daftar_i32_ambil(cfg.ast.node_kind, id)
+    buat a = daftar_i32_ambil(cfg.ast.node_a, id)
+    buat b = daftar_i32_ambil(cfg.ast.node_b, id)
+    buat c = daftar_i32_ambil(cfg.ast.node_c, id)
+    buat s = daftar_teks_ambil(cfg.ast.node_s, id)
+    buat line = daftar_i32_ambil(cfg.ast.node_line, id)
+    jika k == 20 {
+        buat rhs_k = daftar_i32_ambil(cfg.ast.node_kind, c)
+        jika rhs_k == 10 || rhs_k == 11 {
+            ubah bkind = 0
+            jika rhs_k == 11 {
+                bkind = 1
+            }
+            buat target = daftar_i32_ambil(cfg.ast.node_a, c)
+            buat tbind = pf_extract_place_bind(cfg, target)
+            buat tpath = pf_extract_place_path(cfg, target)
+            buat bid = pf_declare_binding(cfg, s, b, a, scope_slot, line)
+            jika tbind >= 0 {
+                jika bkind == 1 && daftar_i32_ambil(cfg.bind_mut, tbind) == 0 && daftar_i32_ambil(cfg.bind_loan, tbind) < 0 {
+                    pf_err_at(cfg.file_path, line, "VUE-LOAN-003", teks_gabung("vpinm membutuhkan binding mutabel (ubah): ", daftar_teks_ambil(cfg.bind_names, tbind)), cfg.err_box)
+                }
+                buat parent_loan = daftar_i32_ambil(cfg.bind_loan, tbind)
+                buat lid = pf_create_loan(cfg, tbind, bid, bkind, parent_loan, tpath, line, scope_slot)
+                daftar_i32_ubah(cfg.bind_loan, bid, lid)
+                jika parent_loan < 0 || daftar_i32_ambil(cfg.bind_local_ref, tbind) == 1 {
+                    daftar_i32_ubah(cfg.bind_local_ref, bid, 1)
+                }
+                pf_emit_ins(cfg, 5, bid, lid, line, tpath)
+            } jika tidak {
+                pf_lower_expr(cfg, target)
+            }
+            kembalikan
+        }
+        jika rhs_k == 8 {
+            buat bid = pf_declare_binding(cfg, s, b, a, scope_slot, line)
+            buat has_local = pf_collect_struct_loans(cfg, c, bid, "", scope_slot, line)
+            daftar_i32_ubah(cfg.bind_local_ref, bid, has_local)
+            pf_emit_ins(cfg, 10, bid, has_local, line, "")
+            kembalikan
+        }
+        pf_lower_expr(cfg, c)
+        buat is_lref = pf_is_local_ref_expr(cfg, c)
+        buat bid = pf_declare_binding(cfg, s, b, a, scope_slot, line)
+        daftar_i32_ubah(cfg.bind_local_ref, bid, is_lref)
+        pf_emit_ins(cfg, 10, bid, is_lref, line, "")
+        buat orig_p = pf_expr_origin_param(cfg, c)
+        daftar_i32_ubah(cfg.bind_origin_param, bid, orig_p)
+        buat orig_b = pf_expr_origin_bind(cfg, c)
+        jika orig_b >= 0 && orig_b != bid {
+            buat orig_loan = pf_expr_origin_loan(cfg, c)
+            jika orig_loan >= 0 {
+                buat lkind = daftar_i32_ambil(cfg.loan_kind, orig_loan)
+                buat lowner = daftar_i32_ambil(cfg.loan_owner, orig_loan)
+                buat lpath = daftar_teks_ambil(cfg.loan_path, orig_loan)
+                buat new_lid = pf_create_loan(cfg, lowner, bid, lkind, orig_loan, lpath, line, scope_slot)
+                daftar_i32_ubah(cfg.bind_loan, bid, new_lid)
+                jika lowner >= 0 && daftar_i32_ambil(cfg.bind_local_ref, orig_b) == 1 {
+                    daftar_i32_ubah(cfg.bind_local_ref, bid, 1)
+                }
+                pf_emit_ins(cfg, 5, bid, new_lid, line, lpath)
+            }
+        }
+        kembalikan
+    }
+    jika k == 21 {
+        buat rhs_k = daftar_i32_ambil(cfg.ast.node_kind, a)
+        buat bid = pf_resolve_binding(cfg, s)
+        jika rhs_k == 8 && bid >= 0 {
+            ubah hi = 0
+            buat nh = daftar_i32_panjang(cfg.holder_loan_binds)
+            selama hi < nh {
+                jika daftar_i32_ambil(cfg.holder_loan_binds, hi) == bid {
+                    pf_emit_ins(cfg, 13, 0, daftar_i32_ambil(cfg.holder_loan_ids, hi), line, "")
+                }
+                hi = hi + 1
+            }
+            pf_emit_ins(cfg, 3, bid, -1, line, "")
+            buat has_local = pf_collect_struct_loans(cfg, a, bid, "", scope_slot, line)
+            daftar_i32_ubah(cfg.bind_local_ref, bid, has_local)
+            pf_emit_ins(cfg, 10, bid, has_local, line, "")
+            kembalikan
+        }
+        pf_lower_expr(cfg, a)
+        jika bid >= 0 {
+            ubah hi = 0
+            buat nh = daftar_i32_panjang(cfg.holder_loan_binds)
+            selama hi < nh {
+                jika daftar_i32_ambil(cfg.holder_loan_binds, hi) == bid {
+                    pf_emit_ins(cfg, 13, 0, daftar_i32_ambil(cfg.holder_loan_ids, hi), line, "")
+                }
+                hi = hi + 1
+            }
+            pf_emit_ins(cfg, 3, bid, -1, line, "")
+            buat src_bid = pf_extract_place_bind(cfg, a)
+            jika rhs_k == 4 && src_bid >= 0 {
+                pf_emit_ins(cfg, 11, bid, src_bid, line, "")
+                daftar_i32_ubah(cfg.bind_local_ref, bid, daftar_i32_ambil(cfg.bind_local_ref, src_bid))
+            } jika tidak {
+                jika rhs_k == 12 && src_bid >= 0 {
+                    pf_emit_ins(cfg, 11, bid, src_bid, line, "")
+                    daftar_i32_ubah(cfg.bind_local_ref, bid, daftar_i32_ambil(cfg.bind_local_ref, src_bid))
+                } jika tidak {
+                    buat lref = pf_is_local_ref_expr(cfg, a)
+                    daftar_i32_ubah(cfg.bind_local_ref, bid, lref)
+                    pf_emit_ins(cfg, 10, bid, lref, line, "")
+                }
+            }
+        }
+        kembalikan
+    }
+    jika k == 30 {
+        pf_lower_expr(cfg, b)
+        buat bid = pf_resolve_binding(cfg, s)
+        jika bid >= 0 {
+            buat parts = daftar_teks_buat()
+            buat nf = daftar_teks_panjang(a)
+            ubah fi = 0
+            selama fi < nf {
+                jika fi > 0 {
+                    daftar_teks_tambah(parts, ".")
+                }
+                daftar_teks_tambah(parts, daftar_teks_ambil(a, fi))
+                fi = fi + 1
+            }
+            buat fpath = daftar_teks_gabung(parts)
+            buat hlid = pf_find_holder_loan(cfg, bid, fpath)
+            buat rhs_kind = daftar_i32_ambil(cfg.ast.node_kind, b)
+            jika hlid >= 0 && (rhs_kind == 10 || rhs_kind == 11) {
+                buat old_limit = daftar_i32_panjang(cfg.holder_loan_binds)
+                buat target = daftar_i32_ambil(cfg.ast.node_a, b)
+                buat owner_bid = pf_extract_place_bind(cfg, target)
+                buat owner_path = pf_extract_place_path(cfg, target)
+                jika owner_bid >= 0 {
+                    ubah loan_kind = 0
+                    jika rhs_kind == 11 {
+                        loan_kind = 1
+                        jika daftar_i32_ambil(cfg.bind_mut, owner_bid) == 0 && daftar_i32_ambil(cfg.bind_loan, owner_bid) < 0 {
+                            pf_err_at(cfg.file_path, line, "VUE-LOAN-003", teks_gabung("vpinm membutuhkan binding mutabel (ubah): ", daftar_teks_ambil(cfg.bind_names, owner_bid)), cfg.err_box)
+                        }
+                    }
+                    pf_end_holder_subtree_loans(cfg, bid, fpath, old_limit, line)
+                    buat parent_loan = daftar_i32_ambil(cfg.bind_loan, owner_bid)
+                    buat holder_scope = daftar_i32_ambil(cfg.bind_scope, bid)
+                    buat new_loan = pf_create_loan(cfg, owner_bid, bid, loan_kind, parent_loan, owner_path, line, holder_scope)
+                    pf_add_holder_loan(cfg, bid, fpath, new_loan)
+                    pf_emit_ins(cfg, 5, bid, new_loan, line, owner_path)
+                    pf_emit_ins(cfg, 3, bid, -1, line, fpath)
+                }
+            } jika tidak {
+                jika hlid >= 0 {
+                    pf_emit_ins(cfg, 8, bid, -2, line, fpath)
+                } jika tidak {
+                    buat old_limit = daftar_i32_panjang(cfg.holder_loan_binds)
+                    ubah old_count = 0
+                    ubah hi = 0
+                    selama hi < old_limit {
+                        jika daftar_i32_ambil(cfg.holder_loan_binds, hi) == bid && pf_is_prefix_dot(fpath, daftar_teks_ambil(cfg.holder_loan_paths, hi)) {
+                            old_count = old_count + 1
+                        }
+                        hi = hi + 1
+                    }
+                    jika old_count > 0 {
+                        buat holder_scope = daftar_i32_ambil(cfg.bind_scope, bid)
+                        ubah local_refs = 0
+                        jika daftar_i32_ambil(cfg.ast.node_kind, b) == 8 {
+                            local_refs = pf_collect_struct_loans(cfg, b, bid, fpath, holder_scope, line)
+                        } jika tidak {
+                            pf_transfer_struct_holder_loans(cfg, b, bid, fpath, line)
+                            local_refs = pf_is_local_ref_expr(cfg, b)
+                        }
+                        pf_end_holder_subtree_loans(cfg, bid, fpath, old_limit, line)
+                        pf_emit_ins(cfg, 3, bid, -1, line, fpath)
+                        pf_emit_ins(cfg, 10, bid, local_refs, line, "")
+                    } jika tidak {
+                        pf_emit_ins(cfg, 3, bid, -1, line, fpath)
+                    }
+                }
+            }
+        }
+        kembalikan
+    }
+    jika k == 31 {
+        pf_lower_expr(cfg, a)
+        buat bid = pf_resolve_binding(cfg, s)
+        jika bid >= 0 {
+            pf_emit_ins(cfg, 8, bid, -1, line, "")
+        }
+        kembalikan
+    }
+    jika k == 32 {
+        buat bid = pf_resolve_binding(cfg, s)
+        jika bid >= 0 {
+            buat lid = daftar_i32_ambil(cfg.bind_loan, bid)
+            jika lid >= 0 {
+                pf_emit_ins(cfg, 6, 1, lid, line, "")
+            } jika tidak {
+                pf_err_at(cfg.file_path, line, "VUE-LOAN-011", teks_gabung("vakh pada binding yang bukan peminjam: ", s), cfg.err_box)
+            }
+        }
+        kembalikan
+    }
+    jika k == 22 {
+        jika a >= 0 {
+            pf_lower_expr(cfg, a)
+            jika cfg.ret_ty >= 1000 {
+                jika pf_is_local_ref_expr(cfg, a) == 1 {
+                    pf_emit_ins(cfg, 9, -1, 1, line, "")
+                } jika tidak {
+                    jika cfg.ret_origin_idx == -2 {
+                        pf_err_at(cfg.file_path, line, "VUE-TYPE-002", "origin rujukan ambigu pada fungsi multi-parameter; gunakan rujukan_dari<param, T>", cfg.err_box)
+                    } jika tidak {
+                        jika cfg.ret_origin_idx == -3 {
+                            pf_err_at(cfg.file_path, line, "VUE-REF-007", "parameter origin rujukan pada signature tidak ditemukan", cfg.err_box)
+                        } jika tidak {
+                            buat expr_orig = pf_expr_origin_param(cfg, a)
+                            jika cfg.ret_origin_idx >= 0 && expr_orig != cfg.ret_origin_idx {
+                                pf_err_at(cfg.file_path, line, "VUE-REF-011", "origin rujukan yang dikembalikan tidak cocok dengan parameter yang dideklarasikan", cfg.err_box)
+                            }
+                        }
+                    }
+                }
+            } jika tidak {
+                jika cfg.ret_ty >= 100 {
+                    buat ak = daftar_i32_ambil(cfg.ast.node_kind, a)
+                    jika ak == 4 {
+                        buat rbid = pf_resolve_binding(cfg, daftar_teks_ambil(cfg.ast.node_s, a))
+                        jika rbid >= 0 {
+                            pf_emit_ins(cfg, 12, rbid, 0, line, "")
+                        }
+                    } jika tidak {
+                        jika pf_is_local_ref_expr(cfg, a) == 1 {
+                            pf_emit_ins(cfg, 9, -1, 1, line, "")
+                        }
+                    }
+                }
+            }
+        }
+        ubah si = daftar_i32_panjang(cfg.scope_marks) - 1
+        selama si >= 0 {
+            jika daftar_i32_ambil(cfg.scope_marks, si) >= 0 {
+                ubah li = daftar_i32_panjang(cfg.loan_owner) - 1
+                buat lmark = daftar_i32_ambil(cfg.scope_loan_marks, si)
+                selama li >= lmark {
+                    jika daftar_i32_ambil(cfg.loan_owner, li) >= 0 {
+                        pf_emit_ins(cfg, 15, si, li, line, "")
+                    }
+                    li = li - 1
+                }
+            }
+            si = si - 1
+        }
+        buat cur = daftar_i32_ambil(cfg.cur_blk, 0)
+        daftar_i32_ubah(cfg.blk_term, cur, 3)
+        pf_add_edge(cfg, cur, 1)
+        kembalikan
+    }
+    jika k == 23 || k == 24 {
+        pf_lower_expr(cfg, a)
+        kembalikan
+    }
+    jika k == 25 {
+        pf_lower_expr(cfg, a)
+        buat entry = daftar_i32_ambil(cfg.cur_blk, 0)
+        buat then_b = pf_new_blk(cfg)
+        buat else_b = pf_new_blk(cfg)
+        buat merge_b = pf_new_blk(cfg)
+        daftar_i32_ubah(cfg.blk_term, entry, 2)
+        pf_add_edge(cfg, entry, then_b)
+        pf_add_edge(cfg, entry, else_b)
+        daftar_i32_ubah(cfg.cur_blk, 0, then_b)
+        buat ts = pf_push_scope_safe(cfg)
+        pf_lower_block(cfg, b, ts)
+        pf_pop_scope_safe(cfg, ts, line)
+        buat then_end = daftar_i32_ambil(cfg.cur_blk, 0)
+        buat then_term = daftar_i32_ambil(cfg.blk_term, then_end)
+        jika then_term == 0 {
+            daftar_i32_ubah(cfg.blk_term, then_end, 1)
+            pf_add_edge(cfg, then_end, merge_b)
+        }
+        daftar_i32_ubah(cfg.cur_blk, 0, else_b)
+        jika c >= 0 {
+            buat es = pf_push_scope_safe(cfg)
+            pf_lower_block(cfg, c, es)
+            pf_pop_scope_safe(cfg, es, line)
+        }
+        buat else_end = daftar_i32_ambil(cfg.cur_blk, 0)
+        buat else_term = daftar_i32_ambil(cfg.blk_term, else_end)
+        jika else_term == 0 {
+            daftar_i32_ubah(cfg.blk_term, else_end, 1)
+            pf_add_edge(cfg, else_end, merge_b)
+        }
+        jika then_term != 0 && else_term != 0 {
+            daftar_i32_ubah(cfg.blk_term, merge_b, 4)
+        }
+        daftar_i32_ubah(cfg.cur_blk, 0, merge_b)
+        kembalikan
+    }
+    jika k == 26 {
+        buat entry = daftar_i32_ambil(cfg.cur_blk, 0)
+        buat cond_b = pf_new_blk(cfg)
+        buat body_b = pf_new_blk(cfg)
+        buat after_b = pf_new_blk(cfg)
+        daftar_i32_ubah(cfg.blk_term, entry, 1)
+        pf_add_edge(cfg, entry, cond_b)
+        daftar_i32_ubah(cfg.cur_blk, 0, cond_b)
+        pf_lower_expr(cfg, a)
+        daftar_i32_ubah(cfg.blk_term, cond_b, 2)
+        pf_add_edge(cfg, cond_b, body_b)
+        pf_add_edge(cfg, cond_b, after_b)
+        daftar_i32_tambah(cfg.loop_cond_blks, cond_b)
+        daftar_i32_tambah(cfg.loop_end_blks, after_b)
+        daftar_i32_tambah(cfg.loop_scope_depths, daftar_i32_panjang(cfg.scope_marks))
+        daftar_i32_ubah(cfg.cur_blk, 0, body_b)
+        buat bs = pf_push_scope_safe(cfg)
+        pf_lower_block(cfg, b, bs)
+        pf_pop_scope_safe(cfg, bs, line)
+        buat body_end = daftar_i32_ambil(cfg.cur_blk, 0)
+        jika daftar_i32_ambil(cfg.blk_term, body_end) == 0 {
+            daftar_i32_ubah(cfg.blk_term, body_end, 1)
+            pf_add_edge(cfg, body_end, cond_b)
+        }
+        buat ld = daftar_i32_panjang(cfg.loop_cond_blks) - 1
+        daftar_i32_ubah(cfg.loop_cond_blks, ld, -1)
+        daftar_i32_ubah(cfg.loop_end_blks, ld, -1)
+        daftar_i32_ubah(cfg.loop_scope_depths, ld, -1)
+        daftar_i32_ubah(cfg.cur_blk, 0, after_b)
+        kembalikan
+    }
+    jika k == 27 || k == 28 {
+        ubah ld = daftar_i32_panjang(cfg.loop_cond_blks) - 1
+        selama ld >= 0 && daftar_i32_ambil(cfg.loop_cond_blks, ld) < 0 {
+            ld = ld - 1
+        }
+        jika ld < 0 {
+            pf_err_at(cfg.file_path, line, "VUE-CFG-002", "hentikan/lanjutkan di luar loop", cfg.err_box)
+            kembalikan
+        }
+        ubah target_b = daftar_i32_ambil(cfg.loop_end_blks, ld)
+        jika k == 28 {
+            target_b = daftar_i32_ambil(cfg.loop_cond_blks, ld)
+        }
+        buat cur = daftar_i32_ambil(cfg.cur_blk, 0)
+        daftar_i32_ubah(cfg.blk_term, cur, 1)
+        pf_add_edge(cfg, cur, target_b)
+        kembalikan
+    }
+    jika k == 29 {
+        pf_lower_expr(cfg, a)
+        kembalikan
+    }
+}
+
+fungsi pf_build_cfg(ast: Ast, fi: i32, err_box: i32) hasil PerifyCfg {
+    buat cur_blk = daftar_i32_buat()
+    daftar_i32_tambah(cur_blk, 0)
+    buat fpath = daftar_teks_ambil(ast.func_files, fi)
+    buat ret_ty = daftar_i32_ambil(ast.func_ret_types, fi)
+    buat cfg = PerifyCfg { ast: ast, func_idx: fi, file_path: fpath, err_box: err_box, bind_names: daftar_teks_buat(), bind_types: daftar_i32_buat(), bind_mut: daftar_i32_buat(), bind_scope: daftar_i32_buat(), bind_loan: daftar_i32_buat(), bind_local_ref: daftar_i32_buat(), bind_origin_param: daftar_i32_buat(), holder_loan_binds: daftar_i32_buat(), holder_loan_paths: daftar_teks_buat(), holder_loan_ids: daftar_i32_buat(), holder_path_binds: daftar_i32_buat(), holder_path_names: daftar_teks_buat(), scope_names: daftar_teks_buat(), scope_ids: daftar_i32_buat(), scope_marks: daftar_i32_buat(), scope_loan_marks: daftar_i32_buat(), loan_owner: daftar_i32_buat(), loan_borrower: daftar_i32_buat(), loan_kind: daftar_i32_buat(), loan_parent: daftar_i32_buat(), loan_path: daftar_teks_buat(), loan_line: daftar_i32_buat(), loan_scope: daftar_i32_buat(), blk_instrs: daftar_i32_buat(), blk_succs: daftar_i32_buat(), blk_preds: daftar_i32_buat(), blk_term: daftar_i32_buat(), ins_kind: daftar_i32_buat(), ins_bind: daftar_i32_buat(), ins_loan: daftar_i32_buat(), ins_line: daftar_i32_buat(), ins_path: daftar_teks_buat(), loop_cond_blks: daftar_i32_buat(), loop_end_blks: daftar_i32_buat(), loop_scope_depths: daftar_i32_buat(), cur_blk: cur_blk, ret_ty: ret_ty, ret_origin_idx: pf_func_ret_origin_idx(ast, fi) }
+    buat _entry = pf_new_blk(cfg)
+    buat _exit = pf_new_blk(cfg)
+    daftar_i32_ubah(cfg.blk_term, 1, 3)
+    buat root_slot = pf_push_scope_safe(cfg)
+    buat pnames = daftar_i32_ambil(ast.func_param_names, fi)
+    buat ptypes = daftar_i32_ambil(ast.func_param_types, fi)
+    buat np = daftar_teks_panjang(pnames)
+    ubah pi = 0
+    selama pi < np {
+        buat pname = daftar_teks_ambil(pnames, pi)
+        buat pty = daftar_i32_ambil(ptypes, pi)
+        buat bid = pf_declare_binding(cfg, pname, pty, 0, root_slot, 1)
+        jika pty >= 1000 {
+            ubah pkind = 0
+            jika pty >= 2000 {
+                pkind = 1
+            }
+            buat lid = pf_create_loan(cfg, -1, bid, pkind, -1, "", 1, root_slot)
+            daftar_i32_ubah(cfg.bind_loan, bid, lid)
+            daftar_i32_ubah(cfg.bind_origin_param, bid, pi)
+            pf_emit_ins(cfg, 5, bid, lid, 1, "")
+        }
+        pi = pi + 1
+    }
+    buat body = daftar_i32_ambil(ast.func_bodies, fi)
+    pf_lower_block(cfg, body, root_slot)
+    pf_pop_scope_safe(cfg, root_slot, 1)
+    buat end_b = daftar_i32_ambil(cfg.cur_blk, 0)
+    jika daftar_i32_ambil(cfg.blk_term, end_b) == 0 {
+        daftar_i32_ubah(cfg.blk_term, end_b, 3)
+        pf_add_edge(cfg, end_b, 1)
+    }
+    kembalikan cfg
+}
+
+fungsi pf_compute_reachable(cfg: PerifyCfg) hasil i32 {
+    buat nb = daftar_i32_panjang(cfg.blk_instrs)
+    buat reach = daftar_i32_buat()
+    ubah i = 0
+    selama i < nb {
+        daftar_i32_tambah(reach, 0)
+        i = i + 1
+    }
+    buat queue = daftar_i32_buat()
+    daftar_i32_tambah(queue, 0)
+    daftar_i32_ubah(reach, 0, 1)
+    ubah head = 0
+    selama head < daftar_i32_panjang(queue) {
+        buat b = daftar_i32_ambil(queue, head)
+        head = head + 1
+        buat succs = daftar_i32_ambil(cfg.blk_succs, b)
+        buat ns = daftar_i32_panjang(succs)
+        ubah si = 0
+        selama si < ns {
+            buat nxt = daftar_i32_ambil(succs, si)
+            jika daftar_i32_ambil(reach, nxt) == 0 {
+                daftar_i32_ubah(reach, nxt, 1)
+                daftar_i32_tambah(queue, nxt)
+            }
+            si = si + 1
+        }
+    }
+    kembalikan reach
+}
+
+fungsi pf_verify_cfg(cfg: PerifyCfg, reach: i32) hasil bool {
+    buat nb = daftar_i32_panjang(cfg.blk_instrs)
+    ubah b = 0
+    selama b < nb {
+        jika daftar_i32_ambil(reach, b) == 1 && b != 1 {
+            jika daftar_i32_ambil(cfg.blk_term, b) == 0 {
+                pf_err_at(cfg.file_path, 1, "VUE-CFG-012", "block CFG aktif tidak memiliki terminator", cfg.err_box)
+                kembalikan salah
+            }
+        }
+        b = b + 1
+    }
+    kembalikan benar
+}

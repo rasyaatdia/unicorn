@@ -1,10 +1,9 @@
 //! Pipeline semantik, Perify, IR, optimasi, dan backend native LLVM.
-use std::collections::HashMap;
-#[cfg(not(feature = "strict-hir"))]
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 pub mod hir;
 mod llvm_hir;
 mod perify;
+pub mod reference;
 pub use hir::{
     BindingId, HirBinding, HirBlock, HirExpr, HirExprKind, HirFunction, HirLoanId, HirModule,
     HirStmt, HirStmtKind, NodeId,
@@ -14,7 +13,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_TEMP_FILE: AtomicU64 = AtomicU64::new(0);
-use vie_syntax::{BinaryOp, Expr, Function, Program, Stmt, Type, UnaryOp};
+use vie_syntax::{BinaryOp, Expr, Function, Program, Stmt, StructDecl, Type, UnaryOp};
 
 #[derive(Clone, Debug)]
 pub struct Diagnostic {
@@ -86,6 +85,7 @@ pub fn perify_shadow(program: &Program) -> Result<PerifyShadowReport, Diagnostic
     let sigs = signatures(program)?;
     let hir = hir::lower(program, &sigs)?;
     hir::verify(&hir)?;
+    let reference_origins = hir::hir_call_reference_origins(&hir.functions, &hir.structs)?;
     let mut report = PerifyShadowReport {
         functions: program.functions.len(),
         ..Default::default()
@@ -96,7 +96,13 @@ pub fn perify_shadow(program: &Program) -> Result<PerifyShadowReport, Diagnostic
             .iter()
             .find(|function| function.name == source.name)
             .expect("HIR memiliki fungsi yang sama");
-        let (ast, hir_result) = perify::compare_ast_hir(source, lowered);
+        let (ast, hir_result) = perify::compare_ast_hir_with_layout_and_origins(
+            source,
+            lowered,
+            &program.structs,
+            &sigs,
+            &reference_origins,
+        );
         report.ast_accepted += usize::from(ast.accepted);
         report.hir_accepted += usize::from(hir_result.accepted);
         if ast.accepted != hir_result.accepted {
@@ -216,7 +222,9 @@ fn signatures(p: &Program) -> Result<HashMap<String, Signature>, Diagnostic> {
 
 #[cfg(not(feature = "strict-hir"))]
 pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
+    validate_structs(&p.structs)?;
     let sigs = signatures(p)?;
+    validate_signature_types(p, &p.structs)?;
     let mut ir = Vec::new();
     for f in &p.functions {
         let mut env = HashMap::new();
@@ -233,7 +241,15 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
             }
         }
         let mut nama_scope = env.keys().cloned().collect::<HashSet<_>>();
-        check_block(&f.body, &mut env, &sigs, &f.result, 0, &mut nama_scope)?;
+        check_block(
+            &f.body,
+            &mut env,
+            &sigs,
+            &p.structs,
+            &f.result,
+            0,
+            &mut nama_scope,
+        )?;
         if f.result != Type::Void && !block_returns(&f.body) {
             return Err(diag(
                 "VUE-SEM-011",
@@ -250,14 +266,9 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
     hir::verify(&hir)?;
     // Shadow mode: AST tetap menjadi keputusan produksi, sementara HIR dianalisis
     // langsung dan trace keduanya tersedia melalui `perify_shadow` untuk pengujian.
+    let hir_result = perify::analyze_hir_program(&hir.functions, &hir.structs);
     for source in &p.functions {
-        let hir_function = hir
-            .functions
-            .iter()
-            .find(|candidate| candidate.name == source.name)
-            .expect("lowering mempertahankan nama fungsi");
-        let ast_result = perify::analyze(source);
-        let hir_result = perify::analyze_hir(hir_function);
+        let ast_result = perify::analyze_with_layout(source, &p.structs, &sigs);
         // Hasil HIR direkam untuk pemeriksaan shadow, sementara AST tetap menjadi
         // keputusan produksi sampai oracle differential memenuhi kriteria migrasi.
         let _shadow_decision = (ast_result.is_ok(), hir_result.as_ref().map(|_| ()).is_ok());
@@ -286,6 +297,7 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
 /// analysis, Perify, verifikasi, folding, dan codegen berjalan pada HIR.
 #[cfg(feature = "strict-hir")]
 pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
+    validate_structs(&p.structs)?;
     if let Some(function) = p.functions.iter().find(|f| f.name == "pastikan") {
         return Err(diag(
             "VUE-SEM-012",
@@ -332,9 +344,7 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
             main.span,
         ));
     }
-    for function in &hir.functions {
-        perify::analyze_hir(function)?;
-    }
+    perify::analyze_hir_program(&hir.functions, &hir.structs)?;
     for function in &mut hir.functions {
         fold_hir_block(&mut function.body);
     }
@@ -345,8 +355,475 @@ pub fn compile(p: &Program) -> Result<IrModule, Diagnostic> {
     })
 }
 
+fn validate_structs(structs: &[StructDecl]) -> Result<(), Diagnostic> {
+    let mut defs = HashMap::new();
+    for item in structs {
+        if defs.insert(item.name.as_str(), item).is_some() {
+            return Err(diag(
+                "VUE-STRUCT-001",
+                format!("struktur '{}' dideklarasikan lebih dari sekali", item.name),
+                item.span,
+            ));
+        }
+        let mut fields = HashSet::new();
+        for field in &item.fields {
+            if !fields.insert(field.name.as_str()) {
+                return Err(diag(
+                    "VUE-STRUCT-002",
+                    format!(
+                        "field '{}' berulang pada struktur '{}'",
+                        field.name, item.name
+                    ),
+                    field.span,
+                ));
+            }
+            if let Type::Reference { referent, .. } = &field.ty
+                && (**referent == Type::Void || matches!(**referent, Type::Reference { .. }))
+            {
+                return Err(diag(
+                    "VUE-REF-021",
+                    "field reference memerlukan referent langsung non-void dan non-reference",
+                    field.span,
+                ));
+            }
+            if field.ty == Type::Void {
+                return Err(diag(
+                    "VUE-STRUCT-003",
+                    "field void tidak didukung",
+                    field.span,
+                ));
+            }
+        }
+    }
+    for item in structs {
+        for field in &item.fields {
+            let struct_type = match &field.ty {
+                Type::Struct(name) => Some(name),
+                Type::Reference { referent, .. } => match referent.as_ref() {
+                    Type::Struct(name) => Some(name),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(name) = struct_type
+                && !defs.contains_key(name.as_str())
+            {
+                return Err(diag(
+                    "VUE-STRUCT-004",
+                    format!("tipe struktur '{name}' tidak dikenal"),
+                    field.span,
+                ));
+            }
+        }
+    }
+    fn cycle(
+        name: &str,
+        defs: &HashMap<&str, &StructDecl>,
+        active: &mut HashSet<String>,
+        done: &mut HashSet<String>,
+    ) -> bool {
+        if done.contains(name) {
+            return false;
+        }
+        if !active.insert(name.to_owned()) {
+            return true;
+        }
+        if let Some(item) = defs.get(name) {
+            for field in &item.fields {
+                if let Type::Struct(dep) = &field.ty
+                    && cycle(dep, defs, active, done)
+                {
+                    return true;
+                }
+            }
+        }
+        active.remove(name);
+        done.insert(name.to_owned());
+        false
+    }
+    let (mut active, mut done) = (HashSet::new(), HashSet::new());
+    for name in defs.keys() {
+        if cycle(name, &defs, &mut active, &mut done) {
+            let item = defs[name];
+            return Err(diag(
+                "VUE-STRUCT-005",
+                format!("field struktur membentuk siklus berukuran tak terbatas di '{name}'"),
+                item.span,
+            ));
+        }
+    }
+    Ok(())
+}
+pub(crate) fn contains_stored_reference(ty: &Type, structs: &[StructDecl]) -> bool {
+    match ty {
+        Type::Struct(name) => structs
+            .iter()
+            .find(|item| item.name == *name)
+            .is_some_and(|item| {
+                item.fields.iter().any(|field| {
+                    matches!(field.ty, Type::Reference { .. })
+                        || contains_stored_reference(&field.ty, structs)
+                })
+            }),
+        _ => false,
+    }
+}
+
+#[cfg(not(feature = "strict-hir"))]
+#[allow(clippy::enum_variant_names)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AstProv {
+    NonRef,
+    ParamRef,
+    LocalRef,
+}
+
+#[cfg(not(feature = "strict-hir"))]
+fn ast_expr_provenance(
+    expr: &Expr,
+    structs: &[StructDecl],
+    scopes: &[HashMap<String, AstProv>],
+) -> AstProv {
+    fn lookup_prov(scopes: &[HashMap<String, AstProv>], name: &str) -> AstProv {
+        scopes
+            .iter()
+            .rev()
+            .find_map(|s| s.get(name).copied())
+            .unwrap_or(AstProv::NonRef)
+    }
+    fn deref_root_is_param(expr: &Expr, scopes: &[HashMap<String, AstProv>]) -> bool {
+        match expr {
+            Expr::Unary {
+                op: vie_syntax::UnaryOp::Deref,
+                value,
+                ..
+            } => ast_expr_provenance(value, &[], scopes) == AstProv::ParamRef,
+            Expr::Field { value, .. } => deref_root_is_param(value, scopes),
+            _ => false,
+        }
+    }
+    match expr {
+        Expr::Name(name, _) => lookup_prov(scopes, name),
+        Expr::Move { value, .. } | Expr::Field { value, .. } => {
+            ast_expr_provenance(value, structs, scopes)
+        }
+        Expr::Borrow { value, .. } => {
+            if deref_root_is_param(value, scopes) {
+                AstProv::ParamRef
+            } else {
+                AstProv::LocalRef
+            }
+        }
+        Expr::Struct { name, fields, .. } => {
+            let Some(decl) = structs.iter().find(|s| s.name == *name) else {
+                return AstProv::LocalRef;
+            };
+            let mut has_ref = false;
+            for (field_name, field_expr) in fields {
+                let Some(field) = decl.fields.iter().find(|f| f.name == *field_name) else {
+                    return AstProv::LocalRef;
+                };
+                if matches!(field.ty, Type::Reference { .. })
+                    || contains_stored_reference(&field.ty, structs)
+                {
+                    has_ref = true;
+                    if ast_expr_provenance(field_expr, structs, scopes) != AstProv::ParamRef {
+                        return AstProv::LocalRef;
+                    }
+                }
+            }
+            if has_ref {
+                AstProv::ParamRef
+            } else {
+                AstProv::NonRef
+            }
+        }
+        Expr::Call(_, args, _) => {
+            let mut has_param_ref = false;
+            for arg in args {
+                match ast_expr_provenance(arg, structs, scopes) {
+                    AstProv::LocalRef => return AstProv::LocalRef,
+                    AstProv::ParamRef => has_param_ref = true,
+                    AstProv::NonRef => {}
+                }
+            }
+            if has_param_ref {
+                AstProv::ParamRef
+            } else {
+                AstProv::NonRef
+            }
+        }
+        _ => AstProv::NonRef,
+    }
+}
+
+#[cfg(not(feature = "strict-hir"))]
+fn validate_ast_struct_return_origins(
+    function: &Function,
+    structs: &[StructDecl],
+) -> Result<(), Diagnostic> {
+    if !contains_stored_reference(&function.result, structs) {
+        return Ok(());
+    }
+    let has_ref_param = function.params.iter().any(|p| {
+        matches!(p.ty, Type::Reference { .. }) || contains_stored_reference(&p.ty, structs)
+    });
+    if !has_ref_param {
+        return Err(diag(
+            "VUE-REF-025",
+            "Struct yang menyimpan reference tidak boleh dikembalikan tanpa parameter origin",
+            function.span,
+        ));
+    }
+    let mut scopes = vec![HashMap::new()];
+    for param in &function.params {
+        let prov = if matches!(param.ty, Type::Reference { .. })
+            || contains_stored_reference(&param.ty, structs)
+        {
+            AstProv::ParamRef
+        } else {
+            AstProv::NonRef
+        };
+        scopes[0].insert(param.name.clone(), prov);
+    }
+    fn join_scopes(left: &mut [HashMap<String, AstProv>], right: &[HashMap<String, AstProv>]) {
+        for (l_scope, r_scope) in left.iter_mut().zip(right.iter()) {
+            for (name, l_prov) in l_scope.iter_mut() {
+                let r_prov = r_scope.get(name).copied().unwrap_or(AstProv::NonRef);
+                if *l_prov != r_prov {
+                    *l_prov = if *l_prov == AstProv::LocalRef || r_prov == AstProv::LocalRef {
+                        AstProv::LocalRef
+                    } else {
+                        AstProv::NonRef
+                    };
+                }
+            }
+        }
+    }
+    fn walk_stmts(
+        stmts: &[Stmt],
+        structs: &[StructDecl],
+        scopes: &mut Vec<HashMap<String, AstProv>>,
+    ) -> Result<(), Diagnostic> {
+        for stmt in stmts {
+            match stmt {
+                Stmt::Let { name, value, .. } => {
+                    let prov = ast_expr_provenance(value, structs, scopes);
+                    scopes.last_mut().unwrap().insert(name.clone(), prov);
+                }
+                Stmt::Assign { name, value, .. } => {
+                    let prov = ast_expr_provenance(value, structs, scopes);
+                    if let Some(slot) = scopes.iter_mut().rev().find_map(|s| s.get_mut(name)) {
+                        *slot = prov;
+                    }
+                }
+                Stmt::Return(Some(expr), span) => {
+                    if ast_expr_provenance(expr, structs, scopes) != AstProv::ParamRef {
+                        return Err(diag(
+                            "VUE-REF-025",
+                            "reference dalam Struct hasil fungsi harus berasal dari parameter, bukan owner lokal",
+                            *span,
+                        ));
+                    }
+                }
+                Stmt::If { yes, no, .. } => {
+                    let mut no_scopes = scopes.clone();
+                    scopes.push(HashMap::new());
+                    walk_stmts(yes, structs, scopes)?;
+                    scopes.pop();
+                    no_scopes.push(HashMap::new());
+                    walk_stmts(no, structs, &mut no_scopes)?;
+                    no_scopes.pop();
+                    join_scopes(scopes, &no_scopes);
+                }
+                Stmt::While { body, .. } => {
+                    let pre_scopes = scopes.clone();
+                    scopes.push(HashMap::new());
+                    walk_stmts(body, structs, scopes)?;
+                    scopes.pop();
+                    join_scopes(scopes, &pre_scopes);
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    walk_stmts(&function.body, structs, &mut scopes)
+}
+
+#[cfg(not(feature = "strict-hir"))]
+fn validate_signature_types(program: &Program, structs: &[StructDecl]) -> Result<(), Diagnostic> {
+    let names: HashSet<_> = structs.iter().map(|s| s.name.as_str()).collect();
+    for function in &program.functions {
+        validate_ast_struct_return_origins(function, structs)?;
+        for param in &function.params {
+            if let Type::Reference {
+                referent, region, ..
+            } = &param.ty
+            {
+                if region.0 < 0x8000_0000
+                    || **referent == Type::Void
+                    || matches!(**referent, Type::Reference { .. })
+                {
+                    return Err(diag(
+                        "VUE-REF-015",
+                        "parameter reference memerlukan region signature reserved dan referent langsung non-void",
+                        param.span,
+                    ));
+                }
+                if let Type::Struct(name) = referent.as_ref()
+                    && !names.contains(name.as_str())
+                {
+                    return Err(diag(
+                        "VUE-STRUCT-004",
+                        format!("tipe struktur referent '{name}' tidak dikenal"),
+                        param.span,
+                    ));
+                }
+            }
+            if param.ty == Type::Void {
+                return Err(diag(
+                    "VUE-TYPE-021",
+                    "parameter fungsi tidak boleh bertipe void",
+                    param.span,
+                ));
+            }
+            if let Type::Struct(name) = &param.ty
+                && !names.contains(name.as_str())
+            {
+                return Err(diag(
+                    "VUE-STRUCT-004",
+                    format!("tipe struktur '{name}' tidak dikenal"),
+                    param.span,
+                ));
+            }
+        }
+        if let Type::Reference {
+            kind,
+            referent,
+            region,
+        } = &function.result
+        {
+            let parameter_types: Vec<_> = function
+                .params
+                .iter()
+                .map(|param| param.ty.clone())
+                .collect();
+            let Some(origin) =
+                crate::reference::resolve_return_origin(&function.result, &parameter_types)
+            else {
+                return Err(diag(
+                    "VUE-REF-018",
+                    "origin hasil reference harus menunjuk tepat satu parameter reference",
+                    function.span,
+                ));
+            };
+            let parameter = &function.params[origin.parameter_index];
+            let Type::Reference {
+                kind: parameter_kind,
+                referent: parameter_referent,
+                region: parameter_region,
+            } = &parameter.ty
+            else {
+                return Err(diag(
+                    "VUE-REF-018",
+                    "origin return bukan parameter reference",
+                    function.span,
+                ));
+            };
+            if region.0 < 0x8000_0000
+                || region != parameter_region
+                || kind != parameter_kind
+                || referent != parameter_referent
+            {
+                return Err(diag(
+                    "VUE-REF-019",
+                    "kind, referent, atau region return tidak cocok dengan parameter origin",
+                    function.span,
+                ));
+            }
+            fn returns_only_origin(body: &[Stmt], name: &str) -> bool {
+                body.iter().all(|statement| match statement {
+                    Stmt::Return(Some(Expr::Name(returned, _)), _) => returned == name,
+                    Stmt::Return(_, _) => false,
+                    Stmt::If { yes, no, .. } => {
+                        returns_only_origin(yes, name) && returns_only_origin(no, name)
+                    }
+                    Stmt::While { body, .. } => returns_only_origin(body, name),
+                    _ => true,
+                })
+            }
+            if !returns_only_origin(&function.body, &parameter.name) {
+                return Err(diag(
+                    "VUE-REF-020",
+                    "setiap jalur harus langsung mengembalikan parameter reference origin yang sama",
+                    function.span,
+                ));
+            }
+        }
+        if let Type::Struct(name) = &function.result
+            && !names.contains(name.as_str())
+        {
+            return Err(diag(
+                "VUE-STRUCT-004",
+                format!("tipe struktur '{name}' tidak dikenal"),
+                function.span,
+            ));
+        }
+    }
+    Ok(())
+}
+#[cfg(not(feature = "strict-hir"))]
+fn struct_field<'a>(
+    ty: &Type,
+    name: &str,
+    structs: &'a [StructDecl],
+    span: vie_syntax::Span,
+) -> Result<&'a vie_syntax::StructField, Diagnostic> {
+    let Type::Struct(struct_name) = ty else {
+        return Err(diag(
+            "VUE-STRUCT-006",
+            format!("field '{name}' diakses pada tipe non-struktur {ty:?}"),
+            span,
+        ));
+    };
+    structs
+        .iter()
+        .find(|s| s.name == *struct_name)
+        .and_then(|s| s.fields.iter().find(|f| f.name == name))
+        .ok_or_else(|| {
+            diag(
+                "VUE-STRUCT-007",
+                format!("field '{name}' tidak ditemukan pada struktur '{struct_name}'"),
+                span,
+            )
+        })
+}
+#[cfg(not(feature = "strict-hir"))]
+fn struct_path_type(
+    mut ty: Type,
+    fields: &[String],
+    structs: &[StructDecl],
+    span: vie_syntax::Span,
+) -> Result<Type, Diagnostic> {
+    for name in fields {
+        ty = struct_field(&ty, name, structs, span)?.ty.clone();
+    }
+    Ok(ty)
+}
 #[cfg(not(feature = "strict-hir"))]
 fn compatible(expr: &Expr, got: &Type, expected: &Type) -> bool {
+    if let Type::Reference { kind, referent, .. } = expected {
+        return match got {
+            Type::Reference {
+                kind: got_kind,
+                referent: got_referent,
+                ..
+            } => got_kind == kind && **got_referent == **referent,
+            _ => matches!(expr, Expr::Borrow { mutable, .. }
+                if **referent == *got && (*kind == vie_syntax::ReferenceKind::Exclusive) == *mutable),
+        };
+    }
     got == expected || (*expected == Type::I64 && matches!(expr, Expr::Int(..)))
 }
 #[cfg(not(feature = "strict-hir"))]
@@ -358,10 +835,20 @@ fn block_returns(body: &[Stmt]) -> bool {
     }
 }
 #[cfg(not(feature = "strict-hir"))]
+fn ast_place_root_name(expression: &Expr) -> Option<&str> {
+    match expression {
+        Expr::Name(name, _) => Some(name),
+        Expr::Field { value, .. } => ast_place_root_name(value),
+        _ => None,
+    }
+}
+
+#[cfg(not(feature = "strict-hir"))]
 fn check_block(
     body: &[Stmt],
     env: &mut HashMap<String, (Type, bool, bool)>,
     sigs: &HashMap<String, Signature>,
+    structs: &[StructDecl],
     ret: &Type,
     loops: u32,
     nama_scope: &mut HashSet<String>,
@@ -380,7 +867,7 @@ fn check_block(
                     value: borrowed,
                     span: borrow_span,
                 } = value
-                    && let Expr::Name(owner, _) = &**borrowed
+                    && let Some(owner) = ast_place_root_name(borrowed)
                     && !env
                         .get(owner)
                         .is_some_and(|(_, mutable, moved)| *mutable && !*moved)
@@ -388,17 +875,33 @@ fn check_block(
                     return Err(diag(
                         "VUE-LOAN-017",
                         format!(
-                            "vpinm memerlukan pemilik yang dapat diubah dan masih hidup: '{owner}'"
+                            "vpinm memerlukan root place yang dapat diubah dan masih hidup: '{owner}'"
                         ),
                         *borrow_span,
                     ));
                 }
-                let vt = expr_type(value, env, sigs)?;
+                let vt = expr_type(value, env, sigs, structs)?;
                 let declared = ty.clone().unwrap_or(vt.clone());
                 if declared == Type::Void {
                     return Err(diag(
                         "VUE-TYPE-017",
                         "binding tidak boleh bertipe void",
+                        *span,
+                    ));
+                }
+                if let (
+                    Type::Reference { kind, referent, .. },
+                    Expr::Borrow {
+                        mutable: borrow_mutable,
+                        ..
+                    },
+                ) = (&declared, value)
+                    && (**referent != vt
+                        || (*kind == vie_syntax::ReferenceKind::Exclusive) != *borrow_mutable)
+                {
+                    return Err(diag(
+                        "VUE-REF-007",
+                        "kind atau referent reference tidak sesuai borrow origin",
                         *span,
                     ));
                 }
@@ -434,18 +937,98 @@ fn check_block(
                         *span,
                     ));
                 }
-                if !mutable {
+                let exclusive_reference = matches!(
+                    ty,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Exclusive,
+                        ..
+                    }
+                );
+                if !mutable && !exclusive_reference {
                     return Err(diag(
                         "VUE-TYPE-002",
                         format!("binding '{name}' immutable; gunakan 'ubah'"),
                         *span,
                     ));
                 }
-                let rhs = expr_type(value, env, sigs)?;
-                if !compatible(value, &rhs, &ty) {
+                let rhs = expr_type(value, env, sigs, structs)?;
+                let expected = match &ty {
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    } => {
+                        return Err(diag(
+                            "VUE-REF-011",
+                            "write melalui shared reference tidak diizinkan",
+                            *span,
+                        ));
+                    }
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Exclusive,
+                        referent,
+                        ..
+                    } => referent.as_ref(),
+                    _ => &ty,
+                };
+                if !compatible(value, &rhs, expected) {
                     return Err(diag(
                         "VUE-TYPE-003",
-                        format!("assignment bertipe {rhs:?}, target bertipe {ty:?}"),
+                        format!("assignment bertipe {rhs:?}, target bertipe {expected:?}"),
+                        *span,
+                    ));
+                }
+            }
+            Stmt::AssignField {
+                root,
+                fields,
+                value,
+                span,
+            } => {
+                let Some((root_ty, mutable, moved)) = env.get(root).cloned() else {
+                    return Err(diag(
+                        "VUE-SEM-006",
+                        format!("nama '{root}' tidak dikenal"),
+                        *span,
+                    ));
+                };
+                if moved {
+                    return Err(diag(
+                        "VUE-PERIFY-001",
+                        format!("penggunaan '{root}' setelah pemindahan kepemilikan"),
+                        *span,
+                    ));
+                }
+                if !mutable {
+                    return Err(diag(
+                        "VUE-TYPE-002",
+                        format!("binding '{root}' immutable; gunakan 'ubah'"),
+                        *span,
+                    ));
+                }
+                let field_ty = struct_path_type(root_ty, fields, structs, *span)?;
+                let expected = match field_ty {
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    } => {
+                        return Err(diag(
+                            "VUE-REF-011",
+                            "write melalui shared reference field tidak diizinkan",
+                            *span,
+                        ));
+                    }
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Exclusive,
+                        referent,
+                        ..
+                    } => *referent,
+                    other => other,
+                };
+                let got = expr_type(value, env, sigs, structs)?;
+                if !compatible(value, &got, &expected) {
+                    return Err(diag(
+                        "VUE-TYPE-003",
+                        format!("field assignment bertipe {got:?}, target bertipe {expected:?}"),
                         *span,
                     ));
                 }
@@ -453,7 +1036,7 @@ fn check_block(
             Stmt::Return(e, sp) => match (e, ret) {
                 (None, Type::Void) => {}
                 (Some(x), r) => {
-                    let t = expr_type(x, env, sigs)?;
+                    let t = expr_type(x, env, sigs, structs)?;
                     if !compatible(x, &t, r) {
                         return Err(diag(
                             "VUE-TYPE-004",
@@ -471,7 +1054,7 @@ fn check_block(
                 }
             },
             Stmt::Print(e, span) | Stmt::PrintErr(e, span) => {
-                let ty = expr_type(e, env, sigs)?;
+                let ty = expr_type(e, env, sigs, structs)?;
                 if !matches!(
                     ty,
                     Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
@@ -504,7 +1087,7 @@ fn check_block(
                     ));
                 }
                 for e in args {
-                    if expr_type(e, env, sigs)? != Type::I32 {
+                    if expr_type(e, env, sigs, structs)? != Type::I32 {
                         return Err(diag(
                             "VUE-TYPE-016",
                             "operasi mtk bootstrap menerima argumen i32",
@@ -519,7 +1102,7 @@ fn check_block(
                 no,
                 span,
             } => {
-                if expr_type(cond, env, sigs)? != Type::Bool {
+                if expr_type(cond, env, sigs, structs)? != Type::Bool {
                     return Err(diag(
                         "VUE-TYPE-006",
                         "kondisi 'jika' harus bertipe bool",
@@ -528,13 +1111,13 @@ fn check_block(
                 }
                 let mut a = env.clone();
                 let mut nama_a = HashSet::new();
-                check_block(yes, &mut a, sigs, ret, loops, &mut nama_a)?;
+                check_block(yes, &mut a, sigs, structs, ret, loops, &mut nama_a)?;
                 let mut b = env.clone();
                 let mut nama_b = HashSet::new();
-                check_block(no, &mut b, sigs, ret, loops, &mut nama_b)?;
+                check_block(no, &mut b, sigs, structs, ret, loops, &mut nama_b)?;
             }
             Stmt::While { cond, body, span } => {
-                if expr_type(cond, env, sigs)? != Type::Bool {
+                if expr_type(cond, env, sigs, structs)? != Type::Bool {
                     return Err(diag(
                         "VUE-TYPE-007",
                         "kondisi 'selama' harus bertipe bool",
@@ -543,7 +1126,7 @@ fn check_block(
                 }
                 let mut e = env.clone();
                 let mut nama_loop = HashSet::new();
-                check_block(body, &mut e, sigs, ret, loops + 1, &mut nama_loop)?
+                check_block(body, &mut e, sigs, structs, ret, loops + 1, &mut nama_loop)?
             }
             Stmt::Break(sp) | Stmt::Continue(sp) => {
                 if loops == 0 {
@@ -564,7 +1147,7 @@ fn check_block(
                 }
             }
             Stmt::Expr(e, _) => {
-                expr_type(e, env, sigs)?;
+                expr_type(e, env, sigs, structs)?;
             }
         }
     }
@@ -575,6 +1158,7 @@ fn expr_type(
     e: &Expr,
     env: &HashMap<String, (Type, bool, bool)>,
     sigs: &HashMap<String, Signature>,
+    structs: &[StructDecl],
 ) -> Result<Type, Diagnostic> {
     Ok(match e {
         Expr::Int(n, _) => {
@@ -605,6 +1189,78 @@ fn expr_type(
             }
             t.clone()
         }
+        Expr::Struct { name, fields, span } => {
+            let decl = structs.iter().find(|s| s.name == *name).ok_or_else(|| {
+                diag(
+                    "VUE-STRUCT-004",
+                    format!("struktur '{name}' tidak dikenal"),
+                    *span,
+                )
+            })?;
+            let mut seen = HashSet::new();
+            for (field_name, value) in fields {
+                if !seen.insert(field_name.as_str()) {
+                    return Err(diag(
+                        "VUE-STRUCT-008",
+                        format!("initializer field '{field_name}' berulang"),
+                        *span,
+                    ));
+                }
+                let field = decl
+                    .fields
+                    .iter()
+                    .find(|f| f.name == *field_name)
+                    .ok_or_else(|| {
+                        diag(
+                            "VUE-STRUCT-007",
+                            format!("field '{field_name}' tidak ditemukan pada struktur '{name}'"),
+                            *span,
+                        )
+                    })?;
+                let got = expr_type(value, env, sigs, structs)?;
+                if matches!(
+                    field.ty,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Exclusive,
+                        ..
+                    }
+                ) && !matches!(
+                    value,
+                    Expr::Borrow { .. } | Expr::Move { .. } | Expr::Call(..)
+                ) {
+                    return Err(diag(
+                        "VUE-REF-022",
+                        "exclusive reference field harus diinisialisasi dari vpinm, vlih, atau hasil call",
+                        *span,
+                    ));
+                }
+                if !compatible(value, &got, &field.ty) {
+                    return Err(diag(
+                        "VUE-TYPE-001",
+                        format!(
+                            "initializer '{}' bertipe {got:?}, field meminta {:?}",
+                            field.name, field.ty
+                        ),
+                        *span,
+                    ));
+                }
+            }
+            if fields.len() != decl.fields.len() {
+                return Err(diag(
+                    "VUE-STRUCT-009",
+                    format!(
+                        "struktur '{name}' memerlukan semua {} field",
+                        decl.fields.len()
+                    ),
+                    *span,
+                ));
+            }
+            Type::Struct(name.clone())
+        }
+        Expr::Field { value, name, span } => {
+            let base = expr_type(value, env, sigs, structs)?;
+            struct_field(&base, name, structs, *span)?.ty.clone()
+        }
         Expr::Call(n, args, sp) => {
             if n == "vout" {
                 if args.len() != 1 {
@@ -614,7 +1270,7 @@ fn expr_type(
                         *sp,
                     ));
                 }
-                let t = expr_type(&args[0], env, sigs)?;
+                let t = expr_type(&args[0], env, sigs, structs)?;
                 if !matches!(
                     t,
                     Type::I32 | Type::I64 | Type::F64 | Type::Bool | Type::Text | Type::Char
@@ -630,7 +1286,7 @@ fn expr_type(
                         *sp,
                     ));
                 }
-                if expr_type(&args[0], env, sigs)? != Type::Bool {
+                if expr_type(&args[0], env, sigs, structs)? != Type::Bool {
                     return Err(diag(
                         "VUE-TYPE-020",
                         "kondisi pastikan harus bertipe bool",
@@ -639,13 +1295,13 @@ fn expr_type(
                 }
                 Type::Void
             } else {
-                let Some(sig) = sigs.get(n) else {
-                    return Err(diag(
-                        "VUE-SEM-009",
-                        format!("fungsi '{n}' tidak dikenal"),
-                        *sp,
-                    ));
-                };
+                let sig = sigs
+                    .get(n)
+                    .cloned()
+                    .or_else(|| builtin_signature(n))
+                    .ok_or_else(|| {
+                        diag("VUE-SEM-009", format!("fungsi '{n}' tidak dikenal"), *sp)
+                    })?;
                 if args.len() != sig.params.len() {
                     return Err(diag(
                         "VUE-TYPE-010",
@@ -654,8 +1310,14 @@ fn expr_type(
                     ));
                 }
                 for (a, t) in args.iter().zip(&sig.params) {
-                    let got = expr_type(a, env, sigs)?;
-                    if !compatible(a, &got, t) {
+                    let got = expr_type(a, env, sigs, structs)?;
+                    let call_compatible = if matches!(t, Type::Reference { .. }) {
+                        matches!(a, Expr::Name(..))
+                            && crate::reference::parameter_compatible(&got, t)
+                    } else {
+                        compatible(a, &got, t)
+                    };
+                    if !call_compatible {
                         return Err(diag(
                             "VUE-TYPE-011",
                             format!("argumen bertipe {got:?}, diminta {t:?}"),
@@ -663,15 +1325,56 @@ fn expr_type(
                         ));
                     }
                 }
-                sig.result.clone()
+                let mut passed_regions = Vec::new();
+                for (arg, parameter) in args.iter().zip(&sig.params) {
+                    if !matches!(parameter, Type::Reference { .. }) {
+                        continue;
+                    }
+                    if let Type::Reference { kind, region, .. } =
+                        expr_type(arg, env, sigs, structs)?
+                    {
+                        passed_regions.push((region, kind));
+                    }
+                }
+                if crate::reference::conflicting_arguments(&passed_regions) {
+                    return Err(diag(
+                        "VUE-REF-016",
+                        "satu loan tidak boleh diteruskan ke parameter yang aliasnya konflik",
+                        *sp,
+                    ));
+                }
+                let mut result = sig.result.clone();
+                if let Some(origin) =
+                    crate::reference::resolve_return_origin(&sig.result, &sig.params)
+                    && let Type::Reference { region, .. } = &mut result
+                    && let Type::Reference {
+                        region: actual_region,
+                        ..
+                    } = expr_type(&args[origin.parameter_index], env, sigs, structs)?
+                {
+                    *region = actual_region;
+                }
+                result
             }
         }
-        Expr::Move { value, .. } | Expr::Borrow { value, .. } => expr_type(value, env, sigs)?,
+        Expr::Move { value, .. } | Expr::Borrow { value, .. } => {
+            expr_type(value, env, sigs, structs)?
+        }
         Expr::Unary { op, value, span } => {
-            let t = expr_type(value, env, sigs)?;
+            let t = expr_type(value, env, sigs, structs)?;
             match op {
                 UnaryOp::Neg if matches!(t, Type::I32 | Type::I64 | Type::F64) => t,
                 UnaryOp::Not if t == Type::Bool => Type::Bool,
+                UnaryOp::Deref => match t {
+                    Type::Reference { referent, .. } => *referent,
+                    _ => {
+                        return Err(diag(
+                            "VUE-REF-009",
+                            "dereference memerlukan reference type",
+                            *span,
+                        ));
+                    }
+                },
                 _ => {
                     return Err(diag(
                         "VUE-TYPE-012",
@@ -687,8 +1390,8 @@ fn expr_type(
             right,
             span,
         } => {
-            let a = expr_type(left, env, sigs)?;
-            let b = expr_type(right, env, sigs)?;
+            let a = expr_type(left, env, sigs, structs)?;
+            let b = expr_type(right, env, sigs, structs)?;
             if a != b {
                 return Err(diag(
                     "VUE-TYPE-013",
@@ -799,6 +1502,7 @@ fn fold_hir_block(block: &mut HirBlock) {
         match &mut stmt.kind {
             HirStmtKind::Let { value, .. }
             | HirStmtKind::Assign { value, .. }
+            | HirStmtKind::AssignField { value, .. }
             | HirStmtKind::Print(value)
             | HirStmtKind::PrintErr(value)
             | HirStmtKind::Expr(value) => fold_hir_expr(value),
@@ -870,6 +1574,12 @@ fn fold_hir_expr(expr: &mut HirExpr) {
                 fold_hir_expr(arg);
             }
         }
+        HirExprKind::Construct { fields, .. } => {
+            for (_, value) in fields {
+                fold_hir_expr(value);
+            }
+        }
+        HirExprKind::Field { value, .. } => fold_hir_expr(value),
         HirExprKind::Binary { op, left, right } => {
             fold_hir_expr(left);
             fold_hir_expr(right);
@@ -982,6 +1692,694 @@ newline:
 }
 "#;
 
+pub(crate) fn builtin_signature(name: &str) -> Option<Signature> {
+    let sig = |params: Vec<Type>, result: Type| Some(Signature { params, result });
+    match name {
+        "vfin" => sig(vec![Type::Text], Type::Text),
+        "vfout" | "vferr" => sig(vec![Type::Text, Type::Text], Type::Bool),
+        "vin" => sig(vec![], Type::Text),
+        "teks_panjang" => sig(vec![Type::Text], Type::I32),
+        "teks_byte" => sig(vec![Type::Text, Type::I32], Type::I32),
+        "teks_sama" => sig(vec![Type::Text, Type::Text], Type::Bool),
+        "teks_gabung" => sig(vec![Type::Text, Type::Text], Type::Text),
+        "teks_potong" => sig(vec![Type::Text, Type::I32, Type::I32], Type::Text),
+        "i32_ke_teks" => sig(vec![Type::I32], Type::Text),
+        "teks_ke_i32" => sig(vec![Type::Text], Type::I32),
+        "byte_ke_teks" => sig(vec![Type::I32], Type::Text),
+        "vexit" => sig(vec![Type::I32], Type::Void),
+        "vexec" => sig(vec![Type::Text], Type::I32),
+        "varg_jumlah" => sig(vec![], Type::I32),
+        "varg" => sig(vec![Type::I32], Type::Text),
+        "daftar_i32_buat" => sig(vec![], Type::I32),
+        "daftar_i32_tambah" => sig(vec![Type::I32, Type::I32], Type::Void),
+        "daftar_i32_ambil" => sig(vec![Type::I32, Type::I32], Type::I32),
+        "daftar_i32_ubah" => sig(vec![Type::I32, Type::I32, Type::I32], Type::Void),
+        "daftar_i32_panjang" => sig(vec![Type::I32], Type::I32),
+        "daftar_teks_buat" => sig(vec![], Type::I32),
+        "daftar_teks_tambah" => sig(vec![Type::I32, Type::Text], Type::Void),
+        "daftar_teks_ambil" => sig(vec![Type::I32, Type::I32], Type::Text),
+        "daftar_teks_ubah" => sig(vec![Type::I32, Type::I32, Type::Text], Type::Void),
+        "daftar_teks_panjang" => sig(vec![Type::I32], Type::I32),
+        "daftar_teks_gabung" => sig(vec![Type::I32], Type::Text),
+        _ => None,
+    }
+}
+
+pub(crate) fn hir_uses_runtime_builtins(m: &hir::HirModule) -> (bool, bool) {
+    fn walk_expr(e: &hir::HirExpr, b: &mut bool, a: &mut bool) {
+        match &e.kind {
+            hir::HirExprKind::Call { name, args } => {
+                if builtin_signature(name).is_some() {
+                    *b = true;
+                }
+                if matches!(name.as_str(), "varg" | "varg_jumlah") {
+                    *a = true;
+                }
+                for arg in args {
+                    walk_expr(arg, b, a);
+                }
+            }
+            hir::HirExprKind::Unary { value, .. }
+            | hir::HirExprKind::Deref(value)
+            | hir::HirExprKind::Move(value)
+            | hir::HirExprKind::Field { value, .. }
+            | hir::HirExprKind::Borrow { value, .. } => walk_expr(value, b, a),
+            hir::HirExprKind::Binary { left, right, .. } => {
+                walk_expr(left, b, a);
+                walk_expr(right, b, a);
+            }
+            hir::HirExprKind::Construct { fields, .. } => {
+                for (_, f) in fields {
+                    walk_expr(f, b, a);
+                }
+            }
+            _ => {}
+        }
+    }
+    fn walk_block(block: &hir::HirBlock, b: &mut bool, a: &mut bool) {
+        for s in &block.statements {
+            match &s.kind {
+                hir::HirStmtKind::Let { value, .. }
+                | hir::HirStmtKind::Assign { value, .. }
+                | hir::HirStmtKind::AssignField { value, .. }
+                | hir::HirStmtKind::Print(value)
+                | hir::HirStmtKind::PrintErr(value)
+                | hir::HirStmtKind::Expr(value) => walk_expr(value, b, a),
+                hir::HirStmtKind::Return(Some(value)) => walk_expr(value, b, a),
+                hir::HirStmtKind::If { cond, yes, no } => {
+                    walk_expr(cond, b, a);
+                    walk_block(yes, b, a);
+                    walk_block(no, b, a);
+                }
+                hir::HirStmtKind::Loop { cond, body } => {
+                    walk_expr(cond, b, a);
+                    walk_block(body, b, a);
+                }
+                hir::HirStmtKind::LibraryCall { args, .. } => {
+                    for arg in args {
+                        walk_expr(arg, b, a);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let (mut builtins, mut argv) = (false, false);
+    for f in &m.functions {
+        walk_block(&f.body, &mut builtins, &mut argv);
+    }
+    (builtins, argv)
+}
+
+pub(crate) const RUNTIME_PREAMBLE: &str = r#"
+@.mode_rb = private unnamed_addr constant [3 x i8] c"rb\00"
+@.mode_wb = private unnamed_addr constant [3 x i8] c"wb\00"
+@.mode_ab = private unnamed_addr constant [3 x i8] c"ab\00"
+@.empty_str = private unnamed_addr constant [1 x i8] c"\00"
+@.fmt_d = private unnamed_addr constant [3 x i8] c"%d\00"
+@vie_argc = internal global i32 0
+@vie_argv = internal global ptr null
+declare ptr @fopen(ptr, ptr)
+declare i32 @fclose(ptr)
+declare i64 @fread(ptr, i64, i64, ptr)
+declare i64 @fwrite(ptr, i64, i64, ptr)
+declare i32 @fseek(ptr, i64, i32)
+declare i64 @ftell(ptr)
+declare i64 @read(i32, ptr, i64)
+declare ptr @malloc(i64)
+declare ptr @realloc(ptr, i64)
+declare ptr @memcpy(ptr, ptr, i64)
+declare i64 @strlen(ptr)
+declare i32 @strcmp(ptr, ptr)
+declare i32 @snprintf(ptr, i64, ptr, ...)
+declare i32 @atoi(ptr)
+declare i32 @system(ptr)
+declare void @exit(i32)
+
+define internal i32 @vie_teks_panjang(ptr %s) {
+  %len = call i64 @strlen(ptr %s)
+  %res = trunc i64 %len to i32
+  ret i32 %res
+}
+
+define internal i32 @vie_teks_byte(ptr %s, i32 %idx) {
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %oob, label %chk
+chk:
+  %len = call i64 @strlen(ptr %s)
+  %idx64 = sext i32 %idx to i64
+  %ge = icmp uge i64 %idx64, %len
+  br i1 %ge, label %oob, label %ok
+ok:
+  %p = getelementptr inbounds i8, ptr %s, i64 %idx64
+  %b = load i8, ptr %p
+  %res = zext i8 %b to i32
+  ret i32 %res
+oob:
+  ret i32 -1
+}
+
+define internal i1 @vie_teks_sama(ptr %a, ptr %b) {
+  %c = call i32 @strcmp(ptr %a, ptr %b)
+  %eq = icmp eq i32 %c, 0
+  ret i1 %eq
+}
+
+define internal ptr @vie_teks_gabung(ptr %a, ptr %b) {
+  %la = call i64 @strlen(ptr %a)
+  %lb = call i64 @strlen(ptr %b)
+  %tot = add i64 %la, %lb
+  %sz = add i64 %tot, 1
+  %buf = call ptr @malloc(i64 %sz)
+  call ptr @memcpy(ptr %buf, ptr %a, i64 %la)
+  %dst2 = getelementptr inbounds i8, ptr %buf, i64 %la
+  call ptr @memcpy(ptr %dst2, ptr %b, i64 %lb)
+  %end = getelementptr inbounds i8, ptr %buf, i64 %tot
+  store i8 0, ptr %end
+  ret ptr %buf
+}
+
+define internal ptr @vie_teks_potong(ptr %s, i32 %start, i32 %len) {
+  %slen = call i64 @strlen(ptr %s)
+  %s0 = icmp slt i32 %start, 0
+  %st32 = select i1 %s0, i32 0, i32 %start
+  %st64 = sext i32 %st32 to i64
+  %past = icmp uge i64 %st64, %slen
+  br i1 %past, label %empty, label %calc
+empty:
+  ret ptr @.empty_str
+calc:
+  %rem = sub i64 %slen, %st64
+  %l0 = icmp slt i32 %len, 0
+  %l32 = select i1 %l0, i32 0, i32 %len
+  %l64 = sext i32 %l32 to i64
+  %over = icmp ugt i64 %l64, %rem
+  %take = select i1 %over, i64 %rem, i64 %l64
+  %sz = add i64 %take, 1
+  %buf = call ptr @malloc(i64 %sz)
+  %src = getelementptr inbounds i8, ptr %s, i64 %st64
+  call ptr @memcpy(ptr %buf, ptr %src, i64 %take)
+  %end = getelementptr inbounds i8, ptr %buf, i64 %take
+  store i8 0, ptr %end
+  ret ptr %buf
+}
+
+define internal ptr @vie_i32_ke_teks(i32 %n) {
+  %buf = call ptr @malloc(i64 16)
+  call i32 (ptr, i64, ptr, ...) @snprintf(ptr %buf, i64 16, ptr @.fmt_d, i32 %n)
+  ret ptr %buf
+}
+
+define internal i32 @vie_teks_ke_i32(ptr %s) {
+  %n = call i32 @atoi(ptr %s)
+  ret i32 %n
+}
+
+define internal ptr @vie_byte_ke_teks(i32 %b) {
+  %buf = call ptr @malloc(i64 2)
+  %c = trunc i32 %b to i8
+  store i8 %c, ptr %buf
+  %p1 = getelementptr inbounds i8, ptr %buf, i64 1
+  store i8 0, ptr %p1
+  ret ptr %buf
+}
+
+define internal ptr @vie_vfin(ptr %path) {
+  %f = call ptr @fopen(ptr %path, ptr @.mode_rb)
+  %null = icmp eq ptr %f, null
+  br i1 %null, label %fail, label %seek
+seek:
+  call i32 @fseek(ptr %f, i64 0, i32 2)
+  %sz = call i64 @ftell(ptr %f)
+  call i32 @fseek(ptr %f, i64 0, i32 0)
+  %neg = icmp slt i64 %sz, 0
+  br i1 %neg, label %close_fail, label %read_body
+read_body:
+  %alloc = add i64 %sz, 1
+  %buf = call ptr @malloc(i64 %alloc)
+  %got = call i64 @fread(ptr %buf, i64 1, i64 %sz, ptr %f)
+  %end = getelementptr inbounds i8, ptr %buf, i64 %got
+  store i8 0, ptr %end
+  call i32 @fclose(ptr %f)
+  ret ptr %buf
+close_fail:
+  call i32 @fclose(ptr %f)
+  br label %fail
+fail:
+  ret ptr @.empty_str
+}
+
+define internal i1 @vie_file_write_mode(ptr %path, ptr %data, ptr %mode) {
+  %f = call ptr @fopen(ptr %path, ptr %mode)
+  %null = icmp eq ptr %f, null
+  br i1 %null, label %fail, label %write_body
+write_body:
+  %len = call i64 @strlen(ptr %data)
+  call i64 @fwrite(ptr %data, i64 1, i64 %len, ptr %f)
+  call i32 @fclose(ptr %f)
+  ret i1 1
+fail:
+  ret i1 0
+}
+
+define internal i1 @vie_vfout(ptr %path, ptr %data) {
+  %ok = call i1 @vie_file_write_mode(ptr %path, ptr %data, ptr @.mode_wb)
+  ret i1 %ok
+}
+
+define internal i1 @vie_vferr(ptr %path, ptr %data) {
+  %ok = call i1 @vie_file_write_mode(ptr %path, ptr %data, ptr @.mode_ab)
+  ret i1 %ok
+}
+
+define internal ptr @vie_vin() {
+  %buf = call ptr @malloc(i64 4096)
+  %i_slot = alloca i64
+  store i64 0, ptr %i_slot
+  br label %loop
+loop:
+  %i = load i64, ptr %i_slot
+  %full = icmp uge i64 %i, 4095
+  br i1 %full, label %done, label %read_ch
+read_ch:
+  %dst = getelementptr inbounds i8, ptr %buf, i64 %i
+  %n = call i64 @read(i32 0, ptr %dst, i64 1)
+  %eof = icmp sle i64 %n, 0
+  br i1 %eof, label %done, label %check_nl
+check_nl:
+  %ch = load i8, ptr %dst
+  %is_nl = icmp eq i8 %ch, 10
+  br i1 %is_nl, label %strip_cr, label %next
+next:
+  %ni = add i64 %i, 1
+  store i64 %ni, ptr %i_slot
+  br label %loop
+strip_cr:
+  %has_prev = icmp ugt i64 %i, 0
+  br i1 %has_prev, label %chk_cr, label %done
+chk_cr:
+  %prev_idx = sub i64 %i, 1
+  %prev_p = getelementptr inbounds i8, ptr %buf, i64 %prev_idx
+  %prev_ch = load i8, ptr %prev_p
+  %is_cr = icmp eq i8 %prev_ch, 13
+  br i1 %is_cr, label %dec_cr, label %done
+dec_cr:
+  store i64 %prev_idx, ptr %i_slot
+  br label %done
+done:
+  %final_i = load i64, ptr %i_slot
+  %end = getelementptr inbounds i8, ptr %buf, i64 %final_i
+  store i8 0, ptr %end
+  ret ptr %buf
+}
+
+define internal void @vie_vexit(i32 %code) {
+  call void @exit(i32 %code)
+  unreachable
+}
+
+define internal i32 @vie_vexec(ptr %cmd) {
+  %rc = call i32 @system(ptr %cmd)
+  ret i32 %rc
+}
+
+define internal i32 @vie_varg_jumlah() {
+  %c = load i32, ptr @vie_argc
+  ret i32 %c
+}
+
+define internal ptr @vie_varg(i32 %idx) {
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %empty, label %chk
+chk:
+  %c = load i32, ptr @vie_argc
+  %ge = icmp sge i32 %idx, %c
+  br i1 %ge, label %empty, label %ok
+ok:
+  %argv = load ptr, ptr @vie_argv
+  %idx64 = sext i32 %idx to i64
+  %slot = getelementptr inbounds ptr, ptr %argv, i64 %idx64
+  %s = load ptr, ptr %slot
+  ret ptr %s
+empty:
+  ret ptr @.empty_str
+}
+
+%vie.list = type { i32, i32, ptr }
+@vie_lists_i32 = internal global ptr null
+@vie_lists_i32_len = internal global i32 0
+@vie_lists_i32_cap = internal global i32 0
+@vie_lists_teks = internal global ptr null
+@vie_lists_teks_len = internal global i32 0
+@vie_lists_teks_cap = internal global i32 0
+
+define internal i32 @vie_daftar_i32_buat() {
+  %hdr = call ptr @malloc(i64 24)
+  %data = call ptr @malloc(i64 64)
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %p_cap = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 1
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  store i32 0, ptr %p_len
+  store i32 16, ptr %p_cap
+  store ptr %data, ptr %p_data
+  %tlen = load i32, ptr @vie_lists_i32_len
+  %tcap = load i32, ptr @vie_lists_i32_cap
+  %full = icmp eq i32 %tlen, %tcap
+  br i1 %full, label %grow, label %insert
+grow:
+  %is_z = icmp eq i32 %tcap, 0
+  %tcap2 = mul i32 %tcap, 2
+  %ncap = select i1 %is_z, i32 16, i32 %tcap2
+  %ncap64 = sext i32 %ncap to i64
+  %bytes = mul i64 %ncap64, 8
+  %old_tbl = load ptr, ptr @vie_lists_i32
+  %new_tbl = call ptr @realloc(ptr %old_tbl, i64 %bytes)
+  store ptr %new_tbl, ptr @vie_lists_i32
+  store i32 %ncap, ptr @vie_lists_i32_cap
+  br label %insert
+insert:
+  %tbl = load ptr, ptr @vie_lists_i32
+  %idx64 = sext i32 %tlen to i64
+  %slot = getelementptr inbounds ptr, ptr %tbl, i64 %idx64
+  store ptr %hdr, ptr %slot
+  %nlen = add i32 %tlen, 1
+  store i32 %nlen, ptr @vie_lists_i32_len
+  ret i32 %tlen
+}
+
+define internal ptr @vie_daftar_i32_hdr(i32 %id) {
+  %neg = icmp slt i32 %id, 0
+  br i1 %neg, label %bad, label %chk
+chk:
+  %tlen = load i32, ptr @vie_lists_i32_len
+  %ge = icmp sge i32 %id, %tlen
+  br i1 %ge, label %bad, label %ok
+ok:
+  %tbl = load ptr, ptr @vie_lists_i32
+  %idx64 = sext i32 %id to i64
+  %slot = getelementptr inbounds ptr, ptr %tbl, i64 %idx64
+  %hdr = load ptr, ptr %slot
+  ret ptr %hdr
+bad:
+  ret ptr null
+}
+
+define internal void @vie_daftar_i32_tambah(i32 %id, i32 %val) {
+  %hdr = call ptr @vie_daftar_i32_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %done, label %body
+body:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %p_cap = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 1
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %len = load i32, ptr %p_len
+  %cap = load i32, ptr %p_cap
+  %full = icmp eq i32 %len, %cap
+  br i1 %full, label %grow, label %push
+grow:
+  %ncap = mul i32 %cap, 2
+  %ncap64 = sext i32 %ncap to i64
+  %bytes = mul i64 %ncap64, 4
+  %old_d = load ptr, ptr %p_data
+  %new_d = call ptr @realloc(ptr %old_d, i64 %bytes)
+  store ptr %new_d, ptr %p_data
+  store i32 %ncap, ptr %p_cap
+  br label %push
+push:
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %len to i64
+  %slot = getelementptr inbounds i32, ptr %data, i64 %idx64
+  store i32 %val, ptr %slot
+  %nlen = add i32 %len, 1
+  store i32 %nlen, ptr %p_len
+  br label %done
+done:
+  ret void
+}
+
+define internal i32 @vie_daftar_i32_ambil(i32 %id, i32 %idx) {
+  %hdr = call ptr @vie_daftar_i32_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %oob, label %chk
+chk:
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %oob, label %chk2
+chk2:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  %ge = icmp sge i32 %idx, %len
+  br i1 %ge, label %oob, label %ok
+ok:
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %idx to i64
+  %slot = getelementptr inbounds i32, ptr %data, i64 %idx64
+  %val = load i32, ptr %slot
+  ret i32 %val
+oob:
+  ret i32 0
+}
+
+define internal void @vie_daftar_i32_ubah(i32 %id, i32 %idx, i32 %val) {
+  %hdr = call ptr @vie_daftar_i32_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %done, label %chk
+chk:
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %done, label %chk2
+chk2:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  %ge = icmp sge i32 %idx, %len
+  br i1 %ge, label %done, label %ok
+ok:
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %idx to i64
+  %slot = getelementptr inbounds i32, ptr %data, i64 %idx64
+  store i32 %val, ptr %slot
+  br label %done
+done:
+  ret void
+}
+
+define internal i32 @vie_daftar_i32_panjang(i32 %id) {
+  %hdr = call ptr @vie_daftar_i32_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %oob, label %ok
+ok:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  ret i32 %len
+oob:
+  ret i32 0
+}
+
+define internal i32 @vie_daftar_teks_buat() {
+  %hdr = call ptr @malloc(i64 24)
+  %data = call ptr @malloc(i64 128)
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %p_cap = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 1
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  store i32 0, ptr %p_len
+  store i32 16, ptr %p_cap
+  store ptr %data, ptr %p_data
+  %tlen = load i32, ptr @vie_lists_teks_len
+  %tcap = load i32, ptr @vie_lists_teks_cap
+  %full = icmp eq i32 %tlen, %tcap
+  br i1 %full, label %grow, label %insert
+grow:
+  %is_z = icmp eq i32 %tcap, 0
+  %tcap2 = mul i32 %tcap, 2
+  %ncap = select i1 %is_z, i32 16, i32 %tcap2
+  %ncap64 = sext i32 %ncap to i64
+  %bytes = mul i64 %ncap64, 8
+  %old_tbl = load ptr, ptr @vie_lists_teks
+  %new_tbl = call ptr @realloc(ptr %old_tbl, i64 %bytes)
+  store ptr %new_tbl, ptr @vie_lists_teks
+  store i32 %ncap, ptr @vie_lists_teks_cap
+  br label %insert
+insert:
+  %tbl = load ptr, ptr @vie_lists_teks
+  %idx64 = sext i32 %tlen to i64
+  %slot = getelementptr inbounds ptr, ptr %tbl, i64 %idx64
+  store ptr %hdr, ptr %slot
+  %nlen = add i32 %tlen, 1
+  store i32 %nlen, ptr @vie_lists_teks_len
+  ret i32 %tlen
+}
+
+define internal ptr @vie_daftar_teks_hdr(i32 %id) {
+  %neg = icmp slt i32 %id, 0
+  br i1 %neg, label %bad, label %chk
+chk:
+  %tlen = load i32, ptr @vie_lists_teks_len
+  %ge = icmp sge i32 %id, %tlen
+  br i1 %ge, label %bad, label %ok
+ok:
+  %tbl = load ptr, ptr @vie_lists_teks
+  %idx64 = sext i32 %id to i64
+  %slot = getelementptr inbounds ptr, ptr %tbl, i64 %idx64
+  %hdr = load ptr, ptr %slot
+  ret ptr %hdr
+bad:
+  ret ptr null
+}
+
+define internal void @vie_daftar_teks_tambah(i32 %id, ptr %val) {
+  %hdr = call ptr @vie_daftar_teks_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %done, label %body
+body:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %p_cap = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 1
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %len = load i32, ptr %p_len
+  %cap = load i32, ptr %p_cap
+  %full = icmp eq i32 %len, %cap
+  br i1 %full, label %grow, label %push
+grow:
+  %ncap = mul i32 %cap, 2
+  %ncap64 = sext i32 %ncap to i64
+  %bytes = mul i64 %ncap64, 8
+  %old_d = load ptr, ptr %p_data
+  %new_d = call ptr @realloc(ptr %old_d, i64 %bytes)
+  store ptr %new_d, ptr %p_data
+  store i32 %ncap, ptr %p_cap
+  br label %push
+push:
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %len to i64
+  %slot = getelementptr inbounds ptr, ptr %data, i64 %idx64
+  store ptr %val, ptr %slot
+  %nlen = add i32 %len, 1
+  store i32 %nlen, ptr %p_len
+  br label %done
+done:
+  ret void
+}
+
+define internal ptr @vie_daftar_teks_ambil(i32 %id, i32 %idx) {
+  %hdr = call ptr @vie_daftar_teks_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %oob, label %chk
+chk:
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %oob, label %chk2
+chk2:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  %ge = icmp sge i32 %idx, %len
+  br i1 %ge, label %oob, label %ok
+ok:
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %idx to i64
+  %slot = getelementptr inbounds ptr, ptr %data, i64 %idx64
+  %val = load ptr, ptr %slot
+  ret ptr %val
+oob:
+  ret ptr @.empty_str
+}
+
+define internal void @vie_daftar_teks_ubah(i32 %id, i32 %idx, ptr %val) {
+  %hdr = call ptr @vie_daftar_teks_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %done, label %chk
+chk:
+  %neg = icmp slt i32 %idx, 0
+  br i1 %neg, label %done, label %chk2
+chk2:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  %ge = icmp sge i32 %idx, %len
+  br i1 %ge, label %done, label %ok
+ok:
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %data = load ptr, ptr %p_data
+  %idx64 = sext i32 %idx to i64
+  %slot = getelementptr inbounds ptr, ptr %data, i64 %idx64
+  store ptr %val, ptr %slot
+  br label %done
+done:
+  ret void
+}
+
+define internal i32 @vie_daftar_teks_panjang(i32 %id) {
+  %hdr = call ptr @vie_daftar_teks_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %oob, label %ok
+ok:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %len = load i32, ptr %p_len
+  ret i32 %len
+oob:
+  ret i32 0
+}
+
+define internal ptr @vie_daftar_teks_gabung(i32 %id) {
+  %hdr = call ptr @vie_daftar_teks_hdr(i32 %id)
+  %null = icmp eq ptr %hdr, null
+  br i1 %null, label %empty, label %init
+empty:
+  ret ptr @.empty_str
+init:
+  %p_len = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 0
+  %p_data = getelementptr inbounds %vie.list, ptr %hdr, i32 0, i32 2
+  %len = load i32, ptr %p_len
+  %data = load ptr, ptr %p_data
+  %i_slot = alloca i32
+  %tot_slot = alloca i64
+  store i32 0, ptr %i_slot
+  store i64 0, ptr %tot_slot
+  br label %sum_loop
+sum_loop:
+  %i = load i32, ptr %i_slot
+  %done_sum = icmp sge i32 %i, %len
+  br i1 %done_sum, label %alloc_buf, label %sum_step
+sum_step:
+  %i64 = sext i32 %i to i64
+  %sp = getelementptr inbounds ptr, ptr %data, i64 %i64
+  %s = load ptr, ptr %sp
+  %sl = call i64 @strlen(ptr %s)
+  %cur_tot = load i64, ptr %tot_slot
+  %ntot = add i64 %cur_tot, %sl
+  store i64 %ntot, ptr %tot_slot
+  %ni = add i32 %i, 1
+  store i32 %ni, ptr %i_slot
+  br label %sum_loop
+alloc_buf:
+  %tot = load i64, ptr %tot_slot
+  %alloc_sz = add i64 %tot, 1
+  %buf = call ptr @malloc(i64 %alloc_sz)
+  %pos_slot = alloca i64
+  store i64 0, ptr %pos_slot
+  store i32 0, ptr %i_slot
+  br label %copy_loop
+copy_loop:
+  %ci = load i32, ptr %i_slot
+  %done_copy = icmp sge i32 %ci, %len
+  br i1 %done_copy, label %finish, label %copy_step
+copy_step:
+  %ci64 = sext i32 %ci to i64
+  %csp = getelementptr inbounds ptr, ptr %data, i64 %ci64
+  %cs = load ptr, ptr %csp
+  %csl = call i64 @strlen(ptr %cs)
+  %pos = load i64, ptr %pos_slot
+  %dst = getelementptr inbounds i8, ptr %buf, i64 %pos
+  call ptr @memcpy(ptr %dst, ptr %cs, i64 %csl)
+  %npos = add i64 %pos, %csl
+  store i64 %npos, ptr %pos_slot
+  %nci = add i32 %ci, 1
+  store i32 %nci, ptr %i_slot
+  br label %copy_loop
+finish:
+  %end = getelementptr inbounds i8, ptr %buf, i64 %tot
+  store i8 0, ptr %end
+  ret ptr %buf
+}
+"#;
+
 pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
     verify_ir(m)?;
     let mut g = AstGenerator {
@@ -993,11 +2391,34 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
             .iter()
             .map(|f| (f.source.name.clone(), f.signature.clone()))
             .collect(),
+        structs: m.hir.structs.clone(),
         loops: Vec::new(),
         terminated: false,
         return_type: Type::Void,
     };
     g.out.push_str("@.fmt_i32 = private unnamed_addr constant [4 x i8] c\"%d\\0A\\00\"\n@.fmt_i64 = private unnamed_addr constant [6 x i8] c\"%lld\\0A\\00\"\n@.fmt_f64 = private unnamed_addr constant [7 x i8] c\"%.17g\\0A\\00\"\ndeclare i32 @printf(ptr, ...)\n@stdout = external global ptr\n@stderr = external global ptr\ndeclare i32 @fprintf(ptr, ptr, ...)\ndeclare i32 @fputc(i32, ptr)\ndeclare void @llvm.trap()\n\n");
+    let struct_definitions = g
+        .structs
+        .iter()
+        .map(|structure| {
+            let fields = structure
+                .fields
+                .iter()
+                .map(|field| llty(&field.ty))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!(
+                "{} = type {{ {fields} }}\n",
+                llty(&Type::Struct(structure.name.clone()))
+            )
+        })
+        .collect::<Vec<_>>();
+    for definition in struct_definitions {
+        g.out.push_str(&definition);
+    }
+    if !g.structs.is_empty() {
+        g.out.push('\n');
+    }
     for f in &m.functions {
         g.function(&f.source)?
     }
@@ -1010,7 +2431,15 @@ pub fn llvm_ir_ast(m: &IrModule) -> Result<String, Diagnostic> {
         ))
     }
     all.push_str(CHAR_PRINTER);
-    all.push_str("\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n");
+    let (uses_builtins, uses_argv) = hir_uses_runtime_builtins(&m.hir);
+    if uses_builtins {
+        all.push_str(RUNTIME_PREAMBLE);
+    }
+    if uses_argv {
+        all.push_str("\ndefine i32 @main(i32 %argc, ptr %argv) {\nentry:\n  store i32 %argc, ptr @vie_argc\n  store ptr %argv, ptr @vie_argv\n  call void @vie_utama()\n  ret i32 0\n}\n");
+    } else {
+        all.push_str("\ndefine i32 @main() {\nentry:\n  call void @vie_utama()\n  ret i32 0\n}\n");
+    }
     Ok(all)
 }
 /// Menghasilkan LLVM IR dengan membaca HIR secara langsung.
@@ -1047,11 +2476,30 @@ pub(crate) fn llvm_escape(s: &str) -> String {
     }
     r
 }
+fn ast_expr_span(expression: &Expr) -> vie_syntax::Span {
+    match expression {
+        Expr::Int(_, span)
+        | Expr::Float(_, span)
+        | Expr::Text(_, span)
+        | Expr::Character(_, span)
+        | Expr::Bool(_, span)
+        | Expr::Name(_, span)
+        | Expr::Call(_, _, span) => *span,
+        Expr::Struct { span, .. }
+        | Expr::Field { span, .. }
+        | Expr::Unary { span, .. }
+        | Expr::Move { span, .. }
+        | Expr::Borrow { span, .. }
+        | Expr::Binary { span, .. } => *span,
+    }
+}
+
 struct AstGenerator {
     out: String,
     strings: Vec<String>,
     next: u64,
     functions: HashMap<String, Signature>,
+    structs: Vec<StructDecl>,
     loops: Vec<(String, String)>,
     terminated: bool,
     return_type: Type,
@@ -1120,30 +2568,53 @@ impl AstGenerator {
                 ..
             } => {
                 if let Expr::Borrow {
-                    value: borrowed, ..
+                    mutable: borrow_mutable,
+                    value: borrowed,
+                    ..
                 } = value
                 {
-                    let Expr::Name(owner, span) = &**borrowed else {
+                    let (owner_ptr, owner_type) = self.projected_address(borrowed, env)?;
+                    let declared = ty.as_ref().unwrap_or(&owner_type);
+                    if let Type::Reference { kind, referent, .. } = declared {
+                        if **referent != owner_type
+                            || (*kind == vie_syntax::ReferenceKind::Exclusive) != *borrow_mutable
+                        {
+                            return Err(diag(
+                                "VUE-CG-021",
+                                "tipe reference borrower tidak cocok dengan place",
+                                ast_expr_span(borrowed),
+                            ));
+                        }
+                        let slot = self.id();
+                        self.out.push_str(&format!(
+                            "  {slot} = alloca ptr\n  store ptr {owner_ptr}, ptr {slot}\n"
+                        ));
+                        env.insert(name.clone(), (declared.clone(), slot, *mutable));
+                        return Ok(());
+                    }
+                    if declared != &owner_type {
                         return Err(diag(
                             "VUE-CG-021",
-                            "backend borrow harus menunjuk binding langsung",
-                            Default::default(),
+                            "tipe borrower tidak cocok dengan place yang dipinjam",
+                            ast_expr_span(borrowed),
                         ));
-                    };
-                    let Some((owner_type, owner_ptr, _)) = env.get(owner).cloned() else {
-                        return Err(diag(
-                            "VUE-CG-022",
-                            "owner borrow tidak ditemukan backend",
-                            *span,
-                        ));
-                    };
-                    env.insert(name.clone(), (owner_type, owner_ptr, *mutable));
+                    }
+                    env.insert(name.clone(), (owner_type, owner_ptr, *borrow_mutable));
                     return Ok(());
                 }
-                let t = ty
-                    .clone()
-                    .unwrap_or(expr_guess(value, env, &self.functions)?);
-                let (v, _) = self.expr(value, env)?;
+                let (v, actual_ty) = self.expr(value, env)?;
+                let t = ty.clone().unwrap_or_else(|| actual_ty.clone());
+                let same_reference_shape = crate::reference::parameter_compatible(&t, &actual_ty);
+                if t != actual_ty
+                    && !same_reference_shape
+                    && !(t == Type::I64 && matches!(value, Expr::Int(..)))
+                {
+                    return Err(diag(
+                        "VUE-CG-003",
+                        format!("deklarasi AST meminta {t:?}, ekspresi menghasilkan {actual_ty:?}"),
+                        Default::default(),
+                    ));
+                }
                 let p = self.id();
                 self.out.push_str(&format!(
                     "  {p} = alloca {}\n  store {} {v}, ptr {p}\n",
@@ -1156,10 +2627,50 @@ impl AstGenerator {
                 // Evaluasi RHS sekali; nilai dan tipe berasal dari evaluasi yang sama.
                 let (v, t) = self.expr(value, env)?;
                 let (a, p, m) = env.get(name).cloned().unwrap();
-                if !m {
+                let exclusive_reference = matches!(
+                    a,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Exclusive,
+                        ..
+                    }
+                );
+                if !m && !exclusive_reference {
                     return Err(diag(
                         "VUE-CG-002",
                         "assignment immutable lolos hingga codegen",
+                        Default::default(),
+                    ));
+                }
+                if let Type::Reference {
+                    kind: vie_syntax::ReferenceKind::Exclusive,
+                    referent,
+                    ..
+                } = &a
+                {
+                    if **referent != t {
+                        return Err(diag(
+                            "VUE-CG-003",
+                            "assignment melalui reference berbeda tipe",
+                            Default::default(),
+                        ));
+                    }
+                    let address = self.id();
+                    self.out.push_str(&format!(
+                        "  {address} = load ptr, ptr {p}\n  store {} {v}, ptr {address}\n",
+                        llty(referent)
+                    ));
+                    return Ok(());
+                }
+                if matches!(
+                    a,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    }
+                ) {
+                    return Err(diag(
+                        "VUE-REF-011",
+                        "write melalui shared reference ditolak codegen AST",
                         Default::default(),
                     ));
                 }
@@ -1172,6 +2683,90 @@ impl AstGenerator {
                 }
                 self.out
                     .push_str(&format!("  store {} {v}, ptr {p}\n", llty(&a)));
+            }
+            Stmt::AssignField {
+                root,
+                fields,
+                value,
+                span,
+            } => {
+                let (rhs, rhs_ty) = self.expr(value, env)?;
+                let (root_ty, root_ptr, mutable) = env.get(root).cloned().ok_or_else(|| {
+                    diag(
+                        "VUE-CG-005",
+                        format!("binding '{root}' tidak ditemukan"),
+                        *span,
+                    )
+                })?;
+                if !mutable {
+                    return Err(diag(
+                        "VUE-CG-002",
+                        format!("field pada binding immutable '{root}' tidak dapat diubah"),
+                        *span,
+                    ));
+                }
+                let indexes = self.field_path(&root_ty, fields, *span)?;
+                let leaf_ty = self.projected_type(&root_ty, &indexes, *span)?;
+                if let Type::Reference {
+                    kind: vie_syntax::ReferenceKind::Exclusive,
+                    referent,
+                    ..
+                } = &leaf_ty
+                {
+                    if **referent != rhs_ty
+                        && !(**referent == Type::I64 && matches!(value, Expr::Int(..)))
+                    {
+                        return Err(diag(
+                            "VUE-CG-003",
+                            "nilai tidak sesuai referent reference field",
+                            *span,
+                        ));
+                    }
+                    let mut pointer = root_ptr.clone();
+                    let mut current_ty = root_ty.clone();
+                    for index in &indexes {
+                        let address = self.id();
+                        self.out.push_str(&format!("  {address} = getelementptr inbounds {}, ptr {pointer}, i32 0, i32 {index}\n", llty(&current_ty)));
+                        pointer = address;
+                        current_ty = self.projected_type(&current_ty, &[*index], *span)?;
+                    }
+                    let address = self.id();
+                    self.out.push_str(&format!(
+                        "  {address} = load ptr, ptr {pointer}\n  store {} {rhs}, ptr {address}\n",
+                        llty(referent)
+                    ));
+                    return Ok(());
+                }
+                if matches!(
+                    leaf_ty,
+                    Type::Reference {
+                        kind: vie_syntax::ReferenceKind::Shared,
+                        ..
+                    }
+                ) {
+                    return Err(diag(
+                        "VUE-REF-011",
+                        "write melalui shared reference field ditolak codegen AST",
+                        *span,
+                    ));
+                }
+                if leaf_ty != rhs_ty && !(leaf_ty == Type::I64 && matches!(value, Expr::Int(..))) {
+                    return Err(diag(
+                        "VUE-CG-003",
+                        format!("field assignment bertipe {rhs_ty:?}, target bertipe {leaf_ty:?}"),
+                        *span,
+                    ));
+                }
+                let old = self.id();
+                self.out.push_str(&format!(
+                    "  {old} = load {}, ptr {root_ptr}\n",
+                    llty(&root_ty)
+                ));
+                let (updated, _) = self.update_aggregate(&root_ty, &old, &indexes, &rhs, *span)?;
+                self.out.push_str(&format!(
+                    "  store {} {updated}, ptr {root_ptr}\n",
+                    llty(&root_ty)
+                ));
             }
             Stmt::Return(e, _) => {
                 if let Some(e) = e {
@@ -1324,6 +2919,175 @@ impl AstGenerator {
         }
         Ok(())
     }
+    fn projected_address(
+        &mut self,
+        expression: &Expr,
+        env: &HashMap<String, (Type, String, bool)>,
+    ) -> Result<(String, Type), Diagnostic> {
+        let mut names = Vec::new();
+        let mut cursor = expression;
+        while let Expr::Field { value, name, .. } = cursor {
+            names.push(name.clone());
+            cursor = value;
+        }
+        let Expr::Name(root, span) = cursor else {
+            return Err(diag(
+                "VUE-CG-021",
+                "borrow AST hanya mendukung binding dan projection field",
+                ast_expr_span(expression),
+            ));
+        };
+        let Some((mut ty, mut ptr, _)) = env.get(root).cloned() else {
+            return Err(diag(
+                "VUE-CG-022",
+                "owner borrow tidak ditemukan backend",
+                *span,
+            ));
+        };
+        if names.is_empty() {
+            return Ok((ptr, ty));
+        }
+        names.reverse();
+        let indexes = self.field_path(&ty, &names, *span)?;
+        for index in indexes {
+            let Type::Struct(struct_name) = &ty else {
+                return Err(diag("VUE-CG-035", "field parent bukan Struct", *span));
+            };
+            let field_ty = self
+                .structs
+                .iter()
+                .find(|decl| decl.name == *struct_name)
+                .and_then(|decl| decl.fields.get(index as usize))
+                .map(|field| field.ty.clone())
+                .ok_or_else(|| diag("VUE-CG-032", "indeks field tidak valid", *span))?;
+            let address = self.id();
+            self.out.push_str(&format!(
+                "  {address} = getelementptr inbounds {}, ptr {ptr}, i32 0, i32 {index}\n",
+                llty(&ty)
+            ));
+            ptr = address;
+            ty = field_ty;
+        }
+        Ok((ptr, ty))
+    }
+
+    fn field_path(
+        &self,
+        base: &Type,
+        names: &[String],
+        span: vie_syntax::Span,
+    ) -> Result<Vec<u32>, Diagnostic> {
+        if names.is_empty() {
+            return Err(diag(
+                "VUE-CG-036",
+                "field assignment harus memiliki setidaknya satu proyeksi",
+                span,
+            ));
+        }
+        let mut ty = base.clone();
+        let mut indexes = Vec::with_capacity(names.len());
+        for name in names {
+            let Type::Struct(struct_name) = &ty else {
+                return Err(diag(
+                    "VUE-CG-035",
+                    format!("field '{name}' diproyeksikan dari tipe non-struktur {ty:?}"),
+                    span,
+                ));
+            };
+            let decl = self
+                .structs
+                .iter()
+                .find(|item| item.name == *struct_name)
+                .ok_or_else(|| {
+                    diag(
+                        "VUE-CG-030",
+                        format!("struktur '{struct_name}' tidak ditemukan pada backend AST"),
+                        span,
+                    )
+                })?;
+            let (index, field) = decl
+                .fields
+                .iter()
+                .enumerate()
+                .find(|(_, field)| field.name == *name)
+                .ok_or_else(|| {
+                    diag(
+                        "VUE-CG-032",
+                        format!("field '{name}' tidak dikenal pada '{struct_name}'"),
+                        span,
+                    )
+                })?;
+            indexes.push(index as u32);
+            ty = field.ty.clone();
+        }
+        Ok(indexes)
+    }
+    fn projected_type(
+        &self,
+        base: &Type,
+        indexes: &[u32],
+        span: vie_syntax::Span,
+    ) -> Result<Type, Diagnostic> {
+        let mut ty = base.clone();
+        for index in indexes {
+            let Type::Struct(struct_name) = &ty else {
+                return Err(diag(
+                    "VUE-CG-035",
+                    "proyeksi LLVM field melewati tipe non-struktur",
+                    span,
+                ));
+            };
+            let field = self
+                .structs
+                .iter()
+                .find(|item| item.name == *struct_name)
+                .and_then(|item| item.fields.get(*index as usize))
+                .ok_or_else(|| {
+                    diag(
+                        "VUE-CG-037",
+                        format!("indeks field {index} tidak ada pada '{struct_name}'"),
+                        span,
+                    )
+                })?;
+            ty = field.ty.clone();
+        }
+        Ok(ty)
+    }
+    fn update_aggregate(
+        &mut self,
+        ty: &Type,
+        old: &str,
+        path: &[u32],
+        rhs: &str,
+        span: vie_syntax::Span,
+    ) -> Result<(String, Type), Diagnostic> {
+        let Some((&index, rest)) = path.split_first() else {
+            return Err(diag("VUE-CG-036", "field assignment tanpa proyeksi", span));
+        };
+        let field_ty = self.projected_type(ty, &[index], span)?;
+        if rest.is_empty() {
+            let value = self.id();
+            self.out.push_str(&format!(
+                "  {value} = insertvalue {} {old}, {} {rhs}, {index}\n",
+                llty(ty),
+                llty(&field_ty)
+            ));
+            return Ok((value, field_ty));
+        }
+        let child = self.id();
+        self.out.push_str(&format!(
+            "  {child} = extractvalue {} {old}, {index}\n",
+            llty(ty)
+        ));
+        let (updated_child, leaf_ty) = self.update_aggregate(&field_ty, &child, rest, rhs, span)?;
+        let updated = self.id();
+        self.out.push_str(&format!(
+            "  {updated} = insertvalue {} {old}, {} {updated_child}, {index}\n",
+            llty(ty),
+            llty(&field_ty)
+        ));
+        Ok((updated, leaf_ty))
+    }
     fn strptr(&mut self, s: &str) -> String {
         let idx = self.strings.len();
         self.strings.push(s.into());
@@ -1369,6 +3133,141 @@ impl AstGenerator {
                     .push_str(&format!("  {v} = load {}, ptr {p}\n", llty(t)));
                 (v, t.clone())
             }
+            Expr::Struct { name, fields, span } => {
+                let ty = Type::Struct(name.clone());
+                let mut aggregate = "zeroinitializer".to_owned();
+                let mut seen = HashSet::new();
+                let declared_fields = self
+                    .structs
+                    .iter()
+                    .find(|item| item.name == *name)
+                    .map(|item| item.fields.clone())
+                    .ok_or_else(|| {
+                        diag(
+                            "VUE-CG-030",
+                            format!("struktur '{name}' tidak ditemukan pada backend AST"),
+                            *span,
+                        )
+                    })?;
+                for (field_name, field_expr) in fields {
+                    if !seen.insert(field_name.as_str()) {
+                        return Err(diag(
+                            "VUE-CG-031",
+                            format!("initializer field '{field_name}' berulang"),
+                            *span,
+                        ));
+                    }
+                    let (index, field_ty) = declared_fields
+                        .iter()
+                        .enumerate()
+                        .find(|(_, field)| field.name == *field_name)
+                        .map(|(index, field)| (index, field.ty.clone()))
+                        .ok_or_else(|| {
+                            diag(
+                                "VUE-CG-032",
+                                format!("field '{field_name}' tidak dikenal pada '{name}'"),
+                                *span,
+                            )
+                        })?;
+                    let (value, actual_ty) = if let (
+                        Type::Reference { kind, referent, .. },
+                        Expr::Borrow {
+                            mutable,
+                            value: owner,
+                            ..
+                        },
+                    ) = (&field_ty, field_expr)
+                    {
+                        if (*kind == vie_syntax::ReferenceKind::Exclusive) != *mutable {
+                            return Err(diag(
+                                "VUE-REF-007",
+                                "kind reference field tidak cocok dengan borrow",
+                                *span,
+                            ));
+                        }
+                        let (address, owner_ty) = self.projected_address(owner, env)?;
+                        if owner_ty != **referent {
+                            return Err(diag(
+                                "VUE-REF-007",
+                                "tipe owner tidak cocok dengan referent reference field",
+                                *span,
+                            ));
+                        }
+                        (address, field_ty.clone())
+                    } else {
+                        self.expr(field_expr, env)?
+                    };
+                    let reference_match =
+                        crate::reference::parameter_compatible(&actual_ty, &field_ty);
+                    if actual_ty != field_ty
+                        && !reference_match
+                        && !(field_ty == Type::I64 && matches!(field_expr, Expr::Int(..)))
+                    {
+                        return Err(diag(
+                            "VUE-CG-033",
+                            format!(
+                                "initializer '{field_name}' bertipe {actual_ty:?}, field meminta {field_ty:?}"
+                            ),
+                            *span,
+                        ));
+                    }
+                    let next = self.id();
+                    self.out.push_str(&format!(
+                        "  {next} = insertvalue {} {aggregate}, {} {value}, {index}\n",
+                        llty(&ty),
+                        llty(&field_ty)
+                    ));
+                    aggregate = next;
+                }
+                if seen.len() != declared_fields.len() {
+                    return Err(diag(
+                        "VUE-CG-034",
+                        format!("initializer struktur '{name}' tidak mengisi seluruh field"),
+                        *span,
+                    ));
+                }
+                (aggregate, ty)
+            }
+            Expr::Field { value, name, span } => {
+                let (aggregate, base_ty) = self.expr(value, env)?;
+                let Type::Struct(struct_name) = &base_ty else {
+                    return Err(diag(
+                        "VUE-CG-035",
+                        format!("field '{name}' diakses pada tipe non-struktur {base_ty:?}"),
+                        *span,
+                    ));
+                };
+                let decl = self
+                    .structs
+                    .iter()
+                    .find(|item| item.name == *struct_name)
+                    .ok_or_else(|| {
+                        diag(
+                            "VUE-CG-030",
+                            format!("struktur '{struct_name}' tidak ditemukan pada backend AST"),
+                            *span,
+                        )
+                    })?;
+                let (index, field_ty) = decl
+                    .fields
+                    .iter()
+                    .enumerate()
+                    .find(|(_, field)| field.name == *name)
+                    .map(|(index, field)| (index, field.ty.clone()))
+                    .ok_or_else(|| {
+                        diag(
+                            "VUE-CG-032",
+                            format!("field '{name}' tidak dikenal pada '{struct_name}'"),
+                            *span,
+                        )
+                    })?;
+                let result = self.id();
+                self.out.push_str(&format!(
+                    "  {result} = extractvalue {} {aggregate}, {index}\n",
+                    llty(&base_ty)
+                ));
+                (result, field_ty)
+            }
             Expr::Call(n, args, sp) => {
                 if n == "vout" {
                     return Err(diag("VUE-CG-006", "vout harus berupa statement", *sp));
@@ -1384,6 +3283,7 @@ impl AstGenerator {
                     .functions
                     .get(n)
                     .cloned()
+                    .or_else(|| builtin_signature(n))
                     .ok_or_else(|| diag("VUE-CG-007", "fungsi tidak ditemukan", *sp))?;
                 let mut av = Vec::new();
                 for (a, t) in args.iter().zip(&sig.params) {
@@ -1405,7 +3305,7 @@ impl AstGenerator {
                 }
             }
             Expr::Move { value, .. } | Expr::Borrow { value, .. } => self.expr(value, env)?,
-            Expr::Unary { op, value, span: _ } => {
+            Expr::Unary { op, value, span } => {
                 let (v, t) = self.expr(value, env)?;
                 let id = self.id();
                 match op {
@@ -1416,6 +3316,18 @@ impl AstGenerator {
                         .out
                         .push_str(&format!("  {id} = sub {} 0, {v}\n", llty(&t))),
                     UnaryOp::Not => self.out.push_str(&format!("  {id} = xor i1 {v}, true\n")),
+                    UnaryOp::Deref => {
+                        let Type::Reference { referent, .. } = t else {
+                            return Err(diag(
+                                "VUE-REF-009",
+                                "dereference memerlukan reference type",
+                                *span,
+                            ));
+                        };
+                        self.out
+                            .push_str(&format!("  {id} = load {}, ptr {v}\n", llty(&referent)));
+                        return Ok((id, *referent));
+                    }
                 }
                 (id, t)
             }
@@ -1429,18 +3341,18 @@ impl AstGenerator {
                 let (b, _) = self.expr(right, env)?;
                 let id = self.id();
                 let floating = t == Type::F64;
-                let (ins, ty) = match op {
-                    BinaryOp::Add if floating => ("fadd", "double"),
-                    BinaryOp::Sub if floating => ("fsub", "double"),
-                    BinaryOp::Mul if floating => ("fmul", "double"),
-                    BinaryOp::Div if floating => ("fdiv", "double"),
-                    BinaryOp::Mod if floating => ("frem", "double"),
-                    BinaryOp::Eq if floating => ("fcmp oeq", "double"),
-                    BinaryOp::Ne if floating => ("fcmp une", "double"),
-                    BinaryOp::Lt if floating => ("fcmp olt", "double"),
-                    BinaryOp::Le if floating => ("fcmp ole", "double"),
-                    BinaryOp::Gt if floating => ("fcmp ogt", "double"),
-                    BinaryOp::Ge if floating => ("fcmp oge", "double"),
+                let (ins, ty): (&str, String) = match op {
+                    BinaryOp::Add if floating => ("fadd", "double".to_owned()),
+                    BinaryOp::Sub if floating => ("fsub", "double".to_owned()),
+                    BinaryOp::Mul if floating => ("fmul", "double".to_owned()),
+                    BinaryOp::Div if floating => ("fdiv", "double".to_owned()),
+                    BinaryOp::Mod if floating => ("frem", "double".to_owned()),
+                    BinaryOp::Eq if floating => ("fcmp oeq", "double".to_owned()),
+                    BinaryOp::Ne if floating => ("fcmp une", "double".to_owned()),
+                    BinaryOp::Lt if floating => ("fcmp olt", "double".to_owned()),
+                    BinaryOp::Le if floating => ("fcmp ole", "double".to_owned()),
+                    BinaryOp::Gt if floating => ("fcmp ogt", "double".to_owned()),
+                    BinaryOp::Ge if floating => ("fcmp oge", "double".to_owned()),
                     BinaryOp::Add => ("add", llty(&t)),
                     BinaryOp::Sub => ("sub", llty(&t)),
                     BinaryOp::Mul => ("mul", llty(&t)),
@@ -1452,8 +3364,8 @@ impl AstGenerator {
                     BinaryOp::Le => ("icmp sle", llty(&t)),
                     BinaryOp::Gt => ("icmp sgt", llty(&t)),
                     BinaryOp::Ge => ("icmp sge", llty(&t)),
-                    BinaryOp::And => ("and", "i1"),
-                    BinaryOp::Or => ("or", "i1"),
+                    BinaryOp::And => ("and", "i1".to_owned()),
+                    BinaryOp::Or => ("or", "i1".to_owned()),
                 };
                 self.out
                     .push_str(&format!("  {id} = {ins} {ty} {a}, {b}\n"));
@@ -1477,123 +3389,216 @@ impl AstGenerator {
         })
     }
 }
-pub(crate) fn llty(t: &Type) -> &'static str {
+pub(crate) fn llty(t: &Type) -> String {
     match t {
-        Type::Void => "void",
-        Type::I32 => "i32",
-        Type::I64 => "i64",
-        Type::F64 => "double",
-        Type::Bool => "i1",
-        Type::Text => "ptr",
-        Type::Char => "i32",
+        Type::Void => "void".into(),
+        Type::I32 => "i32".into(),
+        Type::I64 => "i64".into(),
+        Type::F64 => "double".into(),
+        Type::Bool => "i1".into(),
+        Type::Text => "ptr".into(),
+        Type::Char => "i32".into(),
+        Type::Struct(name) => format!(
+            "%vie.struct.{}",
+            name.bytes().map(|b| format!("{b:02x}")).collect::<String>()
+        ),
+        // Referensi internal dilayout sebagai pointer. Validasi signature menolak
+        // reference ABI sampai provenance dan lifetime lintas fungsi tersedia.
+        Type::Reference { .. } => "ptr".into(),
     }
 }
-fn expr_guess(
-    e: &Expr,
-    env: &HashMap<String, (Type, String, bool)>,
-    sigs: &HashMap<String, Signature>,
-) -> Result<Type, Diagnostic> {
-    match e {
-        Expr::Int(n, _) => Ok(if i32::try_from(*n).is_ok() {
-            Type::I32
-        } else {
-            Type::I64
-        }),
-        Expr::Bool(..) => Ok(Type::Bool),
-        Expr::Float(..) => Ok(Type::F64),
-        Expr::Text(..) => Ok(Type::Text),
-        Expr::Character(..) => Ok(Type::Char),
-        Expr::Name(n, s) => env
-            .get(n)
-            .map(|x| x.0.clone())
-            .ok_or_else(|| diag("VUE-CG-008", "nama tak dikenal", *s)),
-        Expr::Call(n, _, s) => sigs
-            .get(n)
-            .map(|x| x.result.clone())
-            .ok_or_else(|| diag("VUE-CG-009", "fungsi tak dikenal", *s)),
-        Expr::Unary { value, .. } | Expr::Move { value, .. } | Expr::Borrow { value, .. } => {
-            expr_guess(value, env, sigs)
+
+/// Konfigurasi target LLVM untuk backend native Unicorn.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TargetConfig {
+    pub triple: String,
+    pub data_layout: String,
+}
+
+impl TargetConfig {
+    /// Mendeteksi target host dan meminta data layout langsung dari Clang.
+    pub fn host() -> Result<Self, String> {
+        use std::process::Stdio;
+
+        let clang = std::env::var("CLANG").unwrap_or_else(|_| "clang".into());
+
+        let output = Command::new(&clang)
+            .arg("-dumpmachine")
+            .output()
+            .map_err(|e| format!("Clang tidak tersedia ({clang}): {e}"))?;
+
+        if !output.status.success() {
+            return Err("Clang gagal mengidentifikasi target host".into());
         }
-        Expr::Binary { op, .. } => Ok(
-            if matches!(
-                op,
-                BinaryOp::Eq
-                    | BinaryOp::Ne
-                    | BinaryOp::Lt
-                    | BinaryOp::Le
-                    | BinaryOp::Gt
-                    | BinaryOp::Ge
-                    | BinaryOp::And
-                    | BinaryOp::Or
-            ) {
-                Type::Bool
-            } else {
-                Type::I32
-            },
-        ),
+
+        let triple = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+
+        if triple.is_empty() || triple.contains(['\n', '\r', '"']) {
+            return Err("Clang mengembalikan target host tidak valid".into());
+        }
+
+        let mut child = Command::new(&clang)
+            .arg(format!("--target={triple}"))
+            .args(["-x", "c", "-S", "-emit-llvm", "-o", "-", "-"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| format!("Gagal menjalankan probe target Clang: {e}"))?;
+
+        {
+            use std::io::Write;
+            let stdin = child
+                .stdin
+                .as_mut()
+                .ok_or_else(|| "stdin probe Clang tidak tersedia".to_string())?;
+            stdin
+                .write_all(b"int main(void) { return 0; }\n")
+                .map_err(|e| format!("Gagal mengirim probe ke Clang: {e}"))?;
+        }
+
+        let probe = child
+            .wait_with_output()
+            .map_err(|e| format!("Gagal membaca hasil probe Clang: {e}"))?;
+
+        if !probe.status.success() {
+            return Err(format!(
+                "Probe LLVM target gagal: {}",
+                String::from_utf8_lossy(&probe.stderr).trim()
+            ));
+        }
+
+        let ir = String::from_utf8_lossy(&probe.stdout);
+
+        let extract = |prefix: &str| -> Option<String> {
+            ir.lines()
+                .find(|line| line.starts_with(prefix))
+                .and_then(|line| line.split_once('"').map(|(_, rest)| rest))
+                .and_then(|rest| rest.split_once('"').map(|(value, _)| value.to_owned()))
+        };
+
+        let probed_triple = extract("target triple = ")
+            .ok_or_else(|| "Probe Clang tidak menghasilkan target triple".to_string())?;
+
+        let data_layout = extract("target datalayout = ")
+            .ok_or_else(|| "Probe Clang tidak menghasilkan target datalayout".to_string())?;
+
+        if probed_triple != triple {
+            return Err(format!(
+                "Target probe tidak konsisten: host '{triple}', probe '{probed_triple}'"
+            ));
+        }
+
+        Ok(Self {
+            triple,
+            data_layout,
+        })
     }
 }
 
 pub fn build_native(ir: &IrModule, output: &std::path::Path) -> Result<(), String> {
     build_native_profile(ir, output, false)
 }
+
 pub fn build_native_profile(
     ir: &IrModule,
     output: &std::path::Path,
     release: bool,
 ) -> Result<(), String> {
-    build_native_with(ir, output, release, llvm_ir)
+    let target = TargetConfig::host()?;
+    build_native_with_target(ir, output, release, &target)
 }
-/// Jalur referensi sementara untuk membangun executable dari backend AST lama.
-pub fn build_native_ast(ir: &IrModule, output: &std::path::Path) -> Result<(), String> {
-    build_native_with(ir, output, false, llvm_ir_ast)
-}
-fn build_native_with(
+
+/// Membangun executable native dengan target yang sudah diverifikasi.
+pub fn build_native_with_target(
     ir: &IrModule,
     output: &std::path::Path,
     release: bool,
+    target: &TargetConfig,
+) -> Result<(), String> {
+    build_native_generated(ir, output, release, target, llvm_ir)
+}
+
+/// Jalur referensi sementara untuk backend AST lama.
+pub fn build_native_ast(ir: &IrModule, output: &std::path::Path) -> Result<(), String> {
+    let target = TargetConfig::host()?;
+    build_native_generated(ir, output, false, &target, llvm_ir_ast)
+}
+
+fn build_native_generated(
+    ir: &IrModule,
+    output: &std::path::Path,
+    release: bool,
+    target: &TargetConfig,
     generate: fn(&IrModule) -> Result<String, Diagnostic>,
 ) -> Result<(), String> {
+    if target.triple.is_empty()
+        || target.triple.contains(['\n', '\r', '"'])
+        || target.data_layout.is_empty()
+        || target.data_layout.contains(['\n', '\r', '"'])
+    {
+        return Err("Konfigurasi target LLVM tidak valid".into());
+    }
+
     if let Some(parent) = output.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+
     let mut text = generate(ir).map_err(|e| e.to_string())?;
-    let clang = std::env::var("CLANG").unwrap_or_else(|_| "clang".into());
-    let target = Command::new(&clang)
-        .arg("-dumpmachine")
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !target.status.success() {
-        return Err("clang tidak dapat mengidentifikasi target host".into());
+
+    if text.lines().any(|line| {
+        line.starts_with("target triple = ") || line.starts_with("target datalayout = ")
+    }) {
+        return Err(
+            "Generator LLVM IR sudah memiliki metadata target; metadata ganda ditolak".into(),
+        );
     }
-    let triple = String::from_utf8_lossy(&target.stdout).trim().to_string();
-    text.insert_str(0, &format!("target triple = \"{triple}\"\n"));
+
+    text.insert_str(
+        0,
+        &format!(
+            "target datalayout = \"{}\"\ntarget triple = \"{}\"\n",
+            target.data_layout, target.triple
+        ),
+    );
+
+    let clang = std::env::var("CLANG").unwrap_or_else(|_| "clang".into());
+
     let temp_dir = std::env::temp_dir().join(format!(
         "vie-{}-{}",
         std::process::id(),
         NEXT_TEMP_FILE.fetch_add(1, Ordering::Relaxed)
     ));
+
     std::fs::create_dir(&temp_dir).map_err(|e| e.to_string())?;
-    // Keep the LLVM input basename stable: Android Clang records it in .debug_line.
+
     let temp = temp_dir.join("module.ll");
-    std::fs::write(&temp, text).map_err(|e| e.to_string())?;
-    let mut command = Command::new(clang);
-    command.args(["-x", "ir", "-g0"]);
-    command.arg(if release { "-O2" } else { "-O0" });
-    let result = command
-        .arg(temp.to_str().unwrap())
-        .arg("-o")
-        .arg(output)
-        .status()
-        .map_err(|e| e.to_string());
+
+    let result = (|| {
+        std::fs::write(&temp, text).map_err(|e| e.to_string())?;
+
+        let mut command = Command::new(&clang);
+        command.args([&format!("--target={}", target.triple), "-x", "ir", "-g0"]);
+        command.arg(if release { "-O2" } else { "-O0" });
+
+        let status = command
+            .arg(&temp)
+            .arg("-o")
+            .arg(output)
+            .status()
+            .map_err(|e| format!("Gagal menjalankan Clang: {e}"))?;
+
+        if status.success() {
+            Ok(())
+        } else {
+            Err(format!("Clang backend gagal dengan status {status}"))
+        }
+    })();
+
     let _ = std::fs::remove_file(&temp);
     let _ = std::fs::remove_dir(&temp_dir);
-    let status = result?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(format!("clang backend gagal dengan status {status}"))
-    }
+
+    result
 }
 
 #[cfg(all(test, not(feature = "strict-hir")))]
@@ -1729,6 +3734,14 @@ mod tests {
         let p = parse("fungsi utama() hasil void { buat x: i32 = benar }").unwrap();
         assert_eq!(compile(&p).unwrap_err().kode, "VUE-TYPE-001")
     }
+    #[test]
+    fn void_function_parameters_are_rejected_before_llvm_lowering() {
+        let p =
+            parse("fungsi terima(nilai: void) hasil void {} fungsi utama() hasil void {}").unwrap();
+        let error = compile(&p).expect_err("void cannot be a function parameter type");
+        assert_eq!(error.kode, "VUE-TYPE-021");
+    }
+
     #[test]
     fn f64_does_not_implicitly_convert_from_integer() {
         let p = parse("fungsi utama() hasil void { buat x: f64 = 1 }").unwrap();

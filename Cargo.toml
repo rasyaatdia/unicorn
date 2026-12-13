@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/vie-syntax", "crates/vie-compiler", "crates/vie-runtime", "crates/vie-stdlib", "crates/vie-build", "toolchain/vie"]
+members = ["crates/vie-syntax", "crates/vie-compiler", "crates/vie-runtime", "crates/vie-stdlib", "crates/vie-build", "crates/vie-package", "toolchain/vie", "toolchain/vpm", "toolchain/uis"]
 
 [workspace.package]
 version = "0.1.0"

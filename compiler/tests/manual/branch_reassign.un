@@ -1,0 +1,19 @@
+struktur S { r: rujukan<i32> }
+
+fungsi utama() hasil void {
+    ubah x = 1
+    ubah y = 2
+    ubah z = 3
+
+    ubah s: S = S { r: vpin(x) }
+
+    jika benar {
+        s = S { r: vpin(y) }
+    } jika tidak {
+        s = S { r: vpin(z) }
+    }
+
+    x = 10
+    y = 20
+    z = 30
+}

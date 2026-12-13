@@ -1,0 +1,37 @@
+// Program uji nyata untuk membuktikan vertical slice compiler self-hosted.
+fungsi faktorial(n: i32) hasil i32 {
+    jika n <= 1 {
+        kembalikan 1
+    }
+    kembalikan n * faktorial(n - 1)
+}
+
+fungsi jumlah_genap(batas: i32) hasil i32 {
+    ubah total = 0
+    ubah i = 0
+    selama i < batas {
+        i = i + 1
+        jika i % 2 != 0 {
+            lanjutkan
+        }
+        total = total + i
+        jika total > 20 {
+            hentikan
+        }
+    }
+    kembalikan total
+}
+
+fungsi utama() hasil void {
+    buat f5 = faktorial(5)
+    pastikan(f5 == 120)
+    vout(f5)
+
+    buat g = jumlah_genap(10)
+    pastikan(g == 30)
+    vout(g)
+
+    buat pesan = "Self-hosted Unicorn OK!"
+    vout(pesan)
+    vout(benar)
+}

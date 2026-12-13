@@ -1,0 +1,7 @@
+format = "vie-lock-1"
+
+[[package]]
+name = "salut"
+version = "1.2.0"
+checksum = "sha256:3343b2978c27287a7bcace6f048155e14a2e037825ee4c0bd82b59bf7ba1662d"
+

@@ -1,6 +1,7 @@
 # Audit Blueprint Unicorn 0.5-draft
 
 **Tanggal:** 10 Desember 2026  
+**Catatan status self-hosting 2026-12-13:** Audit ini merekam source pada 10 Desember, ketika compiler Unicorn dan bootstrap belum tersedia. Sejak itu bootstrap dasar Stage 1→2→3 telah terbukti dan IR Stage 2/3 identik. Workspace/CLI produksi `vie` tetap Rust, Stage 1 masih memakai Rust, dan self-hosting penuh belum selesai. Lihat [`UNICORN-SELF-HOSTING-STAGE2.md`](UNICORN-SELF-HOSTING-STAGE2.md).
 **Sumber aktif:** paket `Agent-Tutorial/` yang dipasang dari `agent.zip`.  
 **Integritas:** seluruh 28 berkas yang tercantum pada manifest cocok ukuran dan SHA-256; salinan ZIP asli `Agent-Tutorial/agent.zip` identik SHA-256 dengan ZIP di Unduhan; arsip historis blueprint awal tersedia di `Agent-Tutorial/riwayat/`.  
 **Batas repository:** direktori kerja tidak memiliki metadata Git, sehingga branch, commit, dan status perubahan Git tidak dapat diverifikasi.
@@ -15,7 +16,7 @@ Seluruh paket kanonis diperiksa: `AGENTS.md`, README, ADR dan daftar RFC, status
 |---|---|---|
 | Identitas | Bahasa bernama **Unicorn**; VieUnicorn adalah nama historis/kompatibilitas sementara. | Dokumentasi produk memakai Unicorn; nama paket dan perintah `vie` masih lama dan kontrak CLI menunggu RFC. |
 | Eksekusi | Native AOT; LLVM IR boleh sebagai backend IR, bukan VM/bytecode. | Build mengeluarkan executable native melalui LLVM/Clang. |
-| Bootstrap | Rust sementara; jangan hapus sebelum bootstrap berulang, reproduksibilitas, dan jalur build normal tanpa Rust terbukti. | Workspace saat ini tetap Rust-only sebagai bootstrap; self-hosting belum tercapai. |
+| Bootstrap | Rust sementara; jangan hapus sebelum bootstrap berulang, reproduksibilitas, dan jalur build normal tanpa Rust terbukti. | Pada snapshot audit 10 Desember 2026 workspace masih Rust-only dan bootstrap belum tercapai; status terbaru ada pada catatan 13 Desember di atas. |
 | Sintaks | `{}` menutup blok; `hasil T` menyatakan tipe hasil; tidak memakai `->`; `buat` immutable, `ubah` mutable, `tetap` konstanta; `void` berarti tanpa nilai. | Jangan ubah parser melewati bagian yang telah diputuskan. |
 | Entry | Konsep `utama() hasil void`; detail parameter dan exit status per platform masih terbuka. | Compiler MVP mensyaratkan bentuk tanpa argumen tersebut. |
 | File | `.un`, `.vie`, `.vmd`, `.v` memiliki peran terpisah; format final `.v/.vmd` belum diputuskan. | `.vie` MVP ada; container dan package final belum ada. |
@@ -49,6 +50,6 @@ Roadmap memiliki gerbang fase 0–11: baseline; bootstrap; semantic/native AOT; 
 | Backend | LLVM IR dibangun Rust dan Clang melakukan codegen/link; native Android AArch64 host pernah build-run. Bukan klaim target Android universal. |
 | Runtime/pustaka | Runtime crate Rust belum ditautkan otomatis; `mtk.tambah/kurang` serta output native hanya subset. |
 | VTC | CLI bootstrap, manifest `.vie`, local source graph, build/run/check/format/doctor/clean subset; package manager, command VTS/VDB, lock/cache/provenance dan CLI contract tests belum ada; compile-fail/native integration harness berbasis tes Cargo tersedia. |
-| Self-hosting | Belum ada compiler source Unicorn yang mengompilasi dirinya; generasi bootstrap tidak diuji. |
+| Self-hosting | Pada snapshot audit 10 Desember 2026, compiler source Unicorn belum mengompilasi dirinya; sejak itu bootstrap dasar Stage 1→2→3 terbukti. |
 
 Catatan bukti dan pekerjaan tersisa ada di `STATUS.md`. Materi sumber tidak diedit oleh implementasi.

@@ -1,0 +1,226 @@
+// Lexer untuk compiler Unicorn self-hosted (tahap vertical slice).
+// Token kinds:
+// 1=IDENT, 2=INT, 3=TEXT, 4=KW_FUNGSI, 5=KW_HASIL, 6=KW_BUAT, 7=KW_UBAH,
+// 8=KW_KEMBALIKAN, 9=KW_JIKA, 10=KW_TIDAK, 11=KW_SELAMA, 12=KW_HENTIKAN,
+// 13=KW_LANJUTKAN, 14=KW_BENAR, 15=KW_SALAH, 16=KW_VOUT, 17=KW_VERR,
+// 18=KW_PASTIKAN, 19=KW_I32, 20=KW_BOOL, 21=KW_TEKS, 22=KW_VOID,
+// 23=KW_STRUKTUR, 24=KW_MASUKAN, 25=KW_I64, 26=KW_KARAKTER, 27=KW_BUKAN,
+// 30=LPAREN, 31=RPAREN, 32=LBRACE, 33=RBRACE, 34=COMMA, 35=COLON, 36=SEMI, 37=DOT,
+// 40=ASSIGN, 41=PLUS, 42=MINUS, 43=STAR, 44=SLASH, 45=PERCENT,
+// 46=EQ, 47=NE, 48=LT, 49=LE, 50=GT, 51=GE, 52=AND, 53=OR, 54=BANG,
+// 99=EOF
+
+struktur LexResult {
+    kinds: i32,
+    texts: i32,
+    lines: i32,
+    err_count: i32,
+}
+
+fungsi lex_is_space(b: i32) hasil bool {
+    kembalikan b == 32 || b == 10 || b == 13 || b == 9
+}
+
+fungsi lex_is_digit(b: i32) hasil bool {
+    kembalikan b >= 48 && b <= 57
+}
+
+fungsi lex_is_alpha(b: i32) hasil bool {
+    kembalikan (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95
+}
+
+fungsi lex_is_alnum(b: i32) hasil bool {
+    kembalikan lex_is_alpha(b) || lex_is_digit(b)
+}
+
+fungsi lex_keyword_kind(s: teks) hasil i32 {
+    jika teks_sama(s, "fungsi") { kembalikan 4 }
+    jika teks_sama(s, "hasil") { kembalikan 5 }
+    jika teks_sama(s, "buat") { kembalikan 6 }
+    jika teks_sama(s, "ubah") { kembalikan 7 }
+    jika teks_sama(s, "kembalikan") { kembalikan 8 }
+    jika teks_sama(s, "jika") { kembalikan 9 }
+    jika teks_sama(s, "tidak") { kembalikan 10 }
+    jika teks_sama(s, "selama") { kembalikan 11 }
+    jika teks_sama(s, "hentikan") { kembalikan 12 }
+    jika teks_sama(s, "lanjutkan") { kembalikan 13 }
+    jika teks_sama(s, "benar") { kembalikan 14 }
+    jika teks_sama(s, "salah") { kembalikan 15 }
+    jika teks_sama(s, "vout") { kembalikan 16 }
+    jika teks_sama(s, "verr") { kembalikan 17 }
+    jika teks_sama(s, "pastikan") { kembalikan 18 }
+    jika teks_sama(s, "i32") { kembalikan 19 }
+    jika teks_sama(s, "bool") { kembalikan 20 }
+    jika teks_sama(s, "teks") { kembalikan 21 }
+    jika teks_sama(s, "void") { kembalikan 22 }
+    jika teks_sama(s, "struktur") { kembalikan 23 }
+    jika teks_sama(s, "masukan") { kembalikan 24 }
+    jika teks_sama(s, "i64") { kembalikan 25 }
+    jika teks_sama(s, "karakter") { kembalikan 26 }
+    jika teks_sama(s, "bukan") { kembalikan 27 }
+    jika teks_sama(s, "vpin") { kembalikan 28 }
+    jika teks_sama(s, "vpinm") { kembalikan 29 }
+    jika teks_sama(s, "vakh") { kembalikan 55 }
+    jika teks_sama(s, "vlih") { kembalikan 56 }
+    jika teks_sama(s, "rujukan") { kembalikan 57 }
+    jika teks_sama(s, "rujukan_eksklusif") { kembalikan 58 }
+    jika teks_sama(s, "rujukan_dari") { kembalikan 59 }
+    jika teks_sama(s, "rujukan_eksklusif_dari") { kembalikan 60 }
+    kembalikan 1
+}
+
+fungsi lex_push(kinds: i32, texts: i32, lines: i32, kind: i32, text: teks, line: i32) hasil void {
+    daftar_i32_tambah(kinds, kind)
+    daftar_teks_tambah(texts, text)
+    daftar_i32_tambah(lines, line)
+}
+
+fungsi lex_semua_file(src: teks, file_path: teks) hasil LexResult {
+    buat kinds = daftar_i32_buat()
+    buat texts = daftar_teks_buat()
+    buat lines = daftar_i32_buat()
+    ubah err_count = 0
+    buat len = teks_panjang(src)
+    ubah pos = 0
+    ubah line = 1
+
+    selama pos < len {
+        buat b = teks_byte(src, pos)
+        jika lex_is_space(b) {
+            jika b == 10 {
+                line = line + 1
+            }
+            pos = pos + 1
+            lanjutkan
+        }
+        // Komentar satu baris //
+        jika b == 47 && pos + 1 < len && teks_byte(src, pos + 1) == 47 {
+            pos = pos + 2
+            selama pos < len && teks_byte(src, pos) != 10 {
+                pos = pos + 1
+            }
+            lanjutkan
+        }
+        // Identifier atau keyword
+        jika lex_is_alpha(b) {
+            buat start = pos
+            selama pos < len && lex_is_alnum(teks_byte(src, pos)) {
+                pos = pos + 1
+            }
+            buat word = teks_potong(src, start, pos - start)
+            buat kind = lex_keyword_kind(word)
+            lex_push(kinds, texts, lines, kind, word, line)
+            lanjutkan
+        }
+        // Integer literal
+        jika lex_is_digit(b) {
+            buat start = pos
+            selama pos < len && lex_is_digit(teks_byte(src, pos)) {
+                pos = pos + 1
+            }
+            buat num = teks_potong(src, start, pos - start)
+            lex_push(kinds, texts, lines, 2, num, line)
+            lanjutkan
+        }
+        // String literal
+        jika b == 34 {
+            pos = pos + 1
+            buat parts = daftar_teks_buat()
+            selama pos < len {
+                buat ch = teks_byte(src, pos)
+                jika ch == 34 {
+                    pos = pos + 1
+                    hentikan
+                }
+                jika ch == 92 && pos + 1 < len {
+                    buat esc = teks_byte(src, pos + 1)
+                    jika esc == 110 {
+                        daftar_teks_tambah(parts, byte_ke_teks(10))
+                    } jika tidak {
+                        jika esc == 116 {
+                            daftar_teks_tambah(parts, byte_ke_teks(9))
+                        } jika tidak {
+                            jika esc == 114 {
+                                daftar_teks_tambah(parts, byte_ke_teks(13))
+                            } jika tidak {
+                                daftar_teks_tambah(parts, byte_ke_teks(esc))
+                            }
+                        }
+                    }
+                    pos = pos + 2
+                    lanjutkan
+                }
+                jika ch == 10 {
+                    line = line + 1
+                }
+                daftar_teks_tambah(parts, byte_ke_teks(ch))
+                pos = pos + 1
+            }
+            lex_push(kinds, texts, lines, 3, daftar_teks_gabung(parts), line)
+            lanjutkan
+        }
+        // Two-character operators
+        jika pos + 1 < len {
+            buat b2 = teks_byte(src, pos + 1)
+            jika b == 61 && b2 == 61 {
+                lex_push(kinds, texts, lines, 46, "==", line)
+                pos = pos + 2
+                lanjutkan
+            }
+            jika b == 33 && b2 == 61 {
+                lex_push(kinds, texts, lines, 47, "!=", line)
+                pos = pos + 2
+                lanjutkan
+            }
+            jika b == 60 && b2 == 61 {
+                lex_push(kinds, texts, lines, 49, "<=", line)
+                pos = pos + 2
+                lanjutkan
+            }
+            jika b == 62 && b2 == 61 {
+                lex_push(kinds, texts, lines, 51, ">=", line)
+                pos = pos + 2
+                lanjutkan
+            }
+            jika b == 38 && b2 == 38 {
+                lex_push(kinds, texts, lines, 52, "&&", line)
+                pos = pos + 2
+                lanjutkan
+            }
+            jika b == 124 && b2 == 124 {
+                lex_push(kinds, texts, lines, 53, "||", line)
+                pos = pos + 2
+                lanjutkan
+            }
+        }
+        // Single-character punctuation/operators
+        jika b == 40 { lex_push(kinds, texts, lines, 30, "(", line); pos = pos + 1; lanjutkan }
+        jika b == 41 { lex_push(kinds, texts, lines, 31, ")", line); pos = pos + 1; lanjutkan }
+        jika b == 123 { lex_push(kinds, texts, lines, 32, "{", line); pos = pos + 1; lanjutkan }
+        jika b == 125 { lex_push(kinds, texts, lines, 33, "}", line); pos = pos + 1; lanjutkan }
+        jika b == 44 { lex_push(kinds, texts, lines, 34, ",", line); pos = pos + 1; lanjutkan }
+        jika b == 58 { lex_push(kinds, texts, lines, 35, ":", line); pos = pos + 1; lanjutkan }
+        jika b == 59 { lex_push(kinds, texts, lines, 36, ";", line); pos = pos + 1; lanjutkan }
+        jika b == 46 { lex_push(kinds, texts, lines, 37, ".", line); pos = pos + 1; lanjutkan }
+        jika b == 61 { lex_push(kinds, texts, lines, 40, "=", line); pos = pos + 1; lanjutkan }
+        jika b == 43 { lex_push(kinds, texts, lines, 41, "+", line); pos = pos + 1; lanjutkan }
+        jika b == 45 { lex_push(kinds, texts, lines, 42, "-", line); pos = pos + 1; lanjutkan }
+        jika b == 42 { lex_push(kinds, texts, lines, 43, "*", line); pos = pos + 1; lanjutkan }
+        jika b == 47 { lex_push(kinds, texts, lines, 44, "/", line); pos = pos + 1; lanjutkan }
+        jika b == 37 { lex_push(kinds, texts, lines, 45, "%", line); pos = pos + 1; lanjutkan }
+        jika b == 60 { lex_push(kinds, texts, lines, 48, "<", line); pos = pos + 1; lanjutkan }
+        jika b == 62 { lex_push(kinds, texts, lines, 50, ">", line); pos = pos + 1; lanjutkan }
+        jika b == 33 { lex_push(kinds, texts, lines, 54, "!", line); pos = pos + 1; lanjutkan }
+
+        verr(teks_gabung(file_path, teks_gabung(":", teks_gabung(i32_ke_teks(line), ": Lexer: karakter tidak dikenal"))))
+        err_count = err_count + 1
+        pos = pos + 1
+    }
+
+    lex_push(kinds, texts, lines, 99, "", line)
+    kembalikan LexResult { kinds: kinds, texts: texts, lines: lines, err_count: err_count }
+}
+
+fungsi lex_semua(src: teks) hasil LexResult {
+    kembalikan lex_semua_file(src, "<mem>")
+}
