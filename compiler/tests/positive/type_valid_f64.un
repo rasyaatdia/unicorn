@@ -1,0 +1,9 @@
+fungsi preserve(value: f64) hasil f64 {
+    kembalikan value
+}
+
+fungsi utama() hasil void {
+    buat value: f64 = 1.25
+    buat result: f64 = preserve(value)
+    vout(result)
+}

@@ -1,0 +1,7 @@
+fungsi nilai() hasil f64 {
+    kembalikan 1
+}
+
+fungsi utama() hasil void {
+    vout(nilai())
+}

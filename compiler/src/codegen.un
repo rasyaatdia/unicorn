@@ -29,6 +29,37 @@ fungsi cg_err(cg: Codegen, msg: teks) hasil void {
     daftar_i32_ubah(cg.err_box, 0, c + 1)
 }
 
+fungsi cg_type_name(ast: Ast, ty: i32) hasil teks {
+    jika ty == 1 { kembalikan "I32" }
+    jika ty == 2 { kembalikan "Bool" }
+    jika ty == 3 { kembalikan "Text" }
+    jika ty == 4 { kembalikan "Void" }
+    jika ty == 5 { kembalikan "I64" }
+    jika ty == 6 { kembalikan "Char" }
+    jika ty == 7 { kembalikan "F64" }
+    jika ty >= 2000 {
+        kembalikan teks_gabung("ExclusiveReference<", teks_gabung(cg_type_name(ast, ty - 2000), ">"))
+    }
+    jika ty >= 1000 {
+        kembalikan teks_gabung("SharedReference<", teks_gabung(cg_type_name(ast, ty - 1000), ">"))
+    }
+    jika ty >= 100 {
+        buat sidx = ty - 100
+        kembalikan teks_gabung("Struct<", teks_gabung(daftar_teks_ambil(ast.struct_names, sidx), ">"))
+    }
+    kembalikan "Unknown"
+}
+
+fungsi cg_expect_type(cg: Codegen, code: teks, node_id: i32, got: i32, expected: i32, context: teks) hasil bool {
+    jika got == expected { kembalikan benar }
+    buat line = daftar_i32_ambil(cg.ast.node_line, node_id)
+    buat msg = teks_gabung(context, teks_gabung(" bertipe ", teks_gabung(cg_type_name(cg.ast, got), teks_gabung(", diminta ", cg_type_name(cg.ast, expected)))))
+    verr(teks_gabung("galat[", teks_gabung(code, teks_gabung("] baris ", teks_gabung(i32_ke_teks(line), teks_gabung(": ", msg))))))
+    buat count = daftar_i32_ambil(cg.err_box, 0)
+    daftar_i32_ubah(cg.err_box, 0, count + 1)
+    kembalikan salah
+}
+
 fungsi cg_id(cg: Codegen) hasil teks {
     buat n = daftar_i32_ambil(cg.next_id, 0)
     daftar_i32_ubah(cg.next_id, 0, n + 1)
@@ -201,11 +232,20 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             buat ptypes = daftar_i32_ambil(cg.ast.func_param_types, fi)
             buat ret_ty = daftar_i32_ambil(cg.ast.func_ret_types, fi)
             buat argc = daftar_i32_panjang(a)
+            buat expected_argc = daftar_i32_panjang(ptypes)
+            jika argc != expected_argc {
+                buat line = daftar_i32_ambil(cg.ast.node_line, id)
+                verr(teks_gabung("galat[VUE-TYPE-010] baris ", teks_gabung(i32_ke_teks(line), teks_gabung(": fungsi '", teks_gabung(s, "' menerima jumlah argumen yang salah")))))
+                buat count = daftar_i32_ambil(cg.err_box, 0)
+                daftar_i32_ubah(cg.err_box, 0, count + 1)
+                kembalikan Val { reg: "0", ty: ret_ty }
+            }
             buat arg_parts = daftar_teks_buat()
             ubah i = 0
             selama i < argc {
                 buat arg_v = cg_expr(cg, daftar_i32_ambil(a, i))
                 buat pty = daftar_i32_ambil(ptypes, i)
+                cg_expect_type(cg, "VUE-TYPE-011", daftar_i32_ambil(a, i), arg_v.ty, pty, "argumen")
                 jika i > 0 { daftar_teks_tambah(arg_parts, ", ") }
                 daftar_teks_tambah(arg_parts, cg_llty(cg.ast, pty))
                 daftar_teks_tambah(arg_parts, " ")
@@ -267,12 +307,20 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
         }
         buat res = cg_id(cg)
         jika a == 42 {
+            jika v.ty != 1 && v.ty != 5 && v.ty != 7 {
+                cg_expect_type(cg, "VUE-TYPE-012", id, v.ty, 1, "operator minus memerlukan tipe numerik")
+                kembalikan Val { reg: "0", ty: v.ty }
+            }
             jika v.ty == 7 {
                 cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = fneg double ", v.reg))))
                 kembalikan Val { reg: res, ty: 7 }
             }
             cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = sub ", teks_gabung(cg_llty(cg.ast, v.ty), teks_gabung(" 0, ", v.reg))))))
             kembalikan Val { reg: res, ty: v.ty }
+        }
+        jika a == 54 && v.ty != 2 {
+            cg_expect_type(cg, "VUE-TYPE-012", id, v.ty, 2, "operator bukan")
+            kembalikan Val { reg: "0", ty: 2 }
         }
         cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = xor i1 ", teks_gabung(v.reg, ", true")))))
         kembalikan Val { reg: res, ty: 2 }
@@ -283,12 +331,20 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             buat sc_ptr = cg_id(cg)
             cg_emit(cg, teks_gabung("  ", teks_gabung(sc_ptr, " = alloca i1")))
             buat lv = cg_expr(cg, b)
+            jika lv.ty != 2 {
+                cg_expect_type(cg, "VUE-TYPE-013", id, lv.ty, 2, "operand kiri")
+                kembalikan Val { reg: "0", ty: 2 }
+            }
             buat rhs_l = cg_lbl(cg)
             buat false_l = cg_lbl(cg)
             buat end_l = cg_lbl(cg)
             cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(lv.reg, teks_gabung(", label %", teks_gabung(rhs_l, teks_gabung(", label %", false_l))))))
             cg_emit(cg, teks_gabung(rhs_l, ":"))
             buat rv = cg_expr(cg, c)
+            jika rv.ty != 2 {
+                cg_expect_type(cg, "VUE-TYPE-013", id, rv.ty, 2, "operand kanan")
+                kembalikan Val { reg: "0", ty: 2 }
+            }
             cg_emit(cg, teks_gabung("  store i1 ", teks_gabung(rv.reg, teks_gabung(", ptr ", sc_ptr))))
             cg_emit(cg, teks_gabung("  br label %", end_l))
             cg_emit(cg, teks_gabung(false_l, ":"))
@@ -303,6 +359,10 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             buat sc_ptr = cg_id(cg)
             cg_emit(cg, teks_gabung("  ", teks_gabung(sc_ptr, " = alloca i1")))
             buat lv = cg_expr(cg, b)
+            jika lv.ty != 2 {
+                cg_expect_type(cg, "VUE-TYPE-013", id, lv.ty, 2, "operand kiri")
+                kembalikan Val { reg: "0", ty: 2 }
+            }
             buat true_l = cg_lbl(cg)
             buat rhs_l = cg_lbl(cg)
             buat end_l = cg_lbl(cg)
@@ -312,6 +372,10 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             cg_emit(cg, teks_gabung("  br label %", end_l))
             cg_emit(cg, teks_gabung(rhs_l, ":"))
             buat rv = cg_expr(cg, c)
+            jika rv.ty != 2 {
+                cg_expect_type(cg, "VUE-TYPE-013", id, rv.ty, 2, "operand kanan")
+                kembalikan Val { reg: "0", ty: 2 }
+            }
             cg_emit(cg, teks_gabung("  store i1 ", teks_gabung(rv.reg, teks_gabung(", ptr ", sc_ptr))))
             cg_emit(cg, teks_gabung("  br label %", end_l))
             cg_emit(cg, teks_gabung(end_l, ":"))
@@ -321,6 +385,7 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
         }
         buat lv = cg_expr(cg, b)
         buat rv = cg_expr(cg, c)
+        jika !cg_expect_type(cg, "VUE-TYPE-013", id, rv.ty, lv.ty, "operand kanan") { kembalikan Val { reg: "0", ty: lv.ty } }
         buat res = cg_id(cg)
         ubah op_str = "add"
         ubah res_ty = lv.ty
@@ -330,6 +395,12 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
         jika a == 44 { op_str = "sdiv" }
         jika a == 45 { op_str = "srem" }
         jika a >= 46 && a <= 51 {
+            ubah comparable = lv.ty == 1 || lv.ty == 2 || lv.ty == 3 || lv.ty == 5 || lv.ty == 6 || lv.ty == 7
+            jika a >= 48 { comparable = lv.ty == 1 || lv.ty == 5 || lv.ty == 7 }
+            jika !comparable {
+                cg_err(cg, "galat[VUE-TYPE-014]: operator perbandingan tidak didukung untuk tipe operand")
+                kembalikan Val { reg: "0", ty: 2 }
+            }
             ubah pred = "eq"
             ubah cmp_op = "icmp"
             ubah cmp_ty = cg_llty(cg.ast, lv.ty)
@@ -364,6 +435,10 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
             cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(float_op, teks_gabung(" double ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))
             kembalikan Val { reg: res, ty: 7 }
         }
+        jika lv.ty != 1 && lv.ty != 5 {
+            cg_err(cg, "galat[VUE-TYPE-014]: operator aritmetika memerlukan tipe numerik")
+            kembalikan Val { reg: "0", ty: lv.ty }
+        }
         cg_emit(cg, teks_gabung("  ", teks_gabung(res, teks_gabung(" = ", teks_gabung(op_str, teks_gabung(" ", teks_gabung(cg_llty(cg.ast, lv.ty), teks_gabung(" ", teks_gabung(lv.reg, teks_gabung(", ", rv.reg))))))))))
         kembalikan Val { reg: res, ty: res_ty }
     }
@@ -391,6 +466,8 @@ fungsi cg_expr(cg: Codegen, id: i32) hasil Val {
                 cg_err(cg, teks_gabung("field tidak dikenal pada struktur ", teks_gabung(s, teks_gabung(": ", fname))))
                 kembalikan Val { reg: "0", ty: 1 }
             }
+            buat fty = daftar_i32_ambil(ftypes, fidx)
+            cg_expect_type(cg, "VUE-TYPE-001", fexpr, fval.ty, fty, teks_gabung("initializer '", teks_gabung(fname, "'")))
             daftar_teks_tambah(eval_regs, fval.reg)
             daftar_i32_tambah(eval_idxs, fidx)
             daftar_i32_tambah(eval_tys, daftar_i32_ambil(ftypes, fidx))
@@ -511,9 +588,17 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
         buat val = cg_expr(cg, c)
         ubah ty = b
         jika ty == 0 { ty = val.ty }
+        ubah valid_init = benar
+        jika b != 0 {
+            jika !cg_expect_type(cg, "VUE-TYPE-001", id, val.ty, b, "nilai deklarasi") {
+                valid_init = salah
+            }
+        }
         buat ptr_r = cg_id(cg)
         cg_emit(cg, teks_gabung("  ", teks_gabung(ptr_r, teks_gabung(" = alloca ", cg_llty(cg.ast, ty)))))
-        cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", ptr_r))))))
+        jika valid_init {
+            cg_emit(cg, teks_gabung("  store ", teks_gabung(cg_llty(cg.ast, ty), teks_gabung(" ", teks_gabung(val.reg, teks_gabung(", ptr ", ptr_r))))))
+        }
         daftar_teks_tambah(cg.var_names, s)
         daftar_teks_tambah(cg.var_ptrs, ptr_r)
         daftar_i32_tambah(cg.var_types, ty)
@@ -528,6 +613,10 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
         }
         buat vptr = daftar_teks_ambil(cg.var_ptrs, vi)
         buat vty = daftar_i32_ambil(cg.var_types, vi)
+        ubah expected_ty = vty
+        jika vty >= 2000 && val.ty < 1000 { expected_ty = vty - 2000 }
+        jika vty >= 1000 && vty < 2000 && val.ty < 1000 { expected_ty = vty - 1000 }
+        jika !cg_expect_type(cg, "VUE-TYPE-003", id, val.ty, expected_ty, "assignment") { kembalikan }
         jika vty >= 1000 && val.ty < 1000 {
             ubah inner_ty = vty
             jika inner_ty >= 2000 { inner_ty = inner_ty - 2000 }
@@ -572,6 +661,10 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
             cur_ty = daftar_i32_ambil(ftypes, fidx)
             fi = fi + 1
         }
+        ubah expected_ty = cur_ty
+        jika cur_ty >= 2000 && val.ty < 1000 { expected_ty = cur_ty - 2000 }
+        jika cur_ty >= 1000 && cur_ty < 2000 && val.ty < 1000 { expected_ty = cur_ty - 1000 }
+        jika !cg_expect_type(cg, "VUE-TYPE-003", id, val.ty, expected_ty, "field assignment") { kembalikan }
         buat fptr = cg_id(cg)
         cg_emit(cg, teks_gabung("  ", teks_gabung(fptr, teks_gabung(" = getelementptr inbounds ", teks_gabung(cg_llty(cg.ast, root_ty), teks_gabung(", ptr ", teks_gabung(vptr, daftar_teks_gabung(gep_parts))))))))
         jika cur_ty >= 1000 && val.ty < 1000 {
@@ -591,7 +684,12 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
             cg_emit(cg, "  ret void")
         } jika tidak {
             buat val = cg_expr(cg, a)
-            cg_emit(cg, teks_gabung("  ret ", teks_gabung(cg_llty(cg.ast, val.ty), teks_gabung(" ", val.reg))))
+            buat expected = daftar_i32_ambil(cg.cur_ret_ty, 0)
+            jika cg_expect_type(cg, "VUE-TYPE-004", id, val.ty, expected, "nilai kembalian") {
+                cg_emit(cg, teks_gabung("  ret ", teks_gabung(cg_llty(cg.ast, val.ty), teks_gabung(" ", val.reg))))
+            } jika tidak {
+                cg_emit(cg, teks_gabung("  ret ", teks_gabung(cg_llty(cg.ast, expected), " zeroinitializer")))
+            }
         }
         cg_set_term(cg, 1)
         kembalikan
@@ -639,6 +737,10 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
     }
     jika kind == 24 {
         buat cond = cg_expr(cg, a)
+        jika cond.ty != 2 {
+            cg_expect_type(cg, "VUE-TYPE-020", id, cond.ty, 2, "kondisi pastikan")
+            kembalikan
+        }
         buat pass_l = cg_lbl(cg)
         buat fail_l = cg_lbl(cg)
         cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(pass_l, teks_gabung(", label %", fail_l))))))
@@ -650,6 +752,10 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
     }
     jika kind == 25 {
         buat cond = cg_expr(cg, a)
+        jika cond.ty != 2 {
+            cg_expect_type(cg, "VUE-TYPE-006", id, cond.ty, 2, "kondisi jika")
+            kembalikan
+        }
         buat yes_l = cg_lbl(cg)
         buat no_l = cg_lbl(cg)
         buat end_l = cg_lbl(cg)
@@ -696,6 +802,10 @@ fungsi cg_stmt(cg: Codegen, id: i32) hasil void {
         cg_emit(cg, teks_gabung("  br label %", cond_l))
         cg_emit(cg, teks_gabung(cond_l, ":"))
         buat cond = cg_expr(cg, a)
+        jika cond.ty != 2 {
+            cg_expect_type(cg, "VUE-TYPE-007", id, cond.ty, 2, "kondisi selama")
+            kembalikan
+        }
         cg_emit(cg, teks_gabung("  br i1 ", teks_gabung(cond.reg, teks_gabung(", label %", teks_gabung(body_l, teks_gabung(", label %", end_l))))))
         cg_emit(cg, teks_gabung(body_l, ":"))
         buat depth = daftar_i32_ambil(cg.loop_depth, 0)

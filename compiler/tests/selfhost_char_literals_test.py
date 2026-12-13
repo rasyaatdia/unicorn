@@ -24,6 +24,7 @@ def main() -> int:
             os.environ.get("UNICORN_STAGE1"),
             os.environ.get("UNICORN_STAGE2"),
             os.environ.get("UNICORN_STAGE3"),
+            os.environ.get("UNICORN_STAGE4"),
         )
         if value
     ]

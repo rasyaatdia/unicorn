@@ -131,6 +131,12 @@ fungsi p_new_node(p: Parser, kind: i32, a: i32, b: i32, c: i32, s: teks) hasil i
     kembalikan id
 }
 
+fungsi p_new_stmt_node(p: Parser, kind: i32, a: i32, b: i32, c: i32, s: teks, line: i32) hasil i32 {
+    buat id = p_new_node(p, kind, a, b, c, s)
+    daftar_i32_ubah(p.ast.node_line, id, line)
+    kembalikan id
+}
+
 fungsi p_parse_type(p: Parser) hasil i32 {
     buat k = p_peek(p)
     jika k == 19 { p_advance(p); kembalikan 1 }
@@ -380,6 +386,7 @@ fungsi p_parse_block(p: Parser) hasil i32 {
 
 fungsi p_parse_stmt(p: Parser) hasil i32 {
     buat k = p_peek(p)
+    buat stmt_line = p_line(p)
     // buat / ubah
     jika k == 6 || k == 7 {
         ubah mutable = 0
@@ -394,17 +401,17 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
         }
         p_expect(p, 40, "diharapkan '='")
         buat val = p_parse_expr(p)
-        kembalikan p_new_node(p, 20, mutable, ty, val, name)
+        kembalikan p_new_stmt_node(p, 20, mutable, ty, val, name, stmt_line)
     }
     // kembalikan
     jika k == 8 {
         p_advance(p)
         buat next = p_peek(p)
         jika next == 33 || next == 36 || next == 99 {
-            kembalikan p_new_node(p, 22, -1, 0, 0, "")
+            kembalikan p_new_stmt_node(p, 22, -1, 0, 0, "", stmt_line)
         }
         buat val = p_parse_expr(p)
-        kembalikan p_new_node(p, 22, val, 0, 0, "")
+        kembalikan p_new_stmt_node(p, 22, val, 0, 0, "", stmt_line)
     }
     // vout / verr
     jika k == 16 || k == 17 {
@@ -414,7 +421,7 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
         p_expect(p, 30, "diharapkan '('")
         buat val = p_parse_expr(p)
         p_expect(p, 31, "diharapkan ')'")
-        kembalikan p_new_node(p, 23, val, is_err, 0, "")
+        kembalikan p_new_stmt_node(p, 23, val, is_err, 0, "", stmt_line)
     }
     // pastikan
     jika k == 18 {
@@ -422,7 +429,7 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
         p_expect(p, 30, "diharapkan '('")
         buat val = p_parse_expr(p)
         p_expect(p, 31, "diharapkan ')'")
-        kembalikan p_new_node(p, 24, val, 0, 0, "")
+        kembalikan p_new_stmt_node(p, 24, val, 0, 0, "", stmt_line)
     }
     // vakh ident atau vakh(ident)
     jika k == 55 {
@@ -437,7 +444,7 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
         jika has_paren {
             p_expect(p, 31, "diharapkan ')'")
         }
-        kembalikan p_new_node(p, 32, 0, 0, 0, name)
+        kembalikan p_new_stmt_node(p, 32, 0, 0, 0, name, stmt_line)
     }
     // *ident = expr
     jika k == 43 && p_peek_at(p, 1) == 1 && p_peek_at(p, 2) == 40 {
@@ -446,7 +453,7 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
         p_advance(p)
         p_advance(p)
         buat val = p_parse_expr(p)
-        kembalikan p_new_node(p, 31, val, 0, 0, name)
+        kembalikan p_new_stmt_node(p, 31, val, 0, 0, name, stmt_line)
     }
     // jika
     jika k == 9 {
@@ -459,23 +466,23 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
             p_advance(p)
             no_blk = p_parse_block(p)
         }
-        kembalikan p_new_node(p, 25, cond, yes_blk, no_blk, "")
+        kembalikan p_new_stmt_node(p, 25, cond, yes_blk, no_blk, "", stmt_line)
     }
     // selama
     jika k == 11 {
         p_advance(p)
         buat cond = p_parse_expr(p)
         buat body = p_parse_block(p)
-        kembalikan p_new_node(p, 26, cond, body, 0, "")
+        kembalikan p_new_stmt_node(p, 26, cond, body, 0, "", stmt_line)
     }
     // hentikan / lanjutkan
     jika k == 12 {
         p_advance(p)
-        kembalikan p_new_node(p, 27, 0, 0, 0, "")
+        kembalikan p_new_stmt_node(p, 27, 0, 0, 0, "", stmt_line)
     }
     jika k == 13 {
         p_advance(p)
-        kembalikan p_new_node(p, 28, 0, 0, 0, "")
+        kembalikan p_new_stmt_node(p, 28, 0, 0, 0, "", stmt_line)
     }
     // assignment (x = ... atau x.f1.f2 = ...)
     jika k == 28 || k == 29 || k == 56 {
@@ -492,7 +499,7 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
             p_advance(p)
             p_advance(p)
             buat val = p_parse_expr(p)
-            kembalikan p_new_node(p, 21, val, 0, 0, name)
+            kembalikan p_new_stmt_node(p, 21, val, 0, 0, name, stmt_line)
         }
         // Cek apakah ident (. ident)+ =
         ubah look = 1
@@ -510,11 +517,11 @@ fungsi p_parse_stmt(p: Parser) hasil i32 {
             }
             p_advance(p)
             buat val = p_parse_expr(p)
-            kembalikan p_new_node(p, 30, fpath, val, 0, root)
+            kembalikan p_new_stmt_node(p, 30, fpath, val, 0, root, stmt_line)
         }
     }
     buat expr = p_parse_expr(p)
-    kembalikan p_new_node(p, 29, expr, 0, 0, "")
+    kembalikan p_new_stmt_node(p, 29, expr, 0, 0, "", stmt_line)
 }
 
 fungsi p_parse_struct(p: Parser) hasil void {

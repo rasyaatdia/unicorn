@@ -1,0 +1,7 @@
+fungsi identitas(nilai: f64) hasil f64 {
+    kembalikan nilai
+}
+
+fungsi utama() hasil void {
+    vout(identitas(1))
+}

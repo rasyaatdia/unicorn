@@ -1019,13 +1019,13 @@ impl Builder {
                                 borrower,
                                 place: parent_loan.place,
                                 kind,
-                                origin: value.span,
+                                origin: stmt.span,
                                 parent: Some(parent_id),
                                 state: LoanState::Active,
                             });
                             self.cfg.borrower_loans.insert(borrower, loan_id);
                             self.borrower_loans.insert(borrower, loan_id);
-                            self.append(InstructionKind::ReborrowPlace(loan_id), value.span);
+                            self.append(InstructionKind::ReborrowPlace(loan_id), stmt.span);
                         }
                     }
                     let moved_origin = if let HirExprKind::Move(inner) = &value.kind {
